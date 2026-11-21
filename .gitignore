@@ -1,0 +1,36 @@
+# media (large; stays on disk, not in git)
+*.mp3
+*.m4a
+*.mp4
+*.jpeg
+*.jpg
+*.png
+*.wav
+*.flac
+
+# generated outputs (regenerate with the scripts)
+analysis*.json
+similar_songs.json
+music_data.js
+track_metadata.json
+llm_cache.json
+tag_backup*.json
+genre_backup*.json
+jobs_state.json
+*.log
+*.err
+*.out
+
+# python / OS
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# yt-dlp download sidecars and other non-project files
+*.info.json
+*.bat
+*.exe
+*.txt
+*.csv.bak
+*.webp

@@ -1,0 +1,1531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ Library Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; }
+  .chart-box { position: relative; height: 340px; }
+  .chart-box.tall { height: 460px; }
+  .section-bar { display: flex; height: 28px; border-radius: 4px; overflow: hidden; }
+  .section-seg { height: 100%; min-width: 2px; border-right: 1px solid rgba(0,0,0,.15); }
+  .player-spacer { height: 84px; }
+  .clickable { cursor: pointer; }
+
+  /* ---- nightclub DJ desk theme ---- */
+  body {
+    background:
+      radial-gradient(1100px 600px at 8% -12%, rgba(255,46,136,.22), transparent 60%),
+      radial-gradient(900px 520px at 108% -4%, rgba(0,229,255,.16), transparent 55%),
+      radial-gradient(700px 400px at 50% 120%, rgba(255,176,32,.10), transparent 60%),
+      #07070d;
+    background-attachment: fixed;
+  }
+  .v-application, .v-application__wrap { background: transparent !important; }
+  .v-application { font-family: 'Inter', system-ui, sans-serif; }
+  .v-app-bar {
+    background: linear-gradient(90deg, #1b0a22 0%, #0b1424 100%) !important;
+    border-bottom: 1px solid rgba(255,46,136,.55);
+    box-shadow: 0 0 26px rgba(255,46,136,.28);
+  }
+  .v-app-bar-title, .brand {
+    font-family: 'Orbitron', sans-serif !important;
+    letter-spacing: .18em;
+    font-weight: 700;
+  }
+  .neon-text { color: #ff2e88; text-shadow: 0 0 10px rgba(255,46,136,.9); }
+  .v-card {
+    background: linear-gradient(160deg, rgba(26,26,44,.85), rgba(12,12,22,.85)) !important;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0,229,255,.2) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 0 0 1px rgba(255,46,136,.05), 0 10px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+    transition: box-shadow .25s ease, border-color .25s ease;
+  }
+  .v-card:hover { border-color: rgba(0,229,255,.45) !important; box-shadow: 0 0 22px rgba(0,229,255,.18), 0 10px 34px rgba(0,0,0,.5); }
+  .v-card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: .8rem !important;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: #00e5ff;
+    text-shadow: 0 0 8px rgba(0,229,255,.5);
+  }
+  .v-card .text-h5 {
+    font-family: 'Orbitron', sans-serif;
+    color: #00e5ff;
+    text-shadow: 0 0 14px rgba(0,229,255,.55);
+  }
+  .v-card .text-caption { letter-spacing: .12em; text-transform: uppercase; color: #9aa0c8 !important; }
+  .v-tabs { border-bottom: 1px solid rgba(255,46,136,.3); }
+  .v-tab { font-family: 'Orbitron', sans-serif; letter-spacing: .1em; font-size: .72rem; }
+  .v-tab--selected { color: #ff2e88 !important; text-shadow: 0 0 10px rgba(255,46,136,.7); }
+  .v-tabs-slider { background: linear-gradient(90deg,#ff2e88,#00e5ff) !important; box-shadow: 0 0 12px #ff2e88; }
+  .v-btn { letter-spacing: .08em; font-weight: 600; }
+  .v-btn--variant-tonal { background: rgba(255,46,136,.16) !important; color: #ffd0e6 !important; border: 1px solid rgba(255,46,136,.4); }
+  .v-btn--variant-text { color: #9ef3ff !important; }
+  .v-chip { border: 1px solid rgba(0,229,255,.35); background: rgba(0,229,255,.08) !important; }
+  .v-field--variant-outlined .v-field__outline__start,
+  .v-field--variant-outlined .v-field__outline__end,
+  .v-field--variant-outlined .v-field__outline__notch::before,
+  .v-field--variant-outlined .v-field__outline__notch::after { border-color: rgba(0,229,255,.35) !important; }
+  .v-field--focused .v-field__outline__start { border-color: #ff2e88 !important; }
+  .v-data-table { background: transparent !important; }
+  .v-data-table thead th { font-family: 'Orbitron', sans-serif; font-size: .66rem !important; letter-spacing: .12em; color: #00e5ff !important; }
+  .v-data-table tbody tr:hover { background: rgba(255,46,136,.08) !important; }
+  .v-list-item--active { background: linear-gradient(90deg, rgba(255,46,136,.22), rgba(0,229,255,.06)) !important; }
+  .v-list-item--active .v-list-item-title { color: #ffd0e6; }
+  .v-alert { border: 1px solid rgba(0,229,255,.25); }
+  .v-footer.v-footer {
+    background: linear-gradient(180deg, #111124 0%, #07070d 100%) !important;
+    border-top: 1px solid rgba(255,46,136,.6);
+    box-shadow: 0 -12px 34px rgba(255,46,136,.18);
+  }
+  .v-progress-linear__determinate { background: linear-gradient(90deg,#ff2e88,#00e5ff) !important; box-shadow: 0 0 10px rgba(255,46,136,.6); }
+  audio { filter: hue-rotate(180deg) saturate(1.4) brightness(.95); border-radius: 20px; }
+  .family-dot { box-shadow: 0 0 8px currentColor; }
+  .clickable:hover { color: #9ef3ff; }
+
+  /* ---- player bar ---- */
+  .player-grid { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 10px 16px; align-items: center; }
+  .player-meta { order: 1; min-width: 0; }
+  .player-side { order: 2; }
+  .player-core { order: 3; grid-column: 1 / -1; min-width: 0; }   /* timeline spans the full width */
+  @media (max-width: 960px) { .player-grid { grid-template-columns: 1fr; } .player-side { order: 2; } }
+  .player-meta .text-body-2 { font-weight: 600; color: #f2f2ff; }
+  .play-btn { width: 52px !important; height: 52px !important; border-radius: 50% !important; box-shadow: 0 0 18px rgba(255,46,136,.6); }
+  .time-readout { font-family: 'Orbitron', sans-serif; font-size: .78rem; color: #00e5ff; letter-spacing: .08em; min-width: 110px; text-align: center; }
+  .wave-canvas { width: 100%; height: 60px; display: block; cursor: pointer; margin-top: 6px; border-radius: 8px; background: rgba(0,0,0,.25); }
+  .band-canvas { width: 100%; height: 34px; display: block; margin-top: 4px; border-radius: 6px; background: rgba(0,0,0,.2); }
+  .cue-btn { min-width: 30px !important; font-family: 'Orbitron', sans-serif; border: 1px solid; }
+  .player-bar { background: linear-gradient(180deg, #111124 0%, #07070d 100%) !important; }
+  .v-footer.player-bar { left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100% !important; padding-left: 24px !important; padding-right: 24px !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <v-app>
+    <v-app-bar color="primary" density="comfortable">
+      <v-app-bar-title><span class="neon-text">◉</span>&nbsp;DJ DESK</v-app-bar-title>
+      <template #append>
+        <span class="text-caption mr-4">{{ data.tracks.length }} tracks</span>
+      </template>
+    </v-app-bar>
+
+    <v-main>
+      <v-container fluid>
+        <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
+          No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
+        </v-alert>
+
+        <v-tabs v-model="tab" color="primary" class="mb-4">
+          <v-tab value="overview">Overview</v-tab>
+          <v-tab value="graphs">Graphs</v-tab>
+          <v-tab value="genres">Genres</v-tab>
+          <v-tab value="tracks">Tracks</v-tab>
+          <v-tab value="playlists">Playlists</v-tab>
+          <v-tab value="jobs">Analyze / Import</v-tab>
+        </v-tabs>
+
+        <v-window v-model="tab">
+
+          <!-- OVERVIEW -->
+          <v-window-item value="overview">
+            <v-row>
+              <v-col cols="6" md="3"><v-card class="pa-4"><div class="text-caption">Tracks</div><div class="text-h5">{{ data.tracks.length }}</div></v-card></v-col>
+              <v-col cols="6" md="3"><v-card class="pa-4"><div class="text-caption">Families</div><div class="text-h5">{{ familyCounts.length }}</div></v-card></v-col>
+              <v-col cols="6" md="3"><v-card class="pa-4"><div class="text-caption">Styles</div><div class="text-h5">{{ styleCount }}</div></v-card></v-col>
+              <v-col cols="6" md="3"><v-card class="pa-4"><div class="text-caption">Median BPM</div><div class="text-h5">{{ medianBpm ?? '—' }}</div></v-card></v-col>
+            </v-row>
+            <v-row>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tracks by family</v-card-title>
+                <div class="chart-box"><canvas ref="familyChart"></canvas></div></v-card></v-col>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Average tonal balance (% of energy)</v-card-title>
+                <div class="chart-box"><canvas ref="tonalChart"></canvas></div></v-card></v-col>
+            </v-row>
+            <v-row>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Most common instruments and vocals</v-card-title>
+                <div class="chart-box"><canvas ref="instrumentChart"></canvas></div></v-card></v-col>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">BPM distribution</v-card-title>
+                <div class="chart-box"><canvas ref="bpmChart"></canvas></div></v-card></v-col>
+            </v-row>
+          </v-window-item>
+
+          <!-- GRAPHS -->
+          <v-window-item value="graphs">
+            <v-row>
+              <v-col cols="12">
+                <v-card class="pa-4">
+                  <v-card-title class="px-0">Styles: tempo vs loudness (bubble size = track count)</v-card-title>
+                  <div class="text-caption mb-2">Each bubble is one style. Hover for details. Click a family in the legend to hide it.</div>
+                  <div class="chart-box tall"><canvas ref="bubbleChart"></canvas></div>
+                </v-card>
+              </v-col>
+            </v-row>
+            <v-row>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Every track: BPM vs loudness</v-card-title>
+                <div class="chart-box"><canvas ref="scatterChart"></canvas></div></v-card></v-col>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Musical keys</v-card-title>
+                <div class="chart-box"><canvas ref="keyChart"></canvas></div></v-card></v-col>
+            </v-row>
+            <v-row>
+              <v-col cols="12"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance by family (% of energy)</v-card-title>
+                <div class="chart-box tall"><canvas ref="familyTonalChart"></canvas></div></v-card></v-col>
+            </v-row>
+
+          <!-- CUSTOM GRAPHS -->
+          <v-row>
+            <v-col cols="12">
+              <v-card class="pa-4">
+                <v-card-title class="px-0">Custom graph</v-card-title>
+                <v-row dense>
+                  <v-col cols="12" md="3"><v-text-field v-model="cgDraft.name" label="Name" variant="outlined" density="compact" hide-details></v-text-field></v-col>
+                  <v-col cols="6" md="2"><v-select v-model="cgDraft.type" :items="chartTypes" label="Chart" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2"><v-select v-model="cgDraft.x" :items="fieldItems" item-title="label" item-value="key" label="X / category" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2" v-if="cgDraft.type !== 'histogram'"><v-select v-model="cgDraft.y" :items="yItems" item-title="label" item-value="key" label="Y" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2" v-if="!['scatter', 'bubble', 'histogram'].includes(cgDraft.type)"><v-select v-model="cgDraft.agg" :items="aggItems" label="Aggregate" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2" v-if="cgDraft.type !== 'histogram'"><v-select v-model="cgDraft.group" :items="groupItems" item-title="label" item-value="key" label="Group / colour" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2" v-if="cgDraft.type === 'bubble'"><v-select v-model="cgDraft.size" :items="sizeItems" item-title="label" item-value="key" label="Bubble size" variant="outlined" density="compact" hide-details></v-select></v-col>
+                  <v-col cols="6" md="2" v-if="cgDraft.type === 'histogram'"><v-text-field v-model.number="cgDraft.bins" type="number" label="Bins" variant="outlined" density="compact" hide-details></v-text-field></v-col>
+                </v-row>
+                <div class="chart-box tall mt-3"><canvas ref="cgPreview"></canvas></div>
+                <div class="d-flex justify-end mt-2"><v-btn variant="tonal" prepend-icon="mdi-pin" @click="pinGraph">Pin graph</v-btn></div>
+              </v-card>
+            </v-col>
+          </v-row>
+          <v-row v-if="pinnedGraphs.length">
+            <v-col cols="12" md="6" v-for="(g, i) in pinnedGraphs" :key="g.id">
+              <v-card class="pa-4">
+                <div class="d-flex align-center">
+                  <v-card-title class="px-0 flex-grow-1">{{ g.name }}</v-card-title>
+                  <v-btn icon="mdi-close" size="x-small" variant="text" @click="unpinGraph(i)"></v-btn>
+                </div>
+                <div class="chart-box"><canvas :id="'pin-' + g.id"></canvas></div>
+              </v-card>
+            </v-col>
+          </v-row>
+          </v-window-item>
+
+          <!-- GENRES -->
+          <v-window-item value="genres">
+            <v-toolbar density="compact" color="transparent" class="mb-2">
+              <v-chip size="small" class="mr-2">{{ editCount }} edited</v-chip>
+              <v-spacer></v-spacer>
+              <v-btn size="small" variant="tonal" prepend-icon="mdi-download" :disabled="!editCount" @click="exportEdits">Export edits</v-btn>
+              <v-btn size="small" variant="text" class="ml-2" :disabled="!editCount" @click="clearEdits">Clear edits</v-btn>
+            </v-toolbar>
+            <div class="text-caption mb-2">Pick a style in the dropdown to move a track. Then use Export edits and run apply_genre_edits.py on the file.</div>
+            <v-row>
+              <v-col cols="12" md="4">
+                <v-card class="pa-2">
+                  <v-card-title class="px-2">Families</v-card-title>
+                  <v-list density="compact" nav>
+                    <v-list-item v-for="f in familyCounts" :key="f.name"
+                                 :active="selectedFamily === f.name"
+                                 @click="selectFamily(f.name)">
+                      <template #prepend><span class="family-dot" :style="{ background: familyColor(f.name) }"></span></template>
+                      <v-list-item-title>{{ f.name }}</v-list-item-title>
+                      <template #append><span class="text-caption">{{ f.count }} · {{ fmtDur(f.seconds) }}</span></template>
+                    </v-list-item>
+                  </v-list>
+                </v-card>
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-card class="pa-2">
+                  <v-card-title class="px-2">{{ selectedFamily || 'Pick a family' }} · styles</v-card-title>
+                  <v-list density="compact" nav v-if="selectedFamily">
+                    <v-list-item v-for="s in stylesInFamily" :key="s.name"
+                                 :active="selectedStyle === s.name"
+                                 @click="selectStyle(s.name)">
+                      <v-list-item-title>{{ s.name }}</v-list-item-title>
+                      <template #append><span class="text-caption">{{ s.count }} · {{ fmtDur(s.seconds) }}</span></template>
+                    </v-list-item>
+                  </v-list>
+                </v-card>
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-card class="pa-2">
+                  <v-card-title class="px-2">{{ selectedStyle || 'Pick a style' }}</v-card-title>
+                  <div v-if="selectedStyle">
+                    <div v-for="t in stylesTracks" :key="t.file" class="d-flex align-center py-1">
+                      <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, stylesTracks)"></v-btn>
+                      <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(t)">
+                        {{ t.artist }} – {{ t.track }}
+                        <span class="text-caption">· {{ t.bpm ?? '—' }} BPM</span>
+                        <v-icon v-if="edits[t.file]" size="x-small" color="warning" title="Edited">mdi-pencil</v-icon>
+                      </div>
+                      <v-btn icon="mdi-pencil" size="small" variant="text" class="ml-2" title="Edit tags" @click="openEditor(t)"></v-btn>
+                    </div>
+                  </div>
+                </v-card>
+              </v-col>
+            </v-row>
+          </v-window-item>
+
+          <!-- PLAYLISTS -->
+          <v-window-item value="playlists">
+            <v-row>
+              <v-col cols="12" md="4">
+                <v-card class="pa-4">
+                  <v-card-title class="px-0">Playlists</v-card-title>
+                  <div class="d-flex ga-2 mb-3">
+                    <v-text-field v-model="newPlaylistName" density="compact" variant="outlined" hide-details
+                                  placeholder="New playlist name" @keyup.enter="createPlaylist"></v-text-field>
+                    <v-btn variant="tonal" @click="createPlaylist">Create</v-btn>
+                  </div>
+                  <v-list density="compact" nav>
+                    <v-list-item v-for="(p, id) in playlists" :key="id" :active="activePlaylist === id" @click="activePlaylist = id">
+                      <v-list-item-title>{{ p.name }}</v-list-item-title>
+                      <v-list-item-subtitle>{{ p.files.length }} tracks</v-list-item-subtitle>
+                      <template #append>
+                        <v-btn icon="mdi-delete-outline" size="x-small" variant="text" @click.stop="deletePlaylist(id)"></v-btn>
+                      </template>
+                    </v-list-item>
+                  </v-list>
+                  <div v-if="!Object.keys(playlists).length" class="text-caption">No playlists yet. Create one, then add tracks with the + buttons.</div>
+                </v-card>
+              </v-col>
+              <v-col cols="12" md="8">
+                <v-card class="pa-4">
+                  <div class="d-flex align-center ga-2 mb-2 flex-wrap">
+                    <v-card-title class="px-0 flex-grow-1">{{ activePlaylist && playlists[activePlaylist] ? playlists[activePlaylist].name : 'Pick a playlist' }}</v-card-title>
+                    <v-btn size="small" variant="tonal" prepend-icon="mdi-play" :disabled="!activeTracks.length" @click="playPlaylist">Play</v-btn>
+                    <v-btn size="small" variant="text" prepend-icon="mdi-download" :disabled="!activeTracks.length" @click="exportM3U">M3U</v-btn>
+                    <v-btn size="small" variant="text" prepend-icon="mdi-code-json" @click="exportPlaylistsJSON">JSON + cues</v-btn>
+                  </div>
+                  <div v-for="(t, i) in activeTracks" :key="t.file + i" class="d-flex align-center py-1">
+                    <span class="text-caption mr-3" style="width:28px">{{ i + 1 }}</span>
+                    <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, activeTracks)"></v-btn>
+                    <div class="flex-grow-1 text-body-2 text-truncate">{{ t.artist }} – {{ t.track }}</div>
+                    <span class="text-caption mr-3">{{ t.bpm ?? '—' }} BPM</span>
+                    <v-btn icon="mdi-arrow-up" size="x-small" variant="text" @click="movePlaylistItem(i, -1)"></v-btn>
+                    <v-btn icon="mdi-arrow-down" size="x-small" variant="text" @click="movePlaylistItem(i, 1)"></v-btn>
+                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="removeFromPlaylist(i)"></v-btn>
+                  </div>
+                  <div v-if="activePlaylist && !activeTracks.length" class="text-caption">Empty. Add tracks with the playlist button on the Tracks tab or the + Playlist button in the player.</div>
+                </v-card>
+              </v-col>
+            </v-row>
+          </v-window-item>
+
+          <!-- JOBS -->
+          <v-window-item value="jobs">
+            <v-alert v-if="!serverOnline" type="warning" variant="tonal" class="mb-4">
+              Job controls need the local server. Run dashboard_server.py, then open http://127.0.0.1:8765/music_dashboard.html
+            </v-alert>
+            <v-alert v-else type="success" variant="tonal" density="compact" class="mb-4">
+              Server connected. Progress refreshes every 3 seconds. After "Rebuild dashboard data" finishes, reload this page.
+            </v-alert>
+            <v-row>
+              <v-col v-for="j in jobs" :key="j.name" cols="12" md="6">
+                <v-card class="pa-4">
+                  <div class="d-flex align-center">
+                    <div class="text-subtitle-1 flex-grow-1">{{ j.label }}</div>
+                    <v-chip size="small" :color="j.running ? 'success' : (j.status === 'finished' ? 'primary' : 'default')">{{ j.status }}</v-chip>
+                  </div>
+                  <v-progress-linear v-if="j.total" :model-value="j.done / j.total * 100" height="10" rounded color="primary" class="my-3"></v-progress-linear>
+                  <div v-if="j.total" class="text-caption">{{ j.done }} of {{ j.total }} tracks</div>
+                  <div class="text-caption mt-1 text-truncate" style="font-family: monospace">{{ j.lastLine || (j.name === 'download' ? 'Set download_command in jobs_config.json to enable' : '') }}</div>
+                  <v-card-actions class="px-0">
+                    <v-btn size="small" variant="tonal" prepend-icon="mdi-play"
+                           :disabled="!serverOnline || j.running || j.status === 'not configured'"
+                           @click="startJob(j.name)">Start</v-btn>
+                    <v-btn size="small" variant="text" prepend-icon="mdi-stop"
+                           :disabled="!serverOnline || !j.running" @click="stopJob(j.name)">Stop</v-btn>
+                  </v-card-actions>
+                </v-card>
+              </v-col>
+            </v-row>
+          </v-window-item>
+
+          <!-- TRACKS -->
+          <v-window-item value="tracks">
+            <v-card class="pa-4">
+              <v-text-field v-model="search" label="Search artist, track, style or instrument" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" clearable class="mb-2"></v-text-field>
+              <v-data-table
+                :headers="headers"
+                :items="filteredTracks"
+                :items-per-page="25"
+                density="compact"
+                hover
+                multi-sort
+                @click:row="(e, row) => openTrack(row.item)">
+                <template #item.play="{ item }">
+                  <v-btn icon="mdi-play" size="x-small" variant="text" @click.stop="play(item, filteredTracks)"></v-btn>
+                  <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click.stop="addTrack(item)"></v-btn>
+                </template>
+                <template #item.family="{ value }">
+                  <span class="family-dot" :style="{ background: familyColor(value) }"></span>{{ value }}
+                </template>
+                <template #item.bpm="{ value }">{{ value ?? '—' }}</template>
+                <template #item.key="{ value }">{{ value ?? '—' }}</template>
+                <template #item.releaseDate="{ value }">{{ value ? value.slice(0, 4) : '—' }}</template>
+                <template #item.artistCountry="{ value }">{{ value ?? '—' }}</template>
+                <template #item.sections="{ value }">{{ value ? value.length : '—' }}</template>
+                <template #item.instruments="{ value }">
+                  <v-chip v-for="i in (value || []).slice(0, 3)" :key="i.label" size="x-small" class="mr-1">{{ i.label }}</v-chip>
+                  <span v-if="!value">—</span>
+                </template>
+              </v-data-table>
+            </v-card>
+          </v-window-item>
+        </v-window>
+        <div class="player-spacer"></div>
+      </v-container>
+    </v-main>
+
+    <!-- PLAYER -->
+    <v-footer app elevation="4" height="auto" class="pa-3 player-bar">
+      <div class="player-grid">
+        <div class="player-meta">
+          <div class="text-body-2 text-truncate">{{ nowPlaying ? nowPlaying.artist + ' – ' + nowPlaying.track : 'Nothing playing' }}</div>
+          <div class="text-caption text-truncate">{{ nowPlaying ? (nowPlaying.style || nowPlaying.family) + ' · ' + (nowPlaying.bpm ?? '—') + ' BPM · ' + (nowPlaying.key ?? '—') : '' }}</div>
+        </div>
+        <div class="player-core">
+          <div class="d-flex align-center justify-center ga-2">
+            <v-btn icon="mdi-skip-previous" variant="text" size="small" :disabled="!queue.length" @click="step(-1)"></v-btn>
+            <v-btn :icon="playing ? 'mdi-pause' : 'mdi-play'" color="primary" variant="flat" class="play-btn" :disabled="!nowPlaying" @click="togglePlay"></v-btn>
+            <v-btn icon="mdi-skip-next" variant="text" size="small" :disabled="!queue.length" @click="step(1)"></v-btn>
+            <span class="time-readout ml-2">{{ fmtClock(currentTime) }} / {{ fmtClock(duration) }}</span>
+            <v-btn size="x-small" variant="text" icon="mdi-magnify-plus-outline" :disabled="!nowPlaying" title="Zoom in" @click="zoomBy(1.5)"></v-btn>
+            <v-btn size="x-small" variant="text" icon="mdi-magnify-minus-outline" :disabled="!nowPlaying" title="Zoom out" @click="zoomBy(1 / 1.5)"></v-btn>
+            <v-btn size="x-small" variant="text" :disabled="!nowPlaying" @click="resetZoom">Reset</v-btn>
+          </div>
+          <canvas ref="waveCanvas" class="wave-canvas" @mousedown="scrubStart" @wheel="onWheel" @contextmenu.prevent="clearCueAt"></canvas>
+          <canvas ref="bandCanvas" class="band-canvas"></canvas>
+        </div>
+        <div class="player-side">
+          <div class="d-flex align-center ga-1 justify-end">
+            <v-btn v-for="n in 4" :key="'cue' + n" size="x-small" variant="flat" class="cue-btn"
+                   :disabled="!nowPlaying"
+                   :style="cueAt(n) !== undefined ? { background: CUE_COLORS[n - 1], color: '#07070d' } : { borderColor: CUE_COLORS[n - 1] }"
+                   :title="cueAt(n) !== undefined ? 'Jump to cue ' + n + ' (right-click to clear)' : 'Set cue ' + n"
+                   @click="cueClick(n)" @contextmenu.prevent="clearCue(n)">{{ n }}</v-btn>
+          </div>
+          <div class="d-flex align-center ga-1 mt-1">
+            <v-icon size="small">mdi-volume-high</v-icon>
+            <v-slider v-model="volume" density="compact" hide-details min="0" max="1" step="0.01" style="max-width:150px"></v-slider>
+            <v-btn size="x-small" variant="text" :disabled="!nowPlaying" @click="nowPlaying && addTrack(nowPlaying)">+ Playlist</v-btn>
+          </div>
+        </div>
+      </div>
+      <audio ref="player" preload="metadata" style="display:none"
+             @play="playing = true" @pause="playing = false" @ended="step(1)"
+             @timeupdate="onTime" @loadedmetadata="onMeta"></audio>
+    </v-footer>
+
+    <!-- TAG EDITOR -->
+    <v-dialog v-model="editorOpen" max-width="680" scrollable>
+      <v-card v-if="editing">
+        <v-card-title>Edit tags</v-card-title>
+        <v-card-subtitle>{{ editing.artist }} – {{ editing.track }}</v-card-subtitle>
+        <v-card-text>
+          <v-combobox v-model="form.genre" :items="genreNames" label="Genre (broad bucket)" variant="outlined"
+                      density="comfortable" hint="Pick one, or type a new genre" persistent-hint></v-combobox>
+          <v-combobox v-model="form.subgenres" :items="allStyles" multiple chips closable-chips
+                      label="Subgenres" variant="outlined" density="comfortable" class="mt-4"
+                      hint="Type to add a new subgenre" persistent-hint></v-combobox>
+          <v-combobox v-model="form.moods" :items="moodNames" multiple chips closable-chips
+                      label="Mood / vibe" variant="outlined" density="comfortable" class="mt-4"
+                      hint="Type to add a new mood" persistent-hint></v-combobox>
+          <v-combobox v-model="form.descriptors" :items="descriptorNames" multiple chips closable-chips
+                      label="Descriptors" variant="outlined" density="comfortable" class="mt-4"
+                      hint="Instruments, vocals, production, BPM. Type to add" persistent-hint></v-combobox>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="editorOpen = false">Cancel</v-btn>
+          <v-btn variant="tonal" prepend-icon="mdi-content-save" @click="saveEditor">Save edit</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- TRACK DETAIL -->
+    <v-dialog v-model="dialog" max-width="820" scrollable>
+      <v-card v-if="selected">
+        <v-card-title>{{ selected.artist }} - {{ selected.track }}</v-card-title>
+        <v-card-subtitle>{{ selected.family }} · {{ selected.subgenre }} · {{ selected.confidence }} confidence</v-card-subtitle>
+        <v-card-text>
+          <v-btn class="mb-3" prepend-icon="mdi-play" variant="tonal" @click="play(selected, queue.length ? queue : [selected])">Play</v-btn>
+          <v-row dense>
+            <v-col cols="6" md="3"><div class="text-caption">BPM</div>{{ selected.bpm ?? '—' }}</v-col>
+            <v-col cols="6" md="3"><div class="text-caption">Key</div>{{ selected.key ?? '—' }} <span v-if="selected.camelot" class="text-caption">· Camelot {{ selected.camelot }}</span>
+              <div v-if="selected.compatible && selected.compatible.length" class="text-caption">Mixes with: {{ selected.compatible.slice(1).join(', ') }}</div></v-col>
+            <v-col cols="6" md="3"><div class="text-caption">Loudness (dB)</div>{{ selected.loudness ?? '—' }}</v-col>
+            <v-col cols="6" md="3"><div class="text-caption">Release</div>{{ selected.releaseDate ?? '—' }}</v-col>
+            <v-col cols="12" md="6"><div class="text-caption">Artist location</div>{{ [selected.artistArea, selected.artistCountry].filter(Boolean).join(', ') || '—' }}</v-col>
+            <v-col cols="12" md="6"><div class="text-caption">Influences</div>{{ (selected.influences || []).join(', ') || '—' }}</v-col>
+          </v-row>
+
+          <div class="text-subtitle-2 mt-4">Similar songs (Faiss nearest neighbours)</div>
+          <div v-if="similarOf(selected).length">
+            <div v-for="s in similarOf(selected)" :key="'sim' + s.file" class="d-flex align-center py-1">
+              <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(s, similarOf(selected))"></v-btn>
+              <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(s)">{{ s.artist }} – {{ s.track }}</div>
+              <span class="text-caption">{{ s.bpm ?? '—' }} BPM · {{ s.family }}</span>
+            </div>
+          </div>
+          <span v-else>Not computed yet</span>
+
+          <div class="text-subtitle-2 mt-4">Tags</div>
+          <div v-if="selected.fields">
+            <div class="text-caption">Genre</div>
+            <v-chip size="small" color="primary" class="mr-1 mb-1">{{ selected.fields.genre }}</v-chip>
+            <div class="text-caption mt-2">Subgenres</div>
+            <v-chip v-for="s in selected.fields.subgenres" :key="'s' + s" size="small" class="mr-1 mb-1">{{ s }}</v-chip>
+            <div class="text-caption mt-2">Mood / vibe</div>
+            <v-chip v-for="m in selected.fields.moods" :key="'m' + m" size="small" color="secondary" variant="outlined" class="mr-1 mb-1">{{ m }}</v-chip>
+            <div class="text-caption mt-2">Descriptors</div>
+            <v-chip v-for="d in selected.fields.descriptors" :key="'d' + d" size="small" variant="outlined" class="mr-1 mb-1">{{ d }}</v-chip>
+          </div>
+          <span v-else>Not built yet</span>
+
+          <div class="text-subtitle-2 mt-4">Instruments and vocals</div>
+          <div>
+            <v-chip v-for="i in (selected.instruments || [])" :key="i.label" size="small" class="mr-1 mb-1">{{ i.label }} · {{ (i.score * 100).toFixed(0) }}%</v-chip>
+            <span v-if="!selected.instruments">Not analyzed yet</span>
+          </div>
+
+          <div class="text-subtitle-2 mt-4">Tonal balance (% of energy)</div>
+          <div v-if="selected.tonal">
+            <div v-for="b in bandOrder" :key="b" class="d-flex align-center mb-1">
+              <div style="width:90px" class="text-caption">{{ bandLabels[b] }}</div>
+              <v-progress-linear :model-value="selected.tonal[b]" height="14" rounded color="primary"></v-progress-linear>
+              <div style="width:50px" class="text-caption text-right">{{ selected.tonal[b] }}%</div>
+            </div>
+          </div>
+          <span v-else>Not analyzed yet</span>
+
+          <div class="text-subtitle-2 mt-4">Song structure (energy by section)</div>
+          <div v-if="selected.sections" class="section-bar">
+            <div v-for="(s, idx) in selected.sections" :key="idx" class="section-seg"
+                 :style="{ width: ((s.end - s.start) / sectionTotal(selected) * 100) + '%', background: energyColor(s.energy) }"
+                 :title="`${fmtTime(s.start)}–${fmtTime(s.end)} · energy ${s.energy}`"></div>
+          </div>
+          <span v-else>Not analyzed yet</span>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="dialog = false">Close</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </v-app>
+</div>
+
+<script src="music_data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
+const { createVuetify } = Vuetify;
+
+const vuetify = createVuetify({
+  theme: {
+    defaultTheme: 'nightclub',
+    themes: {
+      nightclub: {
+        dark: true,
+        colors: {
+          background: '#07070d', surface: '#14141f', 'surface-variant': '#1c1c30',
+          primary: '#ff2e88', secondary: '#00e5ff', accent: '#ffb020',
+          info: '#00e5ff', success: '#39ff88', warning: '#ffb020', error: '#ff4d6d',
+          'on-surface': '#e8e8f5',
+        },
+      },
+    },
+  },
+});
+
+const BANDS = ['sub', 'bass', 'low_mid', 'mid', 'upper_mid', 'air'];
+const BAND_LABELS = { sub: 'Sub', bass: 'Bass', low_mid: 'Low-mid', mid: 'Mid', upper_mid: 'Upper-mid', air: 'Air' };
+const FAMILY_COLORS = {
+  'House': '#ff2e88', 'Hip-Hop': '#ffb020', 'Dubstep & Bass': '#b44dff', 'Downtempo & Ambient': '#00e5ff',
+  'Disco & Nu-disco': '#ff7ad9', 'Jazz': '#7cf5ff', 'R&B & Soul': '#ff5f7e', 'Electronic (other)': '#7aa2ff',
+  'Pop': '#39ff88', 'Techno & Trance': '#9b5cff', 'Rock & Punk': '#ff6a3d', 'Folk & World': '#e6ff5c',
+  'Unclassified': '#6b6f8f',
+};
+Chart.defaults.color = '#b9bfe6';
+Chart.defaults.borderColor = 'rgba(0,229,255,0.12)';
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+const NOTE_ORDER = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+function median(arr) {
+  if (!arr.length) return null;
+  const v = [...arr].sort((a, b) => a - b);
+  const m = Math.floor(v.length / 2);
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+createApp({
+  setup() {
+    const data = window.MUSIC_DATA || { tracks: [] };
+    const tab = ref('overview');
+    const search = ref('');
+    const dialog = ref(false);
+    const selected = ref(null);
+
+    // player
+    const player = ref(null);
+    const nowPlaying = ref(null);
+    const queue = ref([]);
+    const playing = ref(false);
+
+    // genre browser
+    const selectedFamily = ref(null);
+    const selectedStyle = ref(null);
+
+    const refs = {};
+    const charts = {};
+    const setRef = name => el => { refs[name] = el; };
+    const chartRefs = { familyChart: ref(null), tonalChart: ref(null), instrumentChart: ref(null), bpmChart: ref(null),
+                        bubbleChart: ref(null), scatterChart: ref(null), keyChart: ref(null), familyTonalChart: ref(null) };
+
+    const headers = [
+      { title: '', key: 'play', sortable: false, width: 50 },
+      { title: '#', key: 'no', width: 70 },
+      { title: 'Artist', key: 'artist' },
+      { title: 'Track', key: 'track' },
+      { title: 'Family', key: 'family' },
+      { title: 'Style', key: 'style' },
+      { title: 'BPM', key: 'bpm', width: 80 },
+      { title: 'Key', key: 'key', width: 100 },
+      { title: 'Release', key: 'releaseDate', width: 90 },
+      { title: 'Country', key: 'artistCountry', width: 90 },
+      { title: 'Instruments', key: 'instruments', sortable: false },
+    ];
+
+    const filteredTracks = computed(() => {
+      const q = (search.value || '').toLowerCase().trim();
+      if (!q) return data.tracks;
+      return data.tracks.filter(t =>
+        [t.artist, t.track, t.subgenre, t.style, t.family, ...(t.instruments || []).map(i => i.label)]
+          .some(v => (v || '').toLowerCase().includes(q)));
+    });
+
+    function countBy(list, key) {
+      const m = new Map();
+      list.forEach(t => {
+        const e = m.get(t[key]) || { count: 0, seconds: 0 };
+        e.count += 1;
+        e.seconds += t.duration || 0;
+        m.set(t[key], e);
+      });
+      return [...m.entries()].map(([name, e]) => ({ name, count: e.count, seconds: e.seconds }))
+        .sort((a, b) => b.count - a.count);
+    }
+    function fmtDur(sec) {
+      if (!sec) return '—';
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+      return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+    }
+
+    // ---- genre edits (kept in the page, exported as JSON) ----
+    function loadEdits() {
+      try { return JSON.parse(localStorage.getItem('genreEdits') || '{}'); } catch (e) { return {}; }
+    }
+    const edits = ref(loadEdits());
+    const styleFamily = {};
+    data.tracks.forEach(t => { if (!styleFamily[t.style]) styleFamily[t.style] = t.family; });
+    const allStyles = Object.keys(styleFamily).sort((a, b) => a.localeCompare(b));
+    const editCount = computed(() => Object.keys(edits.value).length);
+
+    function effStyle(t) { return edits.value[t.file] ? edits.value[t.file].style : t.style; }
+    function effFamily(t) { return edits.value[t.file] ? edits.value[t.file].family : t.family; }
+    function saveEdits(next) {
+      edits.value = next;
+      try { localStorage.setItem('genreEdits', JSON.stringify(next)); } catch (e) { /* storage blocked */ }
+    }
+    function setStyle(t, v) {
+      const style = (typeof v === 'string' ? v : (v && v.title) || '').trim();
+      if (!style) return;
+      const next = { ...edits.value };
+      if (style === t.style) {
+        delete next[t.file];
+      } else {
+        next[t.file] = { file: t.file, style, family: styleFamily[style] || t.family };
+      }
+      saveEdits(next);
+    }
+    function exportEdits() {
+      const blob = new Blob([JSON.stringify(Object.values(edits.value), null, 1)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'genre_edits.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function clearEdits() {
+      saveEdits({});
+    }
+
+    // ---- full tag editor: genre, subgenres, moods, descriptors ----
+    const genreNames = Object.keys(FAMILY_COLORS).filter(k => k !== 'Unclassified');
+    const moodNames = ['Energetic', 'Dark', 'Uplifting', 'Driving', 'Laid-back', 'Bright', 'Heavy', 'Vocal',
+                       'Instrumental', 'Hypnotic', 'Late Night', 'Euphoric', 'Melancholy', 'Playful', 'Sunny'];
+    const descriptorNames = ['Female Vocals', 'Male Vocals', 'Vocals', 'Rap Vocals', 'Analog Synth', 'Live Drums',
+                             'Drum Machine', 'Piano', 'Strings', 'Saxophone', 'Trumpet', 'Acoustic Guitar',
+                             'Electric Guitar', 'Bass Guitar', 'Sampler'];
+    const editorOpen = ref(false);
+    const editing = ref(null);
+    const form = reactive({ genre: '', subgenres: [], moods: [], descriptors: [] });
+
+    // current values: edit > structured metadata > CSV-derived defaults
+    function curFields(t) {
+      const e = edits.value[t.file] || {};
+      const f = t.fields || {};
+      return {
+        genre: e.genre || e.family || f.genre || t.family,
+        subgenres: e.subgenres || (e.style ? [e.style] : null) || f.subgenres || [t.style],
+        moods: e.moods || f.moods || [],
+        descriptors: e.descriptors || f.descriptors || [],
+      };
+    }
+    function openEditor(t) {
+      const c = curFields(t);
+      editing.value = t;
+      form.genre = c.genre;
+      form.subgenres = [...c.subgenres];
+      form.moods = [...c.moods];
+      form.descriptors = [...c.descriptors];
+      editorOpen.value = true;
+    }
+    function saveEditor() {
+      const t = editing.value;
+      if (!t) return;
+      const clean = arr => [...new Set((arr || []).map(v => String(v).trim()).filter(Boolean))];
+      const genre = String(form.genre || '').trim() || 'Electronic';
+      const subs = clean(form.subgenres);
+      const e = {
+        file: t.file, genre, family: genre,
+        subgenres: subs, style: subs[0] || t.style,
+        moods: clean(form.moods), descriptors: clean(form.descriptors),
+      };
+      saveEdits({ ...edits.value, [t.file]: e });
+      editorOpen.value = false;
+    }
+
+    // tracks with any edits applied (used by the Genres view)
+    const tracksEff = computed(() => data.tracks.map(t => ({ ...t, style: effStyle(t), family: effFamily(t) })));
+
+    const familyCounts = computed(() => countBy(data.tracks, 'family'));
+    const styleCount = computed(() => new Set(data.tracks.map(t => t.style)).size);
+    const medianBpm = computed(() => {
+      const m = median(data.tracks.map(t => t.bpm).filter(x => typeof x === 'number'));
+      return m == null ? null : Math.round(m);
+    });
+
+    const stylesInFamily = computed(() => {
+      if (!selectedFamily.value) return [];
+      return countBy(tracksEff.value.filter(t => t.family === selectedFamily.value), 'style');
+    });
+    const stylesTracks = computed(() => {
+      if (!selectedStyle.value) return [];
+      return tracksEff.value.filter(t => t.style === selectedStyle.value);
+    });
+
+    function familyColor(name) { return FAMILY_COLORS[name] || '#9E9E9E'; }
+    function selectFamily(name) { selectedFamily.value = name; selectedStyle.value = null; }
+    function selectStyle(name) { selectedStyle.value = name; }
+
+    function sectionTotal(t) {
+      return t.sections && t.sections.length ? t.sections[t.sections.length - 1].end : 1;
+    }
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+    function energyColor(e) {
+      const v = Math.max(0, Math.min(1.5, e)) / 1.5;
+      return `hsl(${220 - v * 200}, 70%, ${45 + v * 15}%)`;
+    }
+    function openTrack(t) { selected.value = t; dialog.value = true; }
+
+    // ---- player ----
+    function play(t, list) {
+      queue.value = list && list.length ? list : [t];
+      nowPlaying.value = t;
+      const el = player.value;
+      el.src = encodeURIComponent(t.file);
+      el.play().catch(() => {});
+    }
+    function togglePlay() {
+      const el = player.value;
+      if (!el.src) return;
+      el.paused ? el.play() : el.pause();
+    }
+    function step(delta) {
+      if (!queue.value.length || !nowPlaying.value) return;
+      const i = queue.value.findIndex(t => t.file === nowPlaying.value.file);
+      const next = queue.value[(i + delta + queue.value.length) % queue.value.length];
+      play(next, queue.value);
+    }
+
+    // ---- charts ----
+    function destroyChart(key) { if (charts[key]) { charts[key].destroy(); delete charts[key]; } }
+
+    function drawOverview() {
+      destroyChart('family');
+      charts.family = new Chart(chartRefs.familyChart.value, {
+        type: 'bar',
+        data: { labels: familyCounts.value.map(f => f.name),
+                datasets: [{ label: 'Tracks', data: familyCounts.value.map(f => f.count),
+                             backgroundColor: familyCounts.value.map(f => familyColor(f.name)) }] },
+        options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      destroyChart('tonal');
+      const withTonal = data.tracks.filter(t => t.tonal);
+      const avgBands = BANDS.map(b => withTonal.length
+        ? +(withTonal.reduce((s, t) => s + t.tonal[b], 0) / withTonal.length).toFixed(1) : 0);
+      charts.tonal = new Chart(chartRefs.tonalChart.value, {
+        type: 'bar',
+        data: { labels: BANDS.map(b => BAND_LABELS[b]), datasets: [{ label: '% of energy', data: avgBands, backgroundColor: '#00e5ff' }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      destroyChart('instr');
+      const counts = new Map();
+      data.tracks.forEach(t => (t.instruments || []).forEach(i => counts.set(i.label, (counts.get(i.label) || 0) + 1)));
+      const topInstr = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+      charts.instr = new Chart(chartRefs.instrumentChart.value, {
+        type: 'bar',
+        data: { labels: topInstr.map(x => x[0]), datasets: [{ label: 'Tracks', data: topInstr.map(x => x[1]), backgroundColor: '#ff2e88' }] },
+        options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      destroyChart('bpm');
+      const bins = {};
+      data.tracks.forEach(t => {
+        if (typeof t.bpm !== 'number') return;
+        const b = Math.floor(t.bpm / 10) * 10;
+        bins[b] = (bins[b] || 0) + 1;
+      });
+      const keys = Object.keys(bins).map(Number).sort((a, b) => a - b);
+      charts.bpm = new Chart(chartRefs.bpmChart.value, {
+        type: 'bar',
+        data: { labels: keys.map(k => `${k}-${k + 9}`), datasets: [{ label: 'Tracks', data: keys.map(k => bins[k]), backgroundColor: '#ffb020' }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+    }
+
+    function drawGraphs() {
+      // bubble: one bubble per style, grouped by family
+      destroyChart('bubble');
+      const styles = countBy(data.tracks, 'style');
+      const byStyle = {};
+      data.tracks.forEach(t => { (byStyle[t.style] = byStyle[t.style] || []).push(t); });
+      const famOf = {};
+      data.tracks.forEach(t => { famOf[t.style] = t.family; });
+      const bubbleDatasets = {};
+      styles.forEach(({ name, count }) => {
+        if (name === 'Unclassified') return;
+        const ts = byStyle[name];
+        const bpms = ts.map(t => t.bpm).filter(x => typeof x === 'number');
+        const louds = ts.map(t => t.loudness).filter(x => typeof x === 'number');
+        if (!bpms.length || !louds.length) return;
+        const fam = famOf[name];
+        (bubbleDatasets[fam] = bubbleDatasets[fam] || []).push({
+          x: median(bpms), y: median(louds), r: 3 + Math.sqrt(count) * 3, style: name, count,
+        });
+      });
+      charts.bubble = new Chart(chartRefs.bubbleChart.value, {
+        type: 'bubble',
+        data: { datasets: Object.entries(bubbleDatasets).map(([fam, pts]) => ({
+          label: fam, data: pts, backgroundColor: familyColor(fam) + 'B3', borderColor: familyColor(fam),
+        })) },
+        options: {
+          maintainAspectRatio: false,
+          scales: { x: { title: { display: true, text: 'Median BPM' } },
+                    y: { title: { display: true, text: 'Median loudness (dB)' } } },
+          plugins: { tooltip: { callbacks: { label: c => `${c.raw.style}: ${c.raw.count} tracks · ${c.raw.x} BPM · ${c.raw.y} dB` } } },
+        },
+      });
+
+      // scatter: every track
+      destroyChart('scatter');
+      const scatterGroups = {};
+      data.tracks.forEach(t => {
+        if (typeof t.bpm !== 'number' || typeof t.loudness !== 'number') return;
+        (scatterGroups[t.family] = scatterGroups[t.family] || []).push({ x: t.bpm, y: t.loudness, label: `${t.artist} – ${t.track}` });
+      });
+      charts.scatter = new Chart(chartRefs.scatterChart.value, {
+        type: 'scatter',
+        data: { datasets: Object.entries(scatterGroups).map(([fam, pts]) => ({
+          label: fam, data: pts, backgroundColor: familyColor(fam), pointRadius: 3,
+        })) },
+        options: { maintainAspectRatio: false,
+                   scales: { x: { title: { display: true, text: 'BPM' } }, y: { title: { display: true, text: 'Loudness (dB)' } } },
+                   plugins: { tooltip: { callbacks: { label: c => c.raw.label } } } },
+      });
+
+      // keys
+      destroyChart('keys');
+      const keyCounts = {};
+      data.tracks.forEach(t => { if (t.key) keyCounts[t.key] = (keyCounts[t.key] || 0) + 1; });
+      const keyNames = Object.keys(keyCounts).sort((a, b) => {
+        const [na, ma] = a.split(' '); const [nb, mb] = b.split(' ');
+        return (ma === 'minor') - (mb === 'minor') || NOTE_ORDER.indexOf(na) - NOTE_ORDER.indexOf(nb);
+      });
+      charts.keys = new Chart(chartRefs.keyChart.value, {
+        type: 'bar',
+        data: { labels: keyNames, datasets: [{ label: 'Tracks', data: keyNames.map(k => keyCounts[k]), backgroundColor: '#7aa2ff' }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      // tonal by family
+      destroyChart('famTonal');
+      const famNames = familyCounts.value.map(f => f.name);
+      const datasets = BANDS.map((b, i) => ({
+        label: BAND_LABELS[b],
+        data: famNames.map(fam => {
+          const ts = data.tracks.filter(t => t.family === fam && t.tonal);
+          return ts.length ? +(ts.reduce((s, t) => s + t.tonal[b], 0) / ts.length).toFixed(1) : 0;
+        }),
+        backgroundColor: ['#ff7ad9', '#00e5ff', '#ffb020', '#ff2e88', '#b44dff', '#7aa2ff'][i],
+      }));
+      charts.famTonal = new Chart(chartRefs.familyTonalChart.value, {
+        type: 'bar',
+        data: { labels: famNames, datasets },
+        options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, max: 100 } } },
+      });
+    }
+
+    watch(tab, async (t) => {
+      await nextTick();
+      if (t === 'overview') drawOverview();
+      if (t === 'graphs') { drawGraphs(); renderPreview(); renderPinned(); }
+    });
+
+    onMounted(async () => {
+      await nextTick();
+      drawOverview();
+    });
+
+    // ---- player: time, volume, scrubbing, cues, keyboard ----
+    const currentTime = ref(0), duration = ref(0), volume = ref(1);
+    const CUE_COLORS = ['#ff2e88', '#00e5ff', '#ffb020', '#39ff88'];
+    function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch (e) { return d; } }
+    function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+    const cuesMap = ref(loadJSON('cues', {}));
+    function fmtClock(s) {
+      if (!s || !isFinite(s)) return '0:00';
+      const m = Math.floor(s / 60), r = Math.floor(s % 60);
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+    function cueAt(n) {
+      const t = nowPlaying.value;
+      const c = t && cuesMap.value[t.file];
+      return c ? c[n] : undefined;
+    }
+    function setCue(n) {
+      const t = nowPlaying.value;
+      if (!t || !player.value) return;
+      const next = { ...cuesMap.value };
+      next[t.file] = { ...(next[t.file] || {}), [n]: +player.value.currentTime.toFixed(2) };
+      cuesMap.value = next;
+      saveJSON('cues', next);
+    }
+    function clearCue(n) {
+      const t = nowPlaying.value;
+      if (!t) return;
+      const next = { ...cuesMap.value };
+      const c = { ...(next[t.file] || {}) };
+      delete c[n];
+      next[t.file] = c;
+      cuesMap.value = next;
+      saveJSON('cues', next);
+    }
+    function cueClick(n) {
+      const el = player.value;
+      if (!nowPlaying.value || !el) return;
+      const at = cueAt(n);
+      if (at !== undefined) el.currentTime = at;   // jump
+      else setCue(n);                               // set at current position
+    }
+    watch(volume, v => { if (player.value) player.value.volume = v; });
+
+    // waveform: drag to pan the zoomed view, click to seek, wheel or buttons to zoom
+    const view = reactive({ start: 0, zoom: 1 });   // start = fraction of the track at the left edge; zoom >= 1
+    let pan = null;                                 // { x0, start0, moved } while the mouse is down
+    let scrub = false;                              // true while dragging the playhead
+    function clampView() {
+      const span = 1 / view.zoom;
+      view.start = Math.max(0, Math.min(1 - span, view.start));
+    }
+    function scrubStart(e) {
+      const hit = cueHit(e);
+      if (hit !== null) {                               // pressed on a cue marker: drag it or click to jump
+        cueDrag = { n: hit, x0: e.clientX, moved: false };
+        pan = null;
+        return;
+      }
+      // pressed on the playhead: drag it to scrub
+      if (player.value && player.value.duration) {
+        const r = waveCanvas.value.getBoundingClientRect();
+        const px = (progress.value - view.start) * view.zoom * r.width;
+        if (Math.abs(px - (e.clientX - r.left)) < 9) {
+          scrub = true;
+          pan = null;
+          seekAt(e);
+          return;
+        }
+      }
+      pan = { x0: e.clientX, start0: view.start, moved: false };
+    }
+    function panMove(e) {
+      if (scrub) { seekAt(e); return; }
+      if (cueDrag) {
+        if (!cueDrag.moved && Math.abs(e.clientX - cueDrag.x0) > 3) cueDrag.moved = true;
+        if (cueDrag.moved) setCuePos(cueDrag.n, e);
+        return;
+      }
+      if (!pan) return;
+      const w = waveCanvas.value.getBoundingClientRect().width;
+      const dx = e.clientX - pan.x0;
+      if (Math.abs(dx) > 4) pan.moved = true;
+      if (pan.moved) {
+        view.start = pan.start0 - (dx / w) / view.zoom;   // drag right = move back in the track
+        clampView();
+        drawWave();
+      }
+    }
+    function panEnd(e) {
+      if (scrub) { scrub = false; return; }
+      if (cueDrag) {
+        const t = nowPlaying.value, el = player.value;
+        if (cueDrag.moved) {
+          saveJSON('cues', cuesMap.value);            // persist the moved cue
+        } else if (t && el && cuesMap.value[t.file] && cuesMap.value[t.file][cueDrag.n] !== undefined) {
+          el.currentTime = cuesMap.value[t.file][cueDrag.n];   // plain click on a marker: jump to it
+        }
+        cueDrag = null;
+        return;
+      }
+      if (!pan) return;
+      const wasClick = !pan.moved;
+      pan = null;
+      if (wasClick) seekAt(e);
+    }
+    // cue markers on the waveform: hit-test, move, clear
+    let cueDrag = null;                               // { n, x0, moved } while a cue marker is pressed
+    function cueHit(e) {
+      const t = nowPlaying.value, el = player.value, c = waveCanvas.value;
+      const dur = duration.value || (el && el.duration) || 0;
+      if (!t || !dur || !c) return null;
+      const r = c.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const hits = Object.entries(cuesMap.value[t.file] || {})
+        .map(([n, sec]) => ({ n, dist: Math.abs(((sec / dur) - view.start) * view.zoom * r.width - x) }))
+        .filter(h => h.dist < 7)
+        .sort((a, b) => a.dist - b.dist);
+      return hits.length ? hits[0].n : null;
+    }
+    function setCuePos(n, e) {
+      const t = nowPlaying.value, el = player.value, c = waveCanvas.value;
+      const dur = duration.value || (el && el.duration) || 0;
+      if (!t || !dur || !c) return;
+      const r = c.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const sec = (view.start + f / view.zoom) * dur;
+      const next = { ...cuesMap.value };
+      next[t.file] = { ...(next[t.file] || {}), [n]: +sec.toFixed(2) };
+      cuesMap.value = next;
+      drawWave();
+    }
+    function clearCueAt(e) {
+      const hit = cueHit(e);
+      if (hit !== null) clearCue(hit);
+      drawWave();
+    }
+
+    function seekAt(e) {
+      const el = player.value, c = waveCanvas.value;
+      if (!el || !c || !el.duration) return;
+      const r = c.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      el.currentTime = (view.start + f / view.zoom) * el.duration;
+      progress.value = el.currentTime / el.duration;
+      currentTime.value = el.currentTime;
+      drawWave();
+    }
+    function zoomBy(factor, anchorFrac = 0.5) {
+      const anchor = view.start + anchorFrac / view.zoom;
+      view.zoom = Math.max(1, Math.min(32, view.zoom * factor));
+      view.start = anchor - anchorFrac / view.zoom;
+      clampView();
+      drawWave();
+    }
+    function resetZoom() {
+      view.zoom = 1;
+      view.start = 0;
+      drawWave();
+    }
+    function onWheel(e) {
+      const c = waveCanvas.value;
+      const r = c.getBoundingClientRect();
+      zoomBy(e.deltaY < 0 ? 1.25 : 0.8, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+    }
+    window.addEventListener('mousemove', panMove);
+    window.addEventListener('mouseup', panEnd);
+
+    // keyboard: space = play/pause, arrows = +/-5s, 1-4 = cues
+    window.addEventListener('keydown', e => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) return;
+      const el = player.value;
+      if (!el || !nowPlaying.value) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.code === 'ArrowRight') { el.currentTime = Math.min(el.duration || 0, el.currentTime + 5); }
+      else if (e.code === 'ArrowLeft') { el.currentTime = Math.max(0, el.currentTime - 5); }
+      else if (/^Digit[1-4]$/.test(e.code)) { cueClick(Number(e.code.slice(5))); }
+    });
+
+    // ---- playlists (saved in the browser; export as M3U or JSON) ----
+    const playlists = ref(loadJSON('playlists', {}));
+    const activePlaylist = ref(Object.keys(loadJSON('playlists', {}))[0] || null);
+    const newPlaylistName = ref('');
+    function persistPlaylists(next) {
+      playlists.value = next;
+      saveJSON('playlists', next);
+    }
+    function createPlaylist() {
+      const name = newPlaylistName.value.trim();
+      if (!name) return;
+      const id = 'p' + Date.now();
+      persistPlaylists({ ...playlists.value, [id]: { name, files: [] } });
+      activePlaylist.value = id;
+      newPlaylistName.value = '';
+    }
+    function deletePlaylist(id) {
+      const next = { ...playlists.value };
+      delete next[id];
+      persistPlaylists(next);
+      if (activePlaylist.value === id) activePlaylist.value = Object.keys(next)[0] || null;
+    }
+    function ensureActive() {
+      if (!activePlaylist.value || !playlists.value[activePlaylist.value]) {
+        const id = 'p' + Date.now();
+        persistPlaylists({ ...playlists.value, [id]: { name: 'My playlist', files: [] } });
+        activePlaylist.value = id;
+      }
+      return activePlaylist.value;
+    }
+    function addTrack(t) {
+      const id = ensureActive();
+      const p = playlists.value[id];
+      if (p.files.includes(t.file)) return;
+      persistPlaylists({ ...playlists.value, [id]: { ...p, files: [...p.files, t.file] } });
+    }
+    function removeFromPlaylist(i) {
+      const id = activePlaylist.value, p = playlists.value[id];
+      persistPlaylists({ ...playlists.value, [id]: { ...p, files: p.files.filter((_, j) => j !== i) } });
+    }
+    function movePlaylistItem(i, d) {
+      const id = activePlaylist.value, p = playlists.value[id];
+      const f = [...p.files], j = i + d;
+      if (j < 0 || j >= f.length) return;
+      [f[i], f[j]] = [f[j], f[i]];
+      persistPlaylists({ ...playlists.value, [id]: { ...p, files: f } });
+    }
+    const activeTracks = computed(() => {
+      const p = playlists.value[activePlaylist.value];
+      if (!p) return [];
+      const byFile = new Map(data.tracks.map(t => [t.file, t]));
+      return p.files.map(f => byFile.get(f)).filter(Boolean);
+    });
+    function playPlaylist() {
+      const list = activeTracks.value;
+      if (list.length) play(list[0], list);
+    }
+    function download(name, text) {
+      const blob = new Blob([text], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    function exportM3U() {
+      const p = playlists.value[activePlaylist.value];
+      if (!p) return;
+      const lines = ['#EXTM3U'];
+      p.files.forEach(f => {
+        const t = data.tracks.find(x => x.file === f);
+        lines.push(`#EXTINF:${Math.round((t && t.duration) || -1)},${t ? t.artist + ' - ' + t.track : f}`);
+        lines.push(f);
+      });
+      download(p.name.replace(/[^a-z0-9]+/gi, '_') + '.m3u', lines.join('\n'));
+    }
+    function exportPlaylistsJSON() {
+      download('playlists_and_cues.json', JSON.stringify({ playlists: playlists.value, cues: cuesMap.value }, null, 1));
+    }
+
+    // ---- custom graphs: pick fields, chart type, aggregation and grouping; pin to keep ----
+    const FIELD_DEFS = [
+      { key: 'bpm', label: 'BPM', kind: 'num' },
+      { key: 'loudness', label: 'Loudness (dB)', kind: 'num' },
+      { key: 'duration', label: 'Duration (min)', kind: 'num' },
+      { key: 'releaseYear', label: 'Release year', kind: 'num' },
+      { key: 'sub', label: 'Tonal: sub %', kind: 'num' },
+      { key: 'bass', label: 'Tonal: bass %', kind: 'num' },
+      { key: 'low_mid', label: 'Tonal: low-mid %', kind: 'num' },
+      { key: 'mid', label: 'Tonal: mid %', kind: 'num' },
+      { key: 'upper_mid', label: 'Tonal: upper-mid %', kind: 'num' },
+      { key: 'air', label: 'Tonal: air %', kind: 'num' },
+      { key: 'family', label: 'Family', kind: 'cat' },
+      { key: 'style', label: 'Style', kind: 'cat' },
+      { key: 'key', label: 'Key', kind: 'cat' },
+      { key: 'artistCountry', label: 'Artist country', kind: 'cat' },
+      { key: 'confidence', label: 'Confidence', kind: 'cat' },
+    ];
+    const chartTypes = ['bar', 'line', 'scatter', 'bubble', 'histogram', 'pie', 'doughnut', 'polarArea', 'radar'];
+    const sizeItems = [{ key: 'count', label: 'Fixed size' }, ...FIELD_DEFS.filter(f => f.kind === 'num')];
+    const aggItems = ['count', 'avg', 'median', 'sum'];
+    const fieldItems = FIELD_DEFS;
+    const yItems = [{ key: 'count', label: 'Track count' }, ...FIELD_DEFS.filter(f => f.kind === 'num')];
+    const groupItems = [{ key: 'none', label: 'None' }, ...FIELD_DEFS.filter(f => f.kind === 'cat')];
+    const cgDraft = reactive({ name: '', type: 'bar', x: 'family', y: 'count', agg: 'count', group: 'none', bins: 20, size: 'count' });
+    const pinnedGraphs = ref(loadJSON('customGraphs', []));
+    const cgPreview = ref(null);
+    const fieldLabel = k => (FIELD_DEFS.find(f => f.key === k) || { label: k }).label;
+    const CG_PALETTE = ['#ff2e88', '#00e5ff', '#ffb020', '#39ff88', '#b44dff', '#ff7ad9', '#7aa2ff', '#e6ff5c'];
+
+    function fieldVal(t, key) {
+      if (key === 'duration') return t.duration != null ? t.duration / 60 : null;
+      if (key === 'releaseYear') return t.releaseDate ? Number(t.releaseDate.slice(0, 4)) : null;
+      if (['sub', 'bass', 'low_mid', 'mid', 'upper_mid', 'air'].includes(key)) return t.tonal ? t.tonal[key] : null;
+      const v = t[key];
+      return v === undefined || v === '' ? null : v;
+    }
+    function aggregateVals(tracks, key, agg) {
+      if (agg === 'count') return tracks.length;
+      const v = tracks.map(t => fieldVal(t, key)).filter(x => typeof x === 'number');
+      if (!v.length) return null;
+      if (agg === 'sum') return v.reduce((a, b) => a + b, 0);
+      if (agg === 'median') return median(v);
+      return v.reduce((a, b) => a + b, 0) / v.length;
+    }
+    function valuesOf(tracks, key) {
+      const m = new Map();
+      tracks.forEach(t => { const v = fieldVal(t, key); if (v != null) m.set(v, (m.get(v) || 0) + 1); });
+      return [...m.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    }
+
+    function buildChart(cfg) {
+      const tracks = data.tracks;
+      const groupKey = cfg.group && cfg.group !== 'none' ? cfg.group : null;
+      const groups = groupKey ? valuesOf(tracks, groupKey).slice(0, 8) : [null];
+
+      if (cfg.type === 'histogram') {
+        const vals = tracks.map(t => fieldVal(t, cfg.x)).filter(v => typeof v === 'number');
+        const bins = Math.max(3, Math.min(100, Number(cfg.bins) || 20));
+        const lo = vals.length ? Math.min(...vals) : 0;
+        const hi = vals.length ? Math.max(...vals) : 1;
+        const w = (hi - lo) / bins || 1;
+        const counts = Array(bins).fill(0);
+        vals.forEach(v => { counts[Math.min(bins - 1, Math.floor((v - lo) / w))]++; });
+        return {
+          type: 'bar',
+          data: { labels: counts.map((_, i) => (lo + i * w).toFixed(1)),
+                  datasets: [{ label: fieldLabel(cfg.x), data: counts, backgroundColor: '#00e5ff99' }] },
+          options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+                     scales: { x: { title: { display: true, text: fieldLabel(cfg.x) } }, y: { title: { display: true, text: 'Tracks' } } } },
+        };
+      }
+
+      if (cfg.type === 'scatter') {
+        const datasets = groups.map((g, i) => ({
+          label: g == null ? fieldLabel(cfg.x) : String(g),
+          data: tracks.filter(t => groupKey == null || fieldVal(t, groupKey) === g)
+            .map(t => ({ x: fieldVal(t, cfg.x), y: cfg.y === 'count' ? 1 : fieldVal(t, cfg.y), label: `${t.artist} – ${t.track}` }))
+            .filter(p => typeof p.x === 'number' && typeof p.y === 'number'),
+          backgroundColor: CG_PALETTE[i % CG_PALETTE.length], pointRadius: 3,
+        }));
+        return {
+          type: 'scatter', data: { datasets },
+          options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => c.raw.label } } },
+                     scales: { x: { title: { display: true, text: fieldLabel(cfg.x) } },
+                               y: { title: { display: true, text: cfg.y === 'count' ? 'Tracks' : fieldLabel(cfg.y) } } } },
+        };
+      }
+
+      if (cfg.type === 'bubble') {
+        const sizeKey = cfg.size && cfg.size !== 'count' ? cfg.size : null;
+        const sized = tracks.map(t => ({ t, s: sizeKey ? fieldVal(t, sizeKey) : null }));
+        const sVals = sized.map(o => o.s).filter(v => typeof v === 'number');
+        const smin = sVals.length ? Math.min(...sVals) : 0;
+        const smax = sVals.length ? Math.max(...sVals) : 1;
+        const radius = o => (sizeKey && typeof o.s === 'number') ? 3 + 13 * (o.s - smin) / ((smax - smin) || 1) : 5;
+        const datasets = groups.map((g, i) => ({
+          label: g == null ? fieldLabel(cfg.x) : String(g),
+          data: sized.filter(o => groupKey == null || fieldVal(o.t, groupKey) === g)
+            .map(o => ({ x: fieldVal(o.t, cfg.x), y: cfg.y === 'count' ? 1 : fieldVal(o.t, cfg.y), r: radius(o), label: `${o.t.artist} – ${o.t.track}` }))
+            .filter(p => typeof p.x === 'number' && typeof p.y === 'number'),
+          backgroundColor: CG_PALETTE[i % CG_PALETTE.length] + '99',
+          borderColor: CG_PALETTE[i % CG_PALETTE.length],
+        }));
+        return {
+          type: 'bubble', data: { datasets },
+          options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: c => c.raw.label } } },
+                     scales: { x: { title: { display: true, text: fieldLabel(cfg.x) } },
+                               y: { title: { display: true, text: cfg.y === 'count' ? 'Tracks' : fieldLabel(cfg.y) } } } },
+        };
+      }
+
+      // category charts: bar, line, radar, pie, doughnut, polarArea
+      const cats = valuesOf(tracks, cfg.x).slice(0, 30);
+      const values = g => cats.map(c => {
+        const sub = tracks.filter(t => fieldVal(t, cfg.x) === c && (groupKey == null || fieldVal(t, groupKey) === g));
+        return cfg.y === 'count' ? sub.length : aggregateVals(sub, cfg.y, cfg.agg === 'count' ? 'avg' : cfg.agg);
+      });
+      const yTitle = cfg.y === 'count' ? 'Tracks' : fieldLabel(cfg.y);
+      const color = i => CG_PALETTE[i % CG_PALETTE.length];
+
+      if (['pie', 'doughnut', 'polarArea'].includes(cfg.type)) {
+        return {
+          type: cfg.type,
+          data: { labels: cats.map(String), datasets: [{ label: yTitle, data: values(null),
+                  backgroundColor: cats.map((_, i) => color(i)), borderColor: '#07070d' }] },
+          options: { maintainAspectRatio: false, plugins: { legend: { position: 'right' } } },
+        };
+      }
+      if (cfg.type === 'radar') {
+        return {
+          type: 'radar',
+          data: { labels: cats.map(String), datasets: groups.map((g, i) => ({
+                  label: g == null ? yTitle : String(g), data: values(g),
+                  borderColor: color(i), backgroundColor: color(i) + '33' })) },
+          options: { maintainAspectRatio: false, plugins: { legend: { display: !!groupKey } } },
+        };
+      }
+      if (cfg.type === 'line') {
+        return {
+          type: 'line',
+          data: { labels: cats.map(String), datasets: groups.map((g, i) => ({
+                  label: g == null ? yTitle : String(g), data: values(g),
+                  borderColor: color(i), backgroundColor: color(i), tension: 0.3, pointRadius: 3 })) },
+          options: { maintainAspectRatio: false, plugins: { legend: { display: !!groupKey } },
+                     scales: { x: { title: { display: true, text: fieldLabel(cfg.x) } }, y: { title: { display: true, text: yTitle } } } },
+        };
+      }
+      // bar (default)
+      return {
+        type: 'bar',
+        data: { labels: cats.map(String), datasets: groups.map((g, i) => ({
+                label: g == null ? yTitle : String(g), data: values(g), backgroundColor: color(i) })) },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: !!groupKey } },
+                   scales: { x: { stacked: !!groupKey, title: { display: true, text: fieldLabel(cfg.x) } },
+                             y: { stacked: !!groupKey, title: { display: true, text: yTitle } } } },
+      };
+    }
+
+    function renderPreview() {
+      if (!cgPreview.value) return;
+      destroyChart('cgPreview');
+      charts.cgPreview = new Chart(cgPreview.value, buildChart(cgDraft));
+    }
+    function renderPinned() {
+      pinnedGraphs.value.forEach(g => {
+        const key = 'pin' + g.id;
+        destroyChart(key);
+        const el = document.getElementById('pin-' + g.id);
+        if (el) charts[key] = new Chart(el, buildChart(g));
+      });
+    }
+    function pinGraph() {
+      const g = { ...JSON.parse(JSON.stringify(cgDraft)), id: 'g' + Date.now(), name: cgDraft.name || 'Untitled graph' };
+      const next = [...pinnedGraphs.value, g];
+      pinnedGraphs.value = next;
+      saveJSON('customGraphs', next);
+      nextTick(renderPinned);
+    }
+    function unpinGraph(i) {
+      const removed = pinnedGraphs.value[i];
+      if (removed) destroyChart('pin' + removed.id);
+      const next = pinnedGraphs.value.filter((_, j) => j !== i);
+      pinnedGraphs.value = next;
+      saveJSON('customGraphs', next);
+    }
+    watch(cgDraft, () => nextTick(renderPreview), { deep: true });
+
+    // ---- similar songs (from similar_songs.json via export) ----
+    const trackByFile = new Map(data.tracks.map(t => [t.file, t]));
+    function similarOf(t) {
+      if (!t) return [];
+      return (t.similar || []).map(x => trackByFile.get(x.file)).filter(Boolean);
+    }
+
+    // ---- jobs (needs dashboard_server.py) ----
+    const jobs = ref([]);
+    const serverOnline = ref(false);
+    async function fetchJobs() {
+      try {
+        const r = await fetch('/api/jobs', { cache: 'no-store' });
+        const j = await r.json();
+        jobs.value = j.jobs;
+        serverOnline.value = true;
+      } catch (e) {
+        serverOnline.value = false;
+      }
+    }
+    async function jobAction(path, name) {
+      try {
+        const r = await fetch(`${path}?job=${encodeURIComponent(name)}`, { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok) alert(j.error || 'Request failed');
+      } catch (e) {
+        alert('Server not reachable. Run dashboard_server.py first.');
+      }
+      fetchJobs();
+    }
+    const startJob = name => jobAction('/api/start', name);
+    const stopJob = name => jobAction('/api/stop', name);
+    fetchJobs();
+    setInterval(fetchJobs, 3000);
+
+    // ---- waveform + histogram in the player bar ----
+    const waveCanvas = ref(null), bandCanvas = ref(null), progress = ref(0);
+
+    function fitCanvas(c) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.clientWidth, h = c.clientHeight;
+      c.width = Math.max(1, w * dpr); c.height = Math.max(1, h * dpr);
+      const g = c.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      return { g, w, h };
+    }
+
+    function drawWave() {
+      const c = waveCanvas.value; if (!c) return;
+      const { g, w, h } = fitCanvas(c);
+      const t = nowPlaying.value;
+      const peaks = t && t.wave ? t.wave.peaks : [];
+      if (!peaks.length) return;
+      // while playing, keep the playhead inside the zoomed view (not while the user drags)
+      const span = 1 / view.zoom;
+      if (playing.value && !pan && view.zoom > 1 && (progress.value < view.start || progress.value > view.start + span)) {
+        view.start = progress.value - span * 0.2;
+        clampView();
+      }
+      const col = familyColor(t.family);
+      const n = peaks.length;
+      const i0 = Math.floor(view.start * n);
+      const i1 = Math.min(n, Math.ceil((view.start + span) * n));
+      const barW = w / Math.max(1, i1 - i0);
+      const played = progress.value * n;
+      for (let i = i0; i < i1; i++) {
+        const bh = Math.max(1, peaks[i] * (h - 4));
+        g.fillStyle = i < played ? col : col + '55';
+        g.fillRect((i - i0) * barW, (h - bh) / 2, Math.max(1, barW - 1), bh);
+      }
+      const xOf = frac => (frac - view.start) * view.zoom * w;
+      const cues = cuesMap.value[t.file] || {};
+      const dur = duration.value || (player.value && player.value.duration) || 0;
+      if (dur) {
+        Object.entries(cues).forEach(([cn, sec]) => {
+          const x = xOf(sec / dur);
+          if (x < 0 || x > w) return;
+          g.fillStyle = CUE_COLORS[(Number(cn) - 1) % 4];
+          g.fillRect(x, 0, 2, h);
+          g.font = 'bold 11px sans-serif';
+          g.fillText(cn, x + 3, 11);
+        });
+      }
+      const px = xOf(progress.value);
+      if (px >= 0 && px <= w) {
+        g.fillStyle = 'rgba(230,230,245,0.95)';
+        g.fillRect(px - 0.75, 0, 1.5, h);             // playhead line
+        g.beginPath(); g.arc(px, 6, 4.5, 0, Math.PI * 2);   // dot on top
+        g.fillStyle = '#ff2e88'; g.fill();
+        g.beginPath(); g.arc(px, h - 6, 3, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (view.zoom > 1) {
+        g.fillStyle = 'rgba(0,229,255,0.9)';
+        g.font = 'bold 11px sans-serif';
+        g.fillText(view.zoom.toFixed(1) + 'x', w - 36, h - 4);
+      }
+    }
+
+    function drawBands() {
+      const c = bandCanvas.value; if (!c) return;
+      const { g, w, h } = fitCanvas(c);
+      const t = nowPlaying.value;
+      const bands = t && t.wave ? t.wave.bands : [];
+      if (!bands.length) return;
+      const col = familyColor(t.family);
+      const barW = w / bands.length;
+      bands.forEach((v, i) => {
+        const bh = Math.max(1, v * (h - 2));
+        g.fillStyle = col;
+        g.globalAlpha = 0.85;
+        g.fillRect(i * barW + 1, h - bh, Math.max(1, barW - 2), bh);
+      });
+      g.globalAlpha = 1;
+      g.fillStyle = 'rgba(128,128,128,0.8)';
+      g.font = '10px sans-serif';
+      g.fillText('low', 2, h - 2);
+      g.fillText('high', w - 26, h - 2);
+    }
+
+    function onTime() {
+      const el = player.value;
+      currentTime.value = el.currentTime;
+      duration.value = el.duration || 0;
+      progress.value = el.duration ? el.currentTime / el.duration : 0;
+      drawWave();
+    }
+    function onMeta() {
+      duration.value = player.value.duration || 0;
+    }
+
+    function seek(e) {
+      const el = player.value, c = waveCanvas.value;
+      if (!el || !c || !el.duration) return;
+      const r = c.getBoundingClientRect();
+      const frac = (e.clientX - r.left) / r.width;
+      el.currentTime = Math.max(0, Math.min(1, frac)) * el.duration;
+    }
+
+    watch(nowPlaying, async () => {
+      progress.value = 0;
+      await nextTick();
+      drawWave();
+      drawBands();
+    });
+
+    return { data, tab, search, dialog, selected, headers, filteredTracks, familyCounts, styleCount, medianBpm,
+             edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
+             editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
+             waveCanvas, bandCanvas, onTime, seek, fmtDur,
+             jobs, serverOnline, startJob, stopJob,
+             currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
+             CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,
+             addTrack, removeFromPlaylist, movePlaylistItem, playPlaylist, exportM3U, exportPlaylistsJSON,
+             similarOf, cgDraft, chartTypes, sizeItems, aggItems, fieldItems, yItems, groupItems, pinnedGraphs, cgPreview, pinGraph, unpinGraph,
+             selectedFamily, selectedStyle, stylesInFamily, stylesTracks, selectFamily, selectStyle,
+             familyColor, openTrack, sectionTotal, fmtTime, energyColor,
+             player, nowPlaying, queue, playing, play, togglePlay, step,
+             bandOrder: BANDS, bandLabels: BAND_LABELS,
+             familyChart: chartRefs.familyChart, tonalChart: chartRefs.tonalChart,
+             instrumentChart: chartRefs.instrumentChart, bpmChart: chartRefs.bpmChart,
+             bubbleChart: chartRefs.bubbleChart, scatterChart: chartRefs.scatterChart,
+             keyChart: chartRefs.keyChart, familyTonalChart: chartRefs.familyTonalChart };
+  },
+}).use(vuetify).mount('#app');
+</script>
+<style>
+  .family-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+</style>
+</body>
+</html>
+

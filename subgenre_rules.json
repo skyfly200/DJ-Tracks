@@ -1,0 +1,1656 @@
+{
+ "rules": [
+  [
+   "a tribe called quest",
+   "Jazz rap / alternative hip-hop"
+  ],
+  [
+   "aesop rock",
+   "Underground hip-hop"
+  ],
+  [
+   "atmosphere",
+   "Underground hip-hop"
+  ],
+  [
+   "3oh!3",
+   "Electro-rock / electro-pop"
+  ],
+  [
+   "abba",
+   "Euro disco / disco-pop"
+  ],
+  [
+   "aaron smith",
+   "Nu-disco / funky house"
+  ],
+  [
+   "abraxis",
+   "Melodic dubstep"
+  ],
+  [
+   "seven lions",
+   "Melodic dubstep"
+  ],
+  [
+   "alex guesta",
+   "Big room / house"
+  ],
+  [
+   "alex unger",
+   "Deep house"
+  ],
+  [
+   "angèle",
+   "Pop / French pop"
+  ],
+  [
+   "anita ward",
+   "Disco"
+  ],
+  [
+   "baccara",
+   "Euro disco"
+  ],
+  [
+   "beach house",
+   "Dream pop"
+  ],
+  [
+   "bicep",
+   "Deep house / UK electronic"
+  ],
+  [
+   "blondie",
+   "New wave / disco-punk"
+  ],
+  [
+   "bobeanatina",
+   "Soul / remix?"
+  ],
+  [
+   "boney m",
+   "Disco / Euro disco"
+  ],
+  [
+   "bonobo",
+   "Downtempo / organic electronica"
+  ],
+  [
+   "boys noize",
+   "Electro-house / bass house"
+  ],
+  [
+   "breach",
+   "Electro-house?"
+  ],
+  [
+   "bullet loko",
+   "Afro-house?"
+  ],
+  [
+   "ca7riel",
+   "Latin pop / reggaeton"
+  ],
+  [
+   "caravan palace",
+   "Electro-swing"
+  ],
+  [
+   "caribou",
+   "Psych-pop / electronic?"
+  ],
+  [
+   "cesco",
+   "Electro-swing house"
+  ],
+  [
+   "charlestheFirst",
+   "Electro-soul / downtempo"
+  ],
+  [
+   "charlie power",
+   "Electronic?"
+  ],
+  [
+   "cheek",
+   "Eurodance / house"
+  ],
+  [
+   "chic",
+   "Disco"
+  ],
+  [
+   "chris lake",
+   "Tech house / house"
+  ],
+  [
+   "christian löffler",
+   "Minimal techno"
+  ],
+  [
+   "cloonee",
+   "Afro-house / UK garage"
+  ],
+  [
+   "collarbones",
+   "Electronic / ambient pop"
+  ],
+  [
+   "common saints",
+   "Downtempo"
+  ],
+  [
+   "crazy frog",
+   "Eurodance"
+  ],
+  [
+   "csnts",
+   "Ambient?"
+  ],
+  [
+   "daft punk",
+   "French house / electro-funk"
+  ],
+  [
+   "dan the automator",
+   "Alt hip-hop / electronic"
+  ],
+  [
+   "dead or alive",
+   "Hi-NRG / Euro disco"
+  ],
+  [
+   "deathpact",
+   "Dark electronic?"
+  ],
+  [
+   "diplo",
+   "Tropical house / disco?"
+  ],
+  [
+   "disclosure",
+   "UK garage / future house"
+  ],
+  [
+   "dj snake",
+   "Trap / EDM"
+  ],
+  [
+   "doechii",
+   "Hip-hop / alt rap"
+  ],
+  [
+   "dreamers delight",
+   "Downtempo / electronic soul"
+  ],
+  [
+   "dxnt l13",
+   "Trap?"
+  ],
+  [
+   "e.vax",
+   "Electro-rock"
+  ],
+  [
+   "eazybaked",
+   "Hip-hop / electronic?"
+  ],
+  [
+   "edward maya",
+   "Eurodance"
+  ],
+  [
+   "eli brown",
+   "Deep house?"
+  ],
+  [
+   "emancipator",
+   "Downtempo / trip-hop"
+  ],
+  [
+   "eulerroom",
+   "Melodic techno"
+  ],
+  [
+   "farr",
+   "Future bass?"
+  ],
+  [
+   "frqncy",
+   "Neo-soul house"
+  ],
+  [
+   "fake blood",
+   "Indie dance"
+  ],
+  [
+   "fcukers",
+   "French house / electro-funk"
+  ],
+  [
+   "feiertag",
+   "Downtempo?"
+  ],
+  [
+   "feinsmecker",
+   "Electro-house?"
+  ],
+  [
+   "floating points",
+   "Downtempo / ambient"
+  ],
+  [
+   "flume",
+   "Future bass"
+  ],
+  [
+   "flying lotus",
+   "Experimental hip-hop / beat music"
+  ],
+  [
+   "fred again",
+   "UK garage / future house"
+  ],
+  [
+   "fred rosa",
+   "Psych-soul / afro-jazz"
+  ],
+  [
+   "frizk",
+   "Electronic?"
+  ],
+  [
+   "funky star",
+   "Disco house"
+  ],
+  [
+   "g-space",
+   "Future bass?"
+  ],
+  [
+   "gotye",
+   "Tech house / house"
+  ],
+  [
+   "gramatik",
+   "Electronic funk / downtempo"
+  ],
+  [
+   "gunter kallmann",
+   "Electronic?"
+  ],
+  [
+   "gwen stefani",
+   "Dance-pop"
+  ],
+  [
+   "hugel",
+   "Future house"
+  ],
+  [
+   "hamatsuki",
+   "Lo-fi?"
+  ],
+  [
+   "handsome boy modeling school",
+   "Alt hip-hop / trip-hop"
+  ],
+  [
+   "high beam",
+   "Electronic indie?"
+  ],
+  [
+   "homeboy sandman",
+   "Underground hip-hop"
+  ],
+  [
+   "husa & zeyada",
+   "Melodic house"
+  ],
+  [
+   "i monster",
+   "Downtempo?"
+  ],
+  [
+   "inji",
+   "Afro-house?"
+  ],
+  [
+   "inzo",
+   "Afro-house / deep house"
+  ],
+  [
+   "ivy lab",
+   "Ambient / downtempo"
+  ],
+  [
+   "jaded",
+   "Hyperpop / pop?"
+  ],
+  [
+   "jaenga",
+   "Bass music"
+  ],
+  [
+   "james brown",
+   "Funk / soul"
+  ],
+  [
+   "jax jones",
+   "Disco house / UK house"
+  ],
+  [
+   "jazzy",
+   "House?"
+  ],
+  [
+   "john summit",
+   "Melodic house / tech house"
+  ],
+  [
+   "jungle",
+   "Neo-soul / disco?"
+  ],
+  [
+   "junior jack",
+   "Disco house"
+  ],
+  [
+   "justice",
+   "French house / electro-rock"
+  ],
+  [
+   "karol g",
+   "Reggaeton / Latin pop"
+  ],
+  [
+   "kennelmus",
+   "Electronic?"
+  ],
+  [
+   "kilimanjaro",
+   "Afro-house?"
+  ],
+  [
+   "kiss",
+   "Hard rock / disco-rock"
+  ],
+  [
+   "kollaba",
+   "Electronic?"
+  ],
+  [
+   "kool & the gang",
+   "Funk / disco"
+  ],
+  [
+   "kingtrey",
+   "Hip-hop"
+  ],
+  [
+   "latin mafia",
+   "Latin / UK garage"
+  ],
+  [
+   "lamchopz",
+   "House?"
+  ],
+  [
+   "layton giordani",
+   "House"
+  ],
+  [
+   "lekota",
+   "Electronic?"
+  ],
+  [
+   "lipps inc",
+   "Disco"
+  ],
+  [
+   "lyny",
+   "Hip-hop / grime?"
+  ],
+  [
+   "mac declos",
+   "Electronic?"
+  ],
+  [
+   "majestic",
+   "Disco"
+  ],
+  [
+   "major lazer",
+   "Dancehall-pop / moombahton"
+  ],
+  [
+   "marshall jefferson",
+   "Deep house / house"
+  ],
+  [
+   "mau p",
+   "Tech house"
+  ],
+  [
+   "max dean",
+   "Electronic funk?"
+  ],
+  [
+   "maxx steele",
+   "Electronic?"
+  ],
+  [
+   "mick jenkins",
+   "Conscious hip-hop"
+  ],
+  [
+   "mike cervello",
+   "House"
+  ],
+  [
+   "mindchatter",
+   "Electronic?"
+  ],
+  [
+   "mlq 2n",
+   "Latin electronic?"
+  ],
+  [
+   "mph",
+   "Electronic funk?"
+  ],
+  [
+   "mick",
+   "Hip-hop"
+  ],
+  [
+   "narpy",
+   "Lo-fi"
+  ],
+  [
+   "new order",
+   "Synth-pop"
+  ],
+  [
+   "nightmares on wax",
+   "Downtempo / trip-hop"
+  ],
+  [
+   "noizu",
+   "Melodic house / techno"
+  ],
+  [
+   "nomi.",
+   "Electronic pop / R&B?"
+  ],
+  [
+   "odesza",
+   "Melodic future bass"
+  ],
+  [
+   "ogre",
+   "Bass music"
+  ],
+  [
+   "oliver tree",
+   "Alt-pop"
+  ],
+  [
+   "oskar med k",
+   "Electronic pop?"
+  ],
+  [
+   "ours samplus",
+   "Lo-fi hip-hop / sample-based"
+  ],
+  [
+   "parisi",
+   "House?"
+  ],
+  [
+   "parcels",
+   "Disco-pop / indie funk"
+  ],
+  [
+   "parov stelar",
+   "Electro-swing"
+  ],
+  [
+   "parkbreezy",
+   "Electronic R&B"
+  ],
+  [
+   "patches.",
+   "Electronic house?"
+  ],
+  [
+   "peder",
+   "Downtempo?"
+  ],
+  [
+   "peekaboo",
+   "Eurodance"
+  ],
+  [
+   "pharoahe monch",
+   "Hip-hop"
+  ],
+  [
+   "pheel.",
+   "Electronic?"
+  ],
+  [
+   "piel de lana",
+   "Latin / indie folk?"
+  ],
+  [
+   "polo & pan",
+   "Nu-disco / tropical house"
+  ],
+  [
+   "portishead",
+   "Trip-hop"
+  ],
+  [
+   "prospa",
+   "Afro-house"
+  ],
+  [
+   "promptgenix",
+   "Electronic?"
+  ],
+  [
+   "qveen herby",
+   "Hip-hop / alt rap"
+  ],
+  [
+   "ratatat",
+   "Electro-rock"
+  ],
+  [
+   "rezz",
+   "Dark bass / techno-bass"
+  ],
+  [
+   "rihanna",
+   "Dancehall-pop"
+  ],
+  [
+   "rudimental",
+   "Drum & bass / UK"
+  ],
+  [
+   "sammy virji",
+   "UK garage / house"
+  ],
+  [
+   "schoolboy q",
+   "Hip-hop / West Coast rap"
+  ],
+  [
+   "scott nice",
+   "Electro-funk?"
+  ],
+  [
+   "sean paul",
+   "Dancehall"
+  ],
+  [
+   "senri",
+   "Drum & bass / bass music"
+  ],
+  [
+   "shermanology",
+   "Bass house"
+  ],
+  [
+   "shitkid",
+   "Electronic?"
+  ],
+  [
+   "skrillex",
+   "Dubstep / bass music"
+  ],
+  [
+   "slayyyter",
+   "Hyperpop"
+  ],
+  [
+   "sofi tukker",
+   "Electro-pop / tropical house"
+  ],
+  [
+   "space jesus",
+   "Electronic?"
+  ],
+  [
+   "sudan archives",
+   "Alt R&B / electronic"
+  ],
+  [
+   "sunday scaries",
+   "Electronic?"
+  ],
+  [
+   "switch angel",
+   "Electronic?"
+  ],
+  [
+   "taco",
+   "Electro-pop"
+  ],
+  [
+   "tf marz",
+   "Electronic?"
+  ],
+  [
+   "télépopmusik",
+   "Downtempo / electronic pop"
+  ],
+  [
+   "telepopmusik",
+   "Downtempo / electronic pop"
+  ],
+  [
+   "the big 80s guys",
+   "80s pop"
+  ],
+  [
+   "chemical brothers",
+   "Big beat"
+  ],
+  [
+   "temptations",
+   "Soul / R&B"
+  ],
+  [
+   "tina charles",
+   "Disco"
+  ],
+  [
+   "tippermusic",
+   "Glitch / downtempo"
+  ],
+  [
+   "tipper",
+   "Glitch / downtempo"
+  ],
+  [
+   "tommy richman",
+   "Hip-hop"
+  ],
+  [
+   "tribal trap",
+   "Trap"
+  ],
+  [
+   "trinix",
+   "Electronic house?"
+  ],
+  [
+   "troyboi",
+   "Trap / bass house"
+  ],
+  [
+   "twin diplomacy",
+   "Electronic?"
+  ],
+  [
+   "twrk",
+   "Electronic?"
+  ],
+  [
+   "valentino khan",
+   "Trap / bass house"
+  ],
+  [
+   "valtis",
+   "Deep house?"
+  ],
+  [
+   "vegyn",
+   "Electronic R&B?"
+  ],
+  [
+   "vienca",
+   "Electronic / Latin?"
+  ],
+  [
+   "vini vici",
+   "Psytrance"
+  ],
+  [
+   "virtual riot",
+   "Dubstep"
+  ],
+  [
+   "walker & royce",
+   "House"
+  ],
+  [
+   "weval",
+   "Bass music?"
+  ],
+  [
+   "what so not",
+   "Downtempo electronic"
+  ],
+  [
+   "xxyyxx",
+   "Hyperpop / lo-fi?"
+  ],
+  [
+   "yellow claw",
+   "Trap"
+  ],
+  [
+   "yheti",
+   "Electronic?"
+  ],
+  [
+   "zeds dead",
+   "Dubstep / bass music"
+  ],
+  [
+   "zonderling",
+   "Techno / bass?"
+  ],
+  [
+   "20syl",
+   "French house / electro-funk"
+  ],
+  [
+   "bad snacks",
+   "Lo-fi hip-hop / chillhop"
+  ],
+  [
+   "homeboy",
+   "Underground hip-hop"
+  ],
+  [
+   "birdy nam nam",
+   "Turntablism / electro-hip-hop"
+  ],
+  [
+   "hiatus kaiyote",
+   "Neo-soul / funk-jazz"
+  ],
+  [
+   "chrome sparks",
+   "Nu-disco / synth-pop"
+  ],
+  [
+   "daft punk",
+   "French house / disco-house"
+  ],
+  [
+   "kaytranada",
+   "Neo-soul house / future funk"
+  ],
+  [
+   "amin",
+   "Alternative hip-hop"
+  ],
+  [
+   "gorillaz",
+   "Alt-pop / trip-hop"
+  ],
+  [
+   "armin van buuren",
+   "Trance (uplifting)"
+  ],
+  [
+   "tiësto",
+   "Progressive house / big room"
+  ],
+  [
+   "tiesto",
+   "Progressive house / big room"
+  ],
+  [
+   "vanco",
+   "Trance / big room"
+  ],
+  [
+   "subtronics",
+   "Dubstep / riddim"
+  ],
+  [
+   "yellow claw",
+   "Trap / bass house"
+  ],
+  [
+   "sbtrkt",
+   "Future garage"
+  ],
+  [
+   "jamie xx",
+   "UK garage / house"
+  ],
+  [
+   "james blake",
+   "Post-dubstep / electronic soul"
+  ],
+  [
+   "four tet",
+   "Folktronica / electronica"
+  ],
+  [
+   "odesza",
+   "Melodic future bass / downtempo"
+  ],
+  [
+   "mura masa",
+   "Future bass / UK alt-pop"
+  ],
+  [
+   "glass animals",
+   "Psych-pop / indie pop"
+  ],
+  [
+   "little dragon",
+   "Electro-soul / synth-pop"
+  ],
+  [
+   "hermitude",
+   "Downtempo / electro-funk"
+  ],
+  [
+   "flume",
+   "Future bass / alt-electronic"
+  ],
+  [
+   "duke dumont",
+   "Deep house / UK house"
+  ],
+  [
+   "galantis",
+   "Pop house / big room"
+  ],
+  [
+   "kylie minogue",
+   "Dance-pop / synth-pop"
+  ],
+  [
+   "yuksek",
+   "French house / nu-disco"
+  ],
+  [
+   "impératrice",
+   "Disco-pop / nu-disco"
+  ],
+  [
+   "indécis",
+   "Soulful house?"
+  ],
+  [
+   "champagne drip",
+   "Electronic pop / future house"
+  ],
+  [
+   "hermanos gutiérrez",
+   "Latin psych / desert rock"
+  ],
+  [
+   "billie eilish",
+   "Alt-pop / electro-pop"
+  ],
+  [
+   "kendrick lamar",
+   "West Coast hip-hop"
+  ],
+  [
+   "tyler, the creator",
+   "Alt hip-hop / neo-soul"
+  ],
+  [
+   "earl sweatshirt",
+   "Underground hip-hop"
+  ],
+  [
+   "jid",
+   "Hip-hop / southern rap"
+  ],
+  [
+   "earthgang",
+   "Neo-soul hip-hop"
+  ],
+  [
+   "smino",
+   "Alt hip-hop / neo-soul"
+  ],
+  [
+   "oddisee",
+   "Jazz rap / underground hip-hop"
+  ],
+  [
+   "mac miller",
+   "Hip-hop / alt rap"
+  ],
+  [
+   "vince staples",
+   "West Coast hip-hop"
+  ],
+  [
+   "denzel curry",
+   "Hip-hop / trap"
+  ],
+  [
+   "public enemy",
+   "Political hip-hop"
+  ],
+  [
+   "run the jewels",
+   "Political hip-hop / alt rap"
+  ],
+  [
+   "del the funkee",
+   "Alt hip-hop"
+  ],
+  [
+   "rjd2",
+   "Instrumental hip-hop"
+  ],
+  [
+   "saba",
+   "Conscious hip-hop / neo-soul"
+  ],
+  [
+   "sampa the great",
+   "Afro-hip-hop / neo-soul"
+  ],
+  [
+   "kid cudi",
+   "Alt hip-hop / psychedelic rap"
+  ],
+  [
+   "killer mike",
+   "Southern hip-hop"
+  ],
+  [
+   "mf doom",
+   "Underground hip-hop"
+  ],
+  [
+   "brother ali",
+   "Conscious hip-hop"
+  ],
+  [
+   "chali 2na",
+   "Alt hip-hop / funk"
+  ],
+  [
+   "eminem",
+   "Hip-hop / rap"
+  ],
+  [
+   "childish gambino",
+   "Funk / neo-soul"
+  ],
+  [
+   "jamiroquai",
+   "Acid jazz / funk"
+  ],
+  [
+   "badbadnotgood",
+   "Jazz hip-hop / nu-jazz"
+  ],
+  [
+   "kamasi washington",
+   "Spiritual jazz"
+  ],
+  [
+   "nat king cole",
+   "Vintage jazz / pop standards"
+  ],
+  [
+   "ray charles",
+   "Soul / R&B standards"
+  ],
+  [
+   "stan getz",
+   "Bossa nova / cool jazz"
+  ],
+  [
+   "dave brubeck",
+   "Cool jazz"
+  ],
+  [
+   "fats waller",
+   "Swing / stride jazz"
+  ],
+  [
+   "billie holiday",
+   "Vintage jazz standards"
+  ],
+  [
+   "etta james",
+   "Soul / blues standards"
+  ],
+  [
+   "irma thomas",
+   "Soul / blues standards"
+  ],
+  [
+   "duke ellington",
+   "Big band swing"
+  ],
+  [
+   "yusef lateef",
+   "Jazz"
+  ],
+  [
+   "led zeppelin",
+   "Hard rock"
+  ],
+  [
+   "black sabbath",
+   "Heavy metal / hard rock"
+  ],
+  [
+   "butthole surfers",
+   "Alternative rock / noise rock"
+  ],
+  [
+   "portugal. the man",
+   "Alt rock / psych pop"
+  ],
+  [
+   "mgmt",
+   "Psych-pop / indie"
+  ],
+  [
+   "bob marley",
+   "Reggae"
+  ],
+  [
+   "sister nancy",
+   "Reggae / dancehall"
+  ],
+  [
+   "calypso rose",
+   "Calypso / soca"
+  ],
+  [
+   "los panchos",
+   "Bolero"
+  ],
+  [
+   "os tincoãs",
+   "Samba / MPB"
+  ],
+  [
+   "tzeni vanou",
+   "Greek folk / rebetiko"
+  ],
+  [
+   "moondog",
+   "Avant-garde / minimalism"
+  ],
+  [
+   "yellow magic orchestra",
+   "Electro-pop"
+  ],
+  [
+   "seatbelts",
+   "Anime jazz / soundtrack"
+  ],
+  [
+   "gregory alan isakov",
+   "Indie folk"
+  ],
+  [
+   "shakey graves",
+   "Americana / folk rock"
+  ],
+  [
+   "nancy sinatra",
+   "Pop / country pop"
+  ],
+  [
+   "alabama shakes",
+   "Blues-rock / soul"
+  ],
+  [
+   "alt-j",
+   "Indie rock / art pop"
+  ],
+  [
+   "arcade fire",
+   "Indie rock / art pop"
+  ],
+  [
+   "david bowie",
+   "Art rock / glam rock"
+  ],
+  [
+   "sault",
+   "Neo-soul / funk"
+  ],
+  [
+   "thundercat",
+   "Jazz-funk / neo-soul"
+  ],
+  [
+   "tommy guerrero",
+   "Instrumental / surf rock"
+  ],
+  [
+   "toro y moi",
+   "Chillwave / synth-pop"
+  ],
+  [
+   "turnstile",
+   "Hardcore punk"
+  ],
+  [
+   "wax tailor",
+   "Trip-hop / downtempo"
+  ],
+  [
+   "stromae",
+   "Electro-pop / French pop"
+  ],
+  [
+   "kalkbrenner",
+   "Minimal techno"
+  ],
+  [
+   "giorgio moroder",
+   "Italo-disco / synth-pop"
+  ],
+  [
+   "fejká",
+   "Indie folk / soul?"
+  ],
+  [
+   "getter",
+   "Dubstep / bass music"
+  ],
+  [
+   "franc moody",
+   "Nu-disco / funk"
+  ],
+  [
+   "poolside",
+   "Tropical house / nu-disco"
+  ],
+  [
+   "giraffage",
+   "Future funk / electronic soul"
+  ],
+  [
+   "clozee",
+   "Downtempo / electronic soul"
+  ],
+  [
+   "greentea peng",
+   "Neo-soul / electronic"
+  ],
+  [
+   "emapea",
+   "House?"
+  ],
+  [
+   "esseks",
+   "Techno?"
+  ],
+  [
+   "effin",
+   "Bass house / future bass"
+  ],
+  [
+   "nimino",
+   "Electro-pop / bedroom pop"
+  ],
+  [
+   "of the trees",
+   "Indie folk / psych"
+  ],
+  [
+   "nxworries",
+   "Neo-soul / hip-hop"
+  ],
+  [
+   "anderson .paak",
+   "Neo-soul / funk"
+  ],
+  [
+   "mndsgn",
+   "Psychedelic soul / neo-soul"
+  ],
+  [
+   "montee",
+   "Electronic soul / downtempo?"
+  ],
+  [
+   "mersiv",
+   "Melodic bass / future bass"
+  ],
+  [
+   "minnesota",
+   "Dubstep / bass"
+  ],
+  [
+   "magic flowers",
+   "Psych-pop / indie electronic?"
+  ],
+  [
+   "maribou state",
+   "Deep house / melodic house"
+  ],
+  [
+   "malaa",
+   "Trap / bass house"
+  ],
+  [
+   "louis the child",
+   "Future bass / indie dance"
+  ],
+  [
+   "luckydust",
+   "Electro-soul / downtempo?"
+  ],
+  [
+   "mc yogi",
+   "Electro-hip-hop / Bollywood EDM"
+  ],
+  [
+   "max cooper",
+   "Ambient techno / IDM"
+  ],
+  [
+   "masego",
+   "Neo-soul / jazz-pop"
+  ],
+  [
+   "kllo",
+   "Electronic pop / future garage?"
+  ],
+  [
+   "koosen",
+   "Electronic / future house?"
+  ],
+  [
+   "kevin morby",
+   "Indie folk / rock"
+  ],
+  [
+   "charlotte day wilson",
+   "Neo-soul / R&B"
+  ],
+  [
+   "charlie jeer",
+   "Downtempo / indie electronic"
+  ],
+  [
+   "chet faker",
+   "Neo-soul / electronic"
+  ],
+  [
+   "chase shakur",
+   "Hip-hop / R&B"
+  ],
+  [
+   "chris lorenzo",
+   "Electro-funk / house"
+  ],
+  [
+   "cain culto",
+   "Latin electronic / reggaeton-house"
+  ],
+  [
+   "crystal castles",
+   "Chiptune / electro-punk"
+  ],
+  [
+   "dirtwire",
+   "Electronic / nu-jazz hip-hop"
+  ],
+  [
+   "dj_dave",
+   "Lo-fi hip-hop / boom bap"
+  ],
+  [
+   "dj shadow",
+   "Trip-hop / instrumental hip-hop"
+  ],
+  [
+   "dramophone",
+   "Lo-fi / downtempo?"
+  ],
+  [
+   "daktyl",
+   "Alt hip-hop / electronic"
+  ],
+  [
+   "eric leon",
+   "Future bass / trap?"
+  ],
+  [
+   "erick the architect",
+   "Hip-hop / electronic"
+  ],
+  [
+   "exyz",
+   "Japanese future bass / electro-pop"
+  ],
+  [
+   "farruko",
+   "Reggaeton / Latin trap"
+  ],
+  [
+   "ta-ku",
+   "Future bass / electronic soul"
+  ],
+  [
+   "hyperreal",
+   "Future bass"
+  ],
+  [
+   "hila the earth",
+   "Electronic / downtempo?"
+  ],
+  [
+   "hindi zahra",
+   "Alt soul / world"
+  ],
+  [
+   "hypnotech",
+   "Downtempo / electronic?"
+  ],
+  [
+   "idris muhammad",
+   "Jazz-funk / soul"
+  ],
+  [
+   "imanu",
+   "Trap / future bass"
+  ],
+  [
+   "it's cosmic",
+   "Electro-funk / disco-house"
+  ],
+  [
+   "joan as police woman",
+   "Art pop / soul"
+  ],
+  [
+   "joey valence",
+   "Hip-hop / rap"
+  ],
+  [
+   "kali uchis",
+   "Alt-soul / R&B"
+  ],
+  [
+   "la fine equipe",
+   "Breakbeat / French electro"
+  ],
+  [
+   "les claypool",
+   "Funk metal / alt rock"
+  ],
+  [
+   "moongaï",
+   "Brazilian electronic / Afro-funk"
+  ],
+  [
+   "moontricks",
+   "Funk / electronic soul"
+  ],
+  [
+   "nate band",
+   "Hip-hop / electronic?"
+  ],
+  [
+   "vladimir cauchemar",
+   "Trap / bass house"
+  ],
+  [
+   "grizz",
+   "Electronic funk / bass"
+  ],
+  [
+   "griz",
+   "Electronic funk / bass"
+  ],
+  [
+   "hamdi",
+   "Arabic-influenced house"
+  ],
+  [
+   "orgone",
+   "Afrobeat / funk"
+  ],
+  [
+   "ravyn lenae",
+   "R&B / neo-soul"
+  ],
+  [
+   "rochelle jordan",
+   "Electronic R&B"
+  ],
+  [
+   "sad night dynamite",
+   "Indie rock / psych?"
+  ],
+  [
+   "saib",
+   "Lo-fi R&B / electro-soul"
+  ],
+  [
+   "sam gellaitry",
+   "Electro-soul / R&B"
+  ],
+  [
+   "shaolin cowboy",
+   "Instrumental psych / rock"
+  ],
+  [
+   "shlohmo",
+   "Bass music / downtempo"
+  ],
+  [
+   "skinshape",
+   "Neo-soul / downtempo"
+  ],
+  [
+   "slowthai",
+   "UK grime / hip-hop"
+  ],
+  [
+   "sqizzo",
+   "Electronic / lo-fi?"
+  ],
+  [
+   "stefano somma",
+   "Electronic / ambient?"
+  ],
+  [
+   "supertask",
+   "Electronic / synth-pop?"
+  ],
+  [
+   "glitch mob",
+   "Glitch hop / bass"
+  ],
+  [
+   "velveteers",
+   "Garage rock / psych"
+  ],
+  [
+   "thriftworks",
+   "Downtempo / lo-fi?"
+  ],
+  [
+   "tipper",
+   "Downtempo / glitch"
+  ],
+  [
+   "vapa",
+   "Vaporwave / electronic"
+  ],
+  [
+   "visioneers",
+   "Electronic / dream pop?"
+  ],
+  [
+   "yaeji",
+   "Deep house / electro-pop"
+  ],
+  [
+   "yheti",
+   "Electronic / indie pop?"
+  ],
+  [
+   "young franco",
+   "Afro-house / electro-funk"
+  ],
+  [
+   "zyah belle",
+   "R&B / neo-soul"
+  ],
+  [
+   "snakehips",
+   "UK garage / electronic soul"
+  ],
+  [
+   "spillage village",
+   "Alt hip-hop / neo-soul"
+  ],
+  [
+   "ink spots",
+   "Vocal jazz / doo-wop"
+  ],
+  [
+   "fruition",
+   "Folk / bluegrass"
+  ],
+  [
+   "ausschreitung",
+   "Industrial techno / EBM"
+  ],
+  [
+   "audio dope",
+   "Hip-hop / electronic"
+  ],
+  [
+   "birocratic",
+   "Electro-punk / electronic?"
+  ],
+  [
+   "black coast",
+   "Future bass / electro-funk"
+  ],
+  [
+   "blue foundation",
+   "Downtempo / trip-hop"
+  ],
+  [
+   "bondax",
+   "Tropical house / UK garage"
+  ],
+  [
+   "arc de soleil",
+   "Electronic / indie dance?"
+  ],
+  [
+   "banshee tree",
+   "Dream pop / ambient"
+  ],
+  [
+   "benji.",
+   "Hip-hop / alt rap"
+  ],
+  [
+   "bennett",
+   "Techno"
+  ],
+  [
+   "big wild",
+   "Future bass / melodic house"
+  ],
+  [
+   "flosstradamus",
+   "Trap / bass music"
+  ],
+  [
+   "enny",
+   "Afro-funk / electronic soul"
+  ],
+  [
+   "gotts street park",
+   "Indie soul / downtempo"
+  ],
+  [
+   "gone gone beyond",
+   "Afro-funk / electronic soul"
+  ],
+  [
+   "rone",
+   "Ambient techno / minimal"
+  ],
+  [
+   "pinkii",
+   "Electronic pop / hyperpop?"
+  ],
+  [
+   "offthewally",
+   "Lo-fi hip-hop / alternative?"
+  ],
+  [
+   "l-79",
+   "Electro-funk / lo-fi?"
+  ],
+  [
+   "canopée",
+   "Electronic / bass?"
+  ],
+  [
+   "sad night",
+   "Indie rock / psych?"
+  ],
+  [
+   "nicolas vadon",
+   "Electronic / French house?"
+  ],
+  [
+   "birdy",
+   "Turntablism / electro-hip-hop"
+  ],
+  [
+   "ta‐ku",
+   "Future bass / electronic soul"
+  ]
+ ],
+ "title_overrides": {
+  "Lean On": "Moombahton",
+  "Pon De Floor": "Dancehall / moombahton",
+  "Jump": "Dancehall-pop",
+  "Bubble Butt": "Dancehall-pop",
+  "Powerful": "Dancehall-pop",
+  "Get Free": "Dancehall-pop",
+  "Jessica": "Dancehall-pop",
+  "Come On To Me": "Dancehall-pop",
+  "A Moment Apart": "Melodic future bass",
+  "Behind The Sun": "Melodic future bass",
+  "Bloom": "Downtempo / electronic soul",
+  "Boy": "Melodic future bass",
+  "IPlayYouListen": "Melodic future bass",
+  "La Ciudad": "Melodic future bass",
+  "Late Night": "Melodic future bass",
+  "Loyal": "Melodic future bass",
+  "Meridian": "Melodic future bass",
+  "All Mine": "Trip-hop",
+  "Biscuit": "Trip-hop",
+  "Glory Box": "Trip-hop",
+  "It Could Be Sweet": "Trip-hop",
+  "Mysterons": "Trip-hop",
+  "Numb": "Trip-hop",
+  "Sour Times": "Trip-hop",
+  "Strangers": "Trip-hop",
+  "Wandering Star": "Trip-hop"
+ }
+}
