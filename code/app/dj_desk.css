@@ -163,3 +163,5 @@
 .dj-desk .sqfader.hfader .sqtrack::before, .dj-desk .sqfader.hfader .sqtrack::after { display: none; }
 .dj-desk .sqfader.hfader .sqh { top: 50%; bottom: auto; left: 0; width: 14px; height: 24px; transform: translateY(-50%); }
 .dj-desk .sqfader.hfader .sqh::after { left: 50%; right: auto; top: 3px; bottom: 3px; width: 2px; height: auto; margin: 0; }
+
+.dj-desk .sq-zero { position: absolute; left: -2px; right: -2px; height: 1px; background: #ff9f1c; opacity: .8; pointer-events: none; }

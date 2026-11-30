@@ -19,12 +19,15 @@
   }
   const CUE_COLORS = ['#ff2e88', '#00e5ff', '#ffb020', '#39ff88'];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // volume faders are in dB: 0 dB is unity (the default), below the bottom is silence, above 0 boosts
+  const dbToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
 
   // display text for each control
   const FMT = {
     rate: v => ((v - 1) * 100).toFixed(1) + '%',
     low: v => v.toFixed(1) + ' dB', mid: v => v.toFixed(1) + ' dB', high: v => v.toFixed(1) + ' dB',
     vol: v => Math.round(v * 100) + '%',
+    fader: db => db <= -60 ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
   };
 
   // ---- FX: one selectable effect per deck, driven by one amount knob ----
@@ -656,6 +659,12 @@
       sf.addEventListener('pointerup', stop);
       sf.addEventListener('pointercancel', stop);
       sf.addEventListener('dblclick', () => { inp.value = inp.defaultValue; inp.dispatchEvent(new Event('input')); });
+      if (min < 0 && max > 0 && !horizontal && !sf.classList.contains('tempo')) {   // mark 0 dB on the volume faders
+        const z = document.createElement('div');
+        z.className = 'sq-zero';
+        z.style.bottom = ((-min / (max - min)) * 100).toFixed(2) + '%';
+        sf.appendChild(z);
+      }
       inp.addEventListener('input', place);
       inp._place = place;
       place();
@@ -696,19 +705,19 @@
       const readout = root.querySelector(`[data-f=vol${id.toUpperCase()}]`);
       if (!inp) return;
       inp.addEventListener('input', () => {
-        const v = Number(inp.value);
-        decks[id].set('vol', v);
-        if (readout) readout.textContent = FMT.vol(v);
+        const db = Number(inp.value);
+        decks[id].set('vol', dbToGain(db));
+        if (readout) readout.textContent = FMT.fader(db);
       });
-      decks[id].set('vol', Number(inp.value));
+      decks[id].set('vol', dbToGain(Number(inp.value)));
     });
     const masterFader = root.querySelector('[data-role=master]');
     masterFader.addEventListener('input', () => {
-      const v = Number(masterFader.value);
-      master.gain.value = v;
-      root.querySelector('[data-f=master]').textContent = Math.round(v * 100) + '%';
+      const db = Number(masterFader.value);
+      master.gain.value = dbToGain(db);
+      root.querySelector('[data-f=master]').textContent = FMT.fader(db);
     });
-    master.gain.value = Number(masterFader.value);
+    master.gain.value = dbToGain(Number(masterFader.value));
 
     const xf = root.querySelector('[data-role=xfader]');
     xf.addEventListener('input', () => applyCrossfader(Number(xf.value)));
