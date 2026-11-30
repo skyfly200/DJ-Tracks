@@ -22,6 +22,7 @@
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
+          <div class="jog-col"><div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
             <div class="fl">Tempo</div>
             <div class="tempo-btns">
@@ -35,7 +36,6 @@
           </div>
         </div>
         <div class="deck-foot">
-          <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
           <button class="play" data-act="play">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
           <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
@@ -74,7 +74,7 @@
               <div class="vu" data-vu="volA"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volA"><div class="sqtrack"></div><div class="sqh"></div></div>
               <div class="fx-col"><div class="knob gainknob" data-fx="a" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="a" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
-              <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volA" title="0 dB is unity gain; boost up to +10 dB">
+              <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volA" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volA">0.0 dB</div>
           </div>
@@ -90,7 +90,7 @@
               <div class="vu" data-vu="volC"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volC"><div class="sqtrack"></div><div class="sqh"></div></div>
               <div class="fx-col"><div class="knob gainknob" data-fx="c" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="c" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
-              <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volC" title="0 dB is unity gain; boost up to +10 dB">
+              <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volC" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volC">0.0 dB</div>
           </div>
@@ -98,15 +98,15 @@
           <div class="chan master">
             <div class="fl">Master</div>
             <div class="monitor-strip">
-              <div class="fl">Monitor</div>
-              <div class="sqfader hfader monitor-fader" data-for="monitor"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <input type="range" hidden min="0" max="1" step="0.01" value="0.7" data-role="monitor">
-              <div class="fv" data-f="monitor">70%</div>
+              <div class="knob monitor-knob" data-p="monitor" data-min="0" data-max="1" data-def="0.7">
+                <svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg>
+                <div class="kl">Monitor</div><div class="kv">70%</div>
+              </div>
             </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="master"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="master"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="master" title="0 dB is unity gain; boost up to +10 dB">
+              <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="master" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="master">0.0 dB</div>
           </div>
@@ -122,7 +122,7 @@
               <div class="vu" data-vu="volB"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volB"><div class="sqtrack"></div><div class="sqh"></div></div>
               <div class="fx-col"><div class="knob gainknob" data-fx="b" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="b" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
-              <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volB" title="0 dB is unity gain; boost up to +10 dB">
+              <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volB" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volB">0.0 dB</div>
           </div>
@@ -138,7 +138,7 @@
               <div class="vu" data-vu="volD"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volD"><div class="sqtrack"></div><div class="sqh"></div></div>
               <div class="fx-col"><div class="knob gainknob" data-fx="d" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="d" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
-              <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volD" title="0 dB is unity gain; boost up to +10 dB">
+              <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volD" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volD">0.0 dB</div>
           </div>
@@ -190,6 +190,7 @@
             </section>
             <section>
               <h4>Display</h4>
+              <label class="check"><input type="checkbox" data-role="showDb"> Show dB labels beside the faders</label>
               <label>
                 Beat grid density
                 <select data-role="beatDensity">
@@ -228,6 +229,7 @@
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
+          <div class="jog-col"><div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
             <div class="fl">Tempo</div>
             <div class="tempo-btns">
@@ -241,7 +243,6 @@
           </div>
         </div>
         <div class="deck-foot">
-          <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
           <button class="play" data-act="play">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
           <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
@@ -280,6 +281,7 @@
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
+          <div class="jog-col"><div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
             <div class="fl">Tempo</div>
             <div class="tempo-btns">
@@ -293,7 +295,6 @@
           </div>
         </div>
         <div class="deck-foot">
-          <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
           <button class="play" data-act="play">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
           <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
@@ -332,6 +333,7 @@
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
+          <div class="jog-col"><div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
             <div class="fl">Tempo</div>
             <div class="tempo-btns">
@@ -345,7 +347,6 @@
           </div>
         </div>
         <div class="deck-foot">
-          <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
           <button class="play" data-act="play">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
           <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>

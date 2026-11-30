@@ -243,3 +243,20 @@
 .dj-desk .monitor-strip .fl { text-align: center; }
 .dj-desk .monitor-strip .fv { text-align: center; }
 .dj-desk .sqfader.hfader.monitor-fader { flex: none; width: 100%; }
+
+/* ---- round 3: dB labels optional, fader spacing, wheel column, no strip labels ---- */
+.dj-desk:not(.show-db) .vu-tick span { display: none; }
+.dj-desk:not(.show-db) .fader-wrap .vu { margin-left: 0; }
+.dj-desk .fader-wrap { margin-top: 16px; }
+.dj-desk .chan > .fl { display: none; }
+.dj-desk .dj-settings label.check { flex-direction: row; align-items: center; gap: 8px; }
+
+/* scratch wheel: its own full-height column between the waveform and the tempo controls */
+.dj-desk { --jog: 120px; }
+.dj-desk.fill { --jog: clamp(130px, 24vh, 240px); }
+.dj-desk.fill.four { --jog: clamp(110px, 12vh, 170px); }
+.dj-desk .deck-main { grid-template-columns: minmax(0, 1fr) var(--jog) 64px; }
+.dj-desk .jog-col { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.dj-desk .jog, .dj-desk.fill .jog { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+.dj-desk .jog-mark { top: 4%; height: 14%; }
+.dj-desk .jog-hub { width: 22%; height: 22%; margin: -11% 0 0 -11%; }

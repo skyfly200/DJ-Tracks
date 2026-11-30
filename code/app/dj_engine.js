@@ -20,7 +20,8 @@
   const CUE_COLORS = ['#ff2e88', '#00e5ff', '#ffb020', '#39ff88'];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   // volume faders are in dB: 0 dB is unity (the default), below the bottom is silence, above 0 boosts
-  const dbToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
+  const DB_MIN = -40, DB_MAX = 12;   // fader and meter scale
+  const dbToGain = db => db <= DB_MIN ? 0 : Math.pow(10, db / 20);
 
   // display text for each control
   const FMT = {
@@ -28,7 +29,7 @@
     low: v => v.toFixed(1) + ' dB', mid: v => v.toFixed(1) + ' dB', high: v => v.toFixed(1) + ' dB',
     vol: v => Math.round(v * 100) + '%',
     gain: db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
-    fader: db => db <= -60 ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
+    fader: db => db <= DB_MIN ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
   };
 
   // ---- FX: one selectable effect per deck, driven by one amount knob ----
@@ -574,20 +575,20 @@
     c.addEventListener('pointercancel', () => { down = false; });
   }
 
-  // RMS level of an analyser, mapped from -60 dB..+10 dB (the same scale as the faders) to 0..1
+  // RMS level of an analyser, mapped from DB_MIN..DB_MAX (the same scale as the faders) to 0..1
   function meterLevel(an) {
     const buf = new Float32Array(an.fftSize);
     an.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
-    return clamp((db + 60) / 70, 0, 1);
+    return clamp((db - DB_MIN) / (DB_MAX - DB_MIN), 0, 1);
   }
   function paintVu(el, level) {
     if (!el) return;
     const fill = el.querySelector('.vu-fill');
     fill.style.height = (level * 100).toFixed(1) + '%';
-    fill.style.background = level > 0.86 ? '#ff2e88' : level > 0.69 ? '#ffb020' : '#39ff88';
+    fill.style.background = level > (0 - DB_MIN) / (DB_MAX - DB_MIN) ? '#ff2e88' : level > (-12 - DB_MIN) / (DB_MAX - DB_MIN) ? '#ffb020' : '#39ff88';
   }
 
   function fit(c) {
@@ -762,12 +763,12 @@
       place();
     });
 
-    // dB graduations along every VU meter: the same -60..+10 dB scale as the faders beside them
+    // dB graduations along every VU meter: the same scale as the faders beside them
     root.querySelectorAll('.vu').forEach(vu => {
-      [10, 6, 0, -6, -12, -24, -36, -60].forEach(db => {
+      [12, 6, 0, -6, -12, -24, -36].forEach(db => {
         const tick = document.createElement('div');
         tick.className = 'vu-tick' + (db === 0 ? ' zero' : '');
-        tick.style.bottom = (((db + 60) / 70) * 100).toFixed(2) + '%';
+        tick.style.bottom = (((db - DB_MIN) / (DB_MAX - DB_MIN)) * 100).toFixed(2) + '%';
         tick.innerHTML = '<span>' + (db > 0 ? '+' + db : db) + '</span>';
         vu.appendChild(tick);
       });
@@ -855,13 +856,24 @@
       });
       applyCrossfader(Number(xf.value));
     }
+    const showDb = root.querySelector('[data-role=showDb]');
+    if (showDb) {
+      try { showDb.checked = localStorage.getItem('djShowDb') === '1'; } catch (err) {}
+      const applyDb = () => root.classList.toggle('show-db', showDb.checked);
+      applyDb();
+      showDb.addEventListener('change', () => {
+        applyDb();
+        try { localStorage.setItem('djShowDb', showDb.checked ? '1' : '0'); } catch (err) {}
+      });
+    }
     const resetBtn = root.querySelector('[data-role=resetSettings]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
         const el = root.querySelector(sel);
         if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
       });
+      if (showDb) { showDb.checked = false; showDb.dispatchEvent(new Event('change')); }
     });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
