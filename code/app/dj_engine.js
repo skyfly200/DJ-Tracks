@@ -498,20 +498,20 @@
     c.addEventListener('pointercancel', () => { down = false; });
   }
 
-  // RMS level of an analyser, mapped from -48 dB..0 dB to 0..1
+  // RMS level of an analyser, mapped from -60 dB..+10 dB (the same scale as the faders) to 0..1
   function meterLevel(an) {
     const buf = new Float32Array(an.fftSize);
     an.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
-    return clamp((db + 48) / 48, 0, 1);
+    return clamp((db + 60) / 70, 0, 1);
   }
   function paintVu(el, level) {
     if (!el) return;
     const fill = el.querySelector('.vu-fill');
     fill.style.height = (level * 100).toFixed(1) + '%';
-    fill.style.background = level > 0.9 ? '#ff2e88' : level > 0.7 ? '#ffb020' : '#39ff88';
+    fill.style.background = level > 0.86 ? '#ff2e88' : level > 0.69 ? '#ffb020' : '#39ff88';
   }
 
   function fit(c) {
@@ -670,13 +670,13 @@
       place();
     });
 
-    // dB graduations along every VU meter (0 at the top, -48 at the bottom)
+    // dB graduations along every VU meter: the same -60..+10 dB scale as the faders beside them
     root.querySelectorAll('.vu').forEach(vu => {
-      [0, -6, -12, -18, -24, -36, -48].forEach(db => {
+      [10, 6, 0, -6, -12, -24, -36, -60].forEach(db => {
         const tick = document.createElement('div');
-        tick.className = 'vu-tick';
-        tick.style.bottom = (((db + 48) / 48) * 100).toFixed(1) + '%';
-        tick.innerHTML = '<span>' + (db === 0 ? '0' : db) + '</span>';
+        tick.className = 'vu-tick' + (db === 0 ? ' zero' : '');
+        tick.style.bottom = (((db + 60) / 70) * 100).toFixed(2) + '%';
+        tick.innerHTML = '<span>' + (db > 0 ? '+' + db : db) + '</span>';
         vu.appendChild(tick);
       });
     });

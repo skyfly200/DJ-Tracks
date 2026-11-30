@@ -8,7 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="dj_desk.css" rel="stylesheet">
 <style>
-  body { margin: 0; padding: 12px; color: #e8e8f5; background: radial-gradient(900px 400px at 10% -20%, rgba(255,46,136,.22), transparent 60%),
+  html, body { height: 100%; }
+  #mount { height: 100%; min-height: 0; }
+  body { margin: 0; padding: 12px; box-sizing: border-box; color: #e8e8f5; background: radial-gradient(900px 400px at 10% -20%, rgba(255,46,136,.22), transparent 60%),
          radial-gradient(800px 400px at 110% -10%, rgba(0,229,255,.16), transparent 55%), #07070d; }
 </style>
 </head>
@@ -21,6 +23,7 @@
     .then(r => r.text())
     .then(html => {
       document.getElementById('mount').innerHTML = html;
+      document.getElementById('djRoot').classList.add('fill');   // standalone page: fill the window
       window.initDjDesk(document.getElementById('mount'));
     });
 </script>

@@ -97,7 +97,7 @@
   .drag-row { cursor: grab; }
   .drag-row:active { cursor: grabbing; }
   /* DJ desk stays pinned under the app bar while the page scrolls */
-  .dj-sticky { position: sticky !important; top: 72px; z-index: 5; backdrop-filter: blur(10px);
+  .dj-sticky { position: sticky !important; top: 8px; z-index: 5; backdrop-filter: blur(10px);
                max-height: calc(100vh - 88px); overflow-y: auto; box-shadow: 0 12px 36px rgba(0,0,0,.6) !important; }
 
   /* ---- player bar ---- */
@@ -119,14 +119,6 @@
 <body>
 <div id="app">
   <v-app>
-    <v-app-bar color="primary" density="comfortable">
-      <v-app-bar-title><span class="neon-text">◉</span>&nbsp;DJ DESK</v-app-bar-title>
-      <template #append>
-        <v-btn href="dj_desk.html" target="_blank" variant="tonal" size="small" prepend-icon="mdi-disc" class="mr-3">DJ Desk</v-btn>
-        <span class="text-caption mr-4">{{ data.tracks.length }} tracks</span>
-      </template>
-    </v-app-bar>
-
     <v-main>
       <v-container fluid>
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
