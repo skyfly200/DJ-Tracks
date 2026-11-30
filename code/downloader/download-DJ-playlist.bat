@@ -2,7 +2,7 @@
 
 REM === CONFIG ===
 REM Paths are based on this script's folder so the playlist setup can be moved together.
-set "DOWNLOAD_PATH=%~dp0DJ Tracks"
+set "DOWNLOAD_PATH=%~dp0..\..\DJ Tracks"
 set "ARCHIVE_FILE=%~dp0archive.txt"
 set URL=https://www.youtube.com/playlist?list=YOUR_PLAYLIST_ID
 

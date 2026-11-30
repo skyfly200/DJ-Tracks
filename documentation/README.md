@@ -1,7 +1,7 @@
 # DJ Playlist Downloader
 
 This folder documents the playlist download workflow, its current design, and
-planned improvements. The downloader is [download-DJ-playlist.bat](../download-DJ-playlist.bat).
+planned improvements. The downloader is [download-DJ-playlist.bat](../code/downloader/download-DJ-playlist.bat).
 
 ## Tools and references
 
@@ -22,7 +22,7 @@ also be installed and discoverable by yt-dlp.
 ## Current design decisions
 
 - `DOWNLOAD_PATH` and `ARCHIVE_FILE` use `%~dp0`, so downloads go into the
-  `DJ Tracks` folder beside the script and the archive stays beside the script.
+  `DJ Tracks` folder two levels up (the repo root) and the archive stays beside the script.
   Moving the script and its data together preserves these relative locations.
 - The script uses the adjacent yt-dlp executable rather than a PATH-installed
   copy, keeping the downloader version tied to the folder.

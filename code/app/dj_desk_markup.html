@@ -1,0 +1,328 @@
+<div class="dj-desk" id="djRoot">
+  <div class="desk-body">
+    <div class="desk">
+
+      <!-- DECK A -->
+      <div class="panel deck deck-a" id="deckA" data-deck-id="a">
+        <div class="deck-head">
+          <select class="trackpick" data-deck="a"></select>
+          <div class="readout" data-f="bpm">--.-</div>
+        </div>
+        <div class="deck-main">
+          <div class="wave-col">
+            <div class="track-line">
+              <span class="track-name" data-f="name">Nothing loaded</span>
+              <span class="track-sub" data-f="sub"></span>
+              <span class="mono small" data-f="time">0:00 / 0:00</span>
+            </div>
+            <canvas class="overview" data-f="overview"></canvas>
+            <canvas class="wave" data-f="wave"></canvas>
+            <div class="zoom-row">
+              <button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button>
+              <span class="hint">drag pan · wheel zoom · click seek</span>
+            </div>
+          </div>
+          <div class="tempo-col">
+            <div class="fl">Tempo</div>
+            <div class="sqfader tempo" data-for="rateA"><div class="sqtrack"></div><div class="sqh"></div></div>
+            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateA">
+            <div class="fv" data-f="rateVal">0%</div>
+          </div>
+        </div>
+        <div class="deck-foot">
+          <button class="play" data-act="play">▶</button>
+          <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+          <button class="ghost" data-act="sync">Sync →</button>
+          <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="-0.1">−.1</button>
+          <button data-act="bpm" data-d="0.1">+.1</button><button data-act="bpm" data-d="1">+1</button>
+          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
+          <button data-act="hold">hold</button>
+          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
+          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
+          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
+          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
+          <button data-act="stems">Stems</button>
+        </div>
+        <div class="pads"></div>
+        <div class="stem-row" data-f="stemRow" hidden>
+          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
+          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+        </div>
+        <div class="hint" data-f="stemStatus"></div>
+      </div>
+
+      <!-- MIXER -->
+      <div class="panel mixer">
+        <div class="mixer-top">
+          <span class="deck-title">Mixer</span>
+          <select data-role="deckCount" class="deckcount">
+            <option value="2">2 decks</option><option value="4">4 decks</option>
+          </select>
+          <button class="ghost" data-role="audioOn" title="Enable audio once if nothing plays (browsers need a click before audio starts)." aria-label="Enable audio once if nothing plays">Enable audio</button>
+          <button class="ghost" data-role="openSettings" title="Sound and display settings">Settings</button>
+        </div>
+        <div class="mix-grid">
+          <div class="chan chan-a">
+            <div class="fl">A</div>
+            <div class="eq">
+              <div class="knob" data-fx="a" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="a" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="a" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="fader-wrap">
+              <div class="vu" data-vu="volA"><div class="vu-fill"></div></div>
+              <div class="sqfader" data-for="volA"><div class="sqtrack"></div><div class="sqh"></div></div>
+              <div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <input type="range" hidden min="0" max="1.5" step="0.01" value="1" data-role="volA" title="Unity gain is 100%">
+            </div>
+            <div class="fv" data-f="volA">100%</div>
+            <select class="fxType" data-fx="a"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
+          </div>
+
+          <div class="chan chan-c">
+            <div class="fl">C</div>
+            <div class="eq">
+              <div class="knob" data-fx="c" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="c" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="c" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="fader-wrap">
+              <div class="vu" data-vu="volC"><div class="vu-fill"></div></div>
+              <div class="sqfader" data-for="volC"><div class="sqtrack"></div><div class="sqh"></div></div>
+              <div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <input type="range" hidden min="0" max="1.5" step="0.01" value="1" data-role="volC" title="Unity gain is 100%">
+            </div>
+            <div class="fv" data-f="volC">100%</div>
+            <select class="fxType" data-fx="c"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
+          </div>
+
+          <div class="chan master">
+            <div class="fl">Master</div>
+            <div class="fader-wrap">
+              <div class="vu" data-vu="master"><div class="vu-fill"></div></div>
+              <div class="sqfader" data-for="master"><div class="sqtrack"></div><div class="sqh"></div></div>
+              <input type="range" hidden min="0" max="1.5" step="0.01" value="0.9" data-role="master" title="Unity gain is 100%">
+            </div>
+            <div class="fv" data-f="master">90%</div>
+            <div class="monitor-controls">
+              <div class="knob monitor-knob" data-p="monitor" data-min="0" data-max="1" data-def="0.7">
+                <svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg>
+                <div class="kl">Monitor</div><div class="kv">70%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chan chan-b">
+            <div class="fl">B</div>
+            <div class="eq">
+              <div class="knob" data-fx="b" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="b" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="b" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="fader-wrap">
+              <div class="vu" data-vu="volB"><div class="vu-fill"></div></div>
+              <div class="sqfader" data-for="volB"><div class="sqtrack"></div><div class="sqh"></div></div>
+              <div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <input type="range" hidden min="0" max="1.5" step="0.01" value="1" data-role="volB" title="Unity gain is 100%">
+            </div>
+            <div class="fv" data-f="volB">100%</div>
+            <select class="fxType" data-fx="b"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
+          </div>
+
+          <div class="chan chan-d">
+            <div class="fl">D</div>
+            <div class="eq">
+              <div class="knob" data-fx="d" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="d" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
+              <div class="knob" data-fx="d" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="fader-wrap">
+              <div class="vu" data-vu="volD"><div class="vu-fill"></div></div>
+              <div class="sqfader" data-for="volD"><div class="sqtrack"></div><div class="sqh"></div></div>
+              <div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <input type="range" hidden min="0" max="1.5" step="0.01" value="1" data-role="volD" title="Unity gain is 100%">
+            </div>
+            <div class="fv" data-f="volD">100%</div>
+            <select class="fxType" data-fx="d"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
+          </div>
+        </div>
+        <div class="xf-row">
+          <span class="small">A</span>
+          <div class="sqfader hfader" data-for="xfader"><div class="sqtrack"></div><div class="sqh"></div></div>
+          <input type="range" hidden min="0" max="1" step="0.001" value="0.5" data-role="xfader">
+          <span class="small">B</span>
+        </div>
+      </div>
+      <dialog class="dj-settings" data-role="settingsModal">
+        <form method="dialog">
+          <div class="settings-head">
+            <strong>Sound &amp; Display</strong>
+            <button value="close" aria-label="Close settings">×</button>
+          </div>
+          <label>
+            Monitor audio output
+            <select data-role="monitorOutput"><option value="">Default audio output</option></select>
+          </label>
+          <label>
+            Beat grid density
+            <select data-role="beatDensity">
+              <option value="auto">Automatic</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <div class="settings-actions"><button value="close" class="ghost">Close</button></div>
+        </form>
+      </dialog>
+
+      <!-- DECK B -->
+      <div class="panel deck deck-b" id="deckB" data-deck-id="b">
+        <div class="deck-head">
+          <select class="trackpick" data-deck="b"></select>
+          <div class="readout" data-f="bpm">--.-</div>
+        </div>
+        <div class="deck-main">
+          <div class="wave-col">
+            <div class="track-line">
+              <span class="track-name" data-f="name">Nothing loaded</span>
+              <span class="track-sub" data-f="sub"></span>
+              <span class="mono small" data-f="time">0:00 / 0:00</span>
+            </div>
+            <canvas class="overview" data-f="overview"></canvas>
+            <canvas class="wave" data-f="wave"></canvas>
+            <div class="zoom-row">
+              <button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button>
+              <span class="hint">drag pan · wheel zoom · click seek</span>
+            </div>
+          </div>
+          <div class="tempo-col">
+            <div class="fl">Tempo</div>
+            <div class="sqfader tempo" data-for="rateB"><div class="sqtrack"></div><div class="sqh"></div></div>
+            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateB">
+            <div class="fv" data-f="rateVal">0%</div>
+          </div>
+        </div>
+        <div class="deck-foot">
+          <button class="play" data-act="play">▶</button>
+          <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+          <button class="ghost" data-act="sync">← Sync</button>
+          <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="-0.1">−.1</button>
+          <button data-act="bpm" data-d="0.1">+.1</button><button data-act="bpm" data-d="1">+1</button>
+          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
+          <button data-act="hold">hold</button>
+          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
+          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
+          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
+          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
+          <button data-act="stems">Stems</button>
+        </div>
+        <div class="pads"></div>
+        <div class="stem-row" data-f="stemRow" hidden>
+          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
+          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+        </div>
+        <div class="hint" data-f="stemStatus"></div>
+      </div>
+
+      <!-- DECK C -->
+      <div class="panel deck deck-c" id="deckC" data-deck-id="c">
+        <div class="deck-head">
+          <select class="trackpick" data-deck="c"></select>
+          <div class="readout" data-f="bpm">--.-</div>
+        </div>
+        <div class="deck-main">
+          <div class="wave-col">
+            <div class="track-line">
+              <span class="track-name" data-f="name">Nothing loaded</span>
+              <span class="track-sub" data-f="sub"></span>
+              <span class="mono small" data-f="time">0:00 / 0:00</span>
+            </div>
+            <canvas class="overview" data-f="overview"></canvas>
+            <canvas class="wave" data-f="wave"></canvas>
+            <div class="zoom-row">
+              <button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button>
+              <span class="hint">drag pan · wheel zoom · click seek</span>
+            </div>
+          </div>
+          <div class="tempo-col">
+            <div class="fl">Tempo</div>
+            <div class="sqfader tempo" data-for="rateC"><div class="sqtrack"></div><div class="sqh"></div></div>
+            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateC">
+            <div class="fv" data-f="rateVal">0%</div>
+          </div>
+        </div>
+        <div class="deck-foot">
+          <button class="play" data-act="play">▶</button>
+          <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+          <button class="ghost" data-act="sync">Sync →</button>
+          <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="-0.1">−.1</button>
+          <button data-act="bpm" data-d="0.1">+.1</button><button data-act="bpm" data-d="1">+1</button>
+          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
+          <button data-act="hold">hold</button>
+          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
+          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
+          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
+          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
+          <button data-act="stems">Stems</button>
+        </div>
+        <div class="pads"></div>
+        <div class="stem-row" data-f="stemRow" hidden>
+          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
+          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+        </div>
+        <div class="hint" data-f="stemStatus"></div>
+      </div>
+
+      <!-- DECK D -->
+      <div class="panel deck deck-d" id="deckD" data-deck-id="d">
+        <div class="deck-head">
+          <select class="trackpick" data-deck="d"></select>
+          <div class="readout" data-f="bpm">--.-</div>
+        </div>
+        <div class="deck-main">
+          <div class="wave-col">
+            <div class="track-line">
+              <span class="track-name" data-f="name">Nothing loaded</span>
+              <span class="track-sub" data-f="sub"></span>
+              <span class="mono small" data-f="time">0:00 / 0:00</span>
+            </div>
+            <canvas class="overview" data-f="overview"></canvas>
+            <canvas class="wave" data-f="wave"></canvas>
+            <div class="zoom-row">
+              <button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button>
+              <span class="hint">drag pan · wheel zoom · click seek</span>
+            </div>
+          </div>
+          <div class="tempo-col">
+            <div class="fl">Tempo</div>
+            <div class="sqfader tempo" data-for="rateD"><div class="sqtrack"></div><div class="sqh"></div></div>
+            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateD">
+            <div class="fv" data-f="rateVal">0%</div>
+          </div>
+        </div>
+        <div class="deck-foot">
+          <button class="play" data-act="play">▶</button>
+          <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+          <button class="ghost" data-act="sync">← Sync</button>
+          <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="-0.1">−.1</button>
+          <button data-act="bpm" data-d="0.1">+.1</button><button data-act="bpm" data-d="1">+1</button>
+          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
+          <button data-act="hold">hold</button>
+          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
+          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
+          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
+          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
+          <button data-act="stems">Stems</button>
+        </div>
+        <div class="pads"></div>
+        <div class="stem-row" data-f="stemRow" hidden>
+          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
+          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+        </div>
+        <div class="hint" data-f="stemStatus"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
