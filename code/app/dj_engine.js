@@ -239,6 +239,7 @@
     const pads = root.querySelector('.pads'); pads.innerHTML = '';
     [1, 2, 3, 4].forEach(n => {
       const b = document.createElement('button'); b.className = 'pad'; b.dataset.n = n; b.textContent = n;
+      b.title = 'Hot cue ' + n + ': click to set it at the playhead, or to jump to it once set. Right-click to clear.';
       b.addEventListener('click', () => padClick(deck, n));
       b.addEventListener('contextmenu', e => { e.preventDefault(); saveCue(file, n, null); refreshPads(deck); });
       pads.appendChild(b);

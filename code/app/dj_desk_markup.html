@@ -18,15 +18,15 @@
             <canvas class="overview" data-f="overview"></canvas>
             <div class="wave-wrap">
               <canvas class="wave" data-f="wave"></canvas>
-              <div class="zoom-float"><button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button></div>
+              <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
               <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="1">+1</button>
-              <button data-act="bpm" data-d="-0.1">−.1</button><button data-act="bpm" data-d="0.1">+.1</button>
+              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -37,20 +37,20 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play">▶</button>
+          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
-          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
-          <button data-act="hold">hold</button>
-          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
-          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
-          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
-          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
-          <button data-act="stems">Stems</button>
+          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
+          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
+          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
+          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
+          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
+          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
+          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
-          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
+          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
         </div>
         <div class="hint" data-f="stemStatus"></div>
       </div>
@@ -155,7 +155,7 @@
         <form method="dialog">
           <div class="settings-head">
             <strong>Settings</strong>
-            <button value="close" aria-label="Close settings">×</button>
+            <button value="close" aria-label="Close settings" title="Close settings">×</button>
           </div>
           <div class="settings-body">
             <section>
@@ -205,7 +205,7 @@
           </div>
           <div class="settings-actions">
             <button type="button" data-role="resetSettings" title="Restore every setting to its default">Reset to defaults</button>
-            <button value="close" class="ghost">Done</button>
+            <button value="close" class="ghost" title="Close settings">Done</button>
           </div>
         </form>
       </dialog>
@@ -226,15 +226,15 @@
             <canvas class="overview" data-f="overview"></canvas>
             <div class="wave-wrap">
               <canvas class="wave" data-f="wave"></canvas>
-              <div class="zoom-float"><button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button></div>
+              <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
               <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="1">+1</button>
-              <button data-act="bpm" data-d="-0.1">−.1</button><button data-act="bpm" data-d="0.1">+.1</button>
+              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -245,20 +245,20 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play">▶</button>
+          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
-          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
-          <button data-act="hold">hold</button>
-          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
-          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
-          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
-          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
-          <button data-act="stems">Stems</button>
+          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
+          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
+          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
+          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
+          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
+          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
+          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
-          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
+          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
         </div>
         <div class="hint" data-f="stemStatus"></div>
       </div>
@@ -279,15 +279,15 @@
             <canvas class="overview" data-f="overview"></canvas>
             <div class="wave-wrap">
               <canvas class="wave" data-f="wave"></canvas>
-              <div class="zoom-float"><button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button></div>
+              <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
               <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="1">+1</button>
-              <button data-act="bpm" data-d="-0.1">−.1</button><button data-act="bpm" data-d="0.1">+.1</button>
+              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -298,20 +298,20 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play">▶</button>
+          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
-          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
-          <button data-act="hold">hold</button>
-          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
-          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
-          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
-          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
-          <button data-act="stems">Stems</button>
+          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
+          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
+          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
+          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
+          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
+          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
+          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
-          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
+          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
         </div>
         <div class="hint" data-f="stemStatus"></div>
       </div>
@@ -332,15 +332,15 @@
             <canvas class="overview" data-f="overview"></canvas>
             <div class="wave-wrap">
               <canvas class="wave" data-f="wave"></canvas>
-              <div class="zoom-float"><button data-act="zoomIn">+</button><button data-act="zoomOut">−</button><button data-act="zoomFit">Fit</button></div>
+              <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
             <div class="zoom-row"><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
               <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button data-act="bpm" data-d="-1">−1</button><button data-act="bpm" data-d="1">+1</button>
-              <button data-act="bpm" data-d="-0.1">−.1</button><button data-act="bpm" data-d="0.1">+.1</button>
+              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -351,20 +351,20 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play">▶</button>
+          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
           <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
-          <button data-act="nudge" data-d="-0.03">◀</button><button data-act="nudge" data-d="0.03">▶</button>
-          <button data-act="hold">hold</button>
-          <button data-act="loopIn">In</button><button data-act="loopOut">Out</button>
-          <button data-act="loopBeat" data-beats="1">1</button><button data-act="loopBeat" data-beats="2">2</button>
-          <button data-act="loopBeat" data-beats="4">4</button><button data-act="loopBeat" data-beats="8">8</button>
-          <button data-act="loopToggle" data-f="loopBtn">Loop</button><button data-act="loopClear">Clr</button>
-          <button data-act="stems">Stems</button>
+          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
+          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
+          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
+          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
+          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
+          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
+          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals">Vocals</button><button class="on" data-stem="drums">Drums</button>
-          <button class="on" data-stem="bass">Bass</button><button class="on" data-stem="other">Other</button>
+          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
+          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
         </div>
         <div class="hint" data-f="stemStatus"></div>
       </div>

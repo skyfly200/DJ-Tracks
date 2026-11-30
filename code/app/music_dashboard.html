@@ -126,7 +126,7 @@
       <v-container fluid>
         <v-alert v-if="dataStale" type="success" variant="tonal" class="mb-4" prominent>
           New analysis results are ready.
-          <template #append><v-btn variant="flat" color="primary" prepend-icon="mdi-refresh" @click="reloadApp">Reload to update</v-btn></template>
+          <template #append><v-btn variant="flat" color="primary" prepend-icon="mdi-refresh" @click="reloadApp" title="Reload the page so it shows the newly analysed data">Reload to update</v-btn></template>
         </v-alert>
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
           No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
@@ -207,7 +207,7 @@
                   <v-col cols="6" md="2" v-if="cgDraft.type === 'histogram'"><v-text-field v-model.number="cgDraft.bins" type="number" label="Bins" variant="outlined" density="compact" hide-details></v-text-field></v-col>
                 </v-row>
                 <div class="chart-box tall mt-3"><canvas ref="cgPreview"></canvas></div>
-                <div class="d-flex justify-end mt-2"><v-btn variant="tonal" prepend-icon="mdi-pin" @click="pinGraph">Pin graph</v-btn></div>
+                <div class="d-flex justify-end mt-2"><v-btn variant="tonal" prepend-icon="mdi-pin" @click="pinGraph" title="Save this graph to the Graphs tab">Pin graph</v-btn></div>
               </v-card>
             </v-col>
           </v-row>
@@ -216,7 +216,7 @@
               <v-card class="pa-4">
                 <div class="d-flex align-center">
                   <v-card-title class="px-0 flex-grow-1">{{ g.name }}</v-card-title>
-                  <v-btn icon="mdi-close" size="x-small" variant="text" @click="unpinGraph(i)"></v-btn>
+                  <v-btn icon="mdi-close" size="x-small" variant="text" @click="unpinGraph(i)" title="Remove this pinned graph"></v-btn>
                 </div>
                 <div class="chart-box"><canvas :id="'pin-' + g.id"></canvas></div>
               </v-card>
@@ -229,8 +229,8 @@
             <v-toolbar density="compact" color="transparent" class="mb-2">
               <v-chip size="small" class="mr-2">{{ editCount }} edited</v-chip>
               <v-spacer></v-spacer>
-              <v-btn size="small" variant="tonal" prepend-icon="mdi-download" :disabled="!editCount" @click="exportEdits">Export edits</v-btn>
-              <v-btn size="small" variant="text" class="ml-2" :disabled="!editCount" @click="clearEdits">Clear edits</v-btn>
+              <v-btn size="small" variant="tonal" prepend-icon="mdi-download" :disabled="!editCount" @click="exportEdits" title="Download your tag edits as a file that the apply script can write into the library">Export edits</v-btn>
+              <v-btn size="small" variant="text" class="ml-2" :disabled="!editCount" @click="clearEdits" title="Discard all pending tag edits">Clear edits</v-btn>
             </v-toolbar>
             <div class="text-caption mb-2">Pick a style in the dropdown to move a track. Then use Export edits and run apply_genre_edits.py on the file.</div>
             <v-row>
@@ -292,14 +292,14 @@
                   <div class="d-flex ga-2 mb-3">
                     <v-text-field v-model="newPlaylistName" density="compact" variant="outlined" hide-details
                                   placeholder="New playlist name" @keyup.enter="createPlaylist"></v-text-field>
-                    <v-btn variant="tonal" @click="createPlaylist">Create</v-btn>
+                    <v-btn variant="tonal" @click="createPlaylist" title="Create a playlist with this name">Create</v-btn>
                   </div>
                   <v-list density="compact" nav>
                     <v-list-item v-for="(p, id) in playlists" :key="id" :active="activePlaylist === id" @click="activePlaylist = id">
                       <v-list-item-title>{{ p.name }}</v-list-item-title>
                       <v-list-item-subtitle>{{ p.files.length }} tracks</v-list-item-subtitle>
                       <template #append>
-                        <v-btn icon="mdi-delete-outline" size="x-small" variant="text" @click.stop="deletePlaylist(id)"></v-btn>
+                        <v-btn icon="mdi-delete-outline" size="x-small" variant="text" @click.stop="deletePlaylist(id)" title="Delete this playlist"></v-btn>
                       </template>
                     </v-list-item>
                   </v-list>
@@ -310,18 +310,18 @@
                 <v-card class="pa-4">
                   <div class="d-flex align-center ga-2 mb-2 flex-wrap">
                     <v-card-title class="px-0 flex-grow-1">{{ activePlaylist && playlists[activePlaylist] ? playlists[activePlaylist].name : 'Pick a playlist' }}</v-card-title>
-                    <v-btn size="small" variant="tonal" prepend-icon="mdi-play" :disabled="!activeTracks.length" @click="playPlaylist">Play</v-btn>
-                    <v-btn size="small" variant="text" prepend-icon="mdi-download" :disabled="!activeTracks.length" @click="exportM3U">M3U</v-btn>
-                    <v-btn size="small" variant="text" prepend-icon="mdi-code-json" @click="exportPlaylistsJSON">JSON + cues</v-btn>
+                    <v-btn size="small" variant="tonal" prepend-icon="mdi-play" :disabled="!activeTracks.length" @click="playPlaylist" title="Play this playlist from the start">Play</v-btn>
+                    <v-btn size="small" variant="text" prepend-icon="mdi-download" :disabled="!activeTracks.length" @click="exportM3U" title="Download this playlist as an M3U file">M3U</v-btn>
+                    <v-btn size="small" variant="text" prepend-icon="mdi-code-json" @click="exportPlaylistsJSON" title="Download the playlists and their cue points as JSON">JSON + cues</v-btn>
                   </div>
                   <div v-for="(t, i) in activeTracks" :key="t.file + i" class="d-flex align-center py-1 drag-row" draggable="true" @dragstart="dragTrack($event, t)">
                     <span class="text-caption mr-3" style="width:28px">{{ i + 1 }}</span>
-                    <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, activeTracks)"></v-btn>
+                    <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, activeTracks)" title="Play this track"></v-btn>
                     <div class="flex-grow-1 text-body-2 text-truncate">{{ t.artist }} – {{ t.track }}</div>
                     <span class="text-caption mr-3">{{ t.bpm ?? '—' }} BPM</span>
-                    <v-btn icon="mdi-arrow-up" size="x-small" variant="text" @click="movePlaylistItem(i, -1)"></v-btn>
-                    <v-btn icon="mdi-arrow-down" size="x-small" variant="text" @click="movePlaylistItem(i, 1)"></v-btn>
-                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="removeFromPlaylist(i)"></v-btn>
+                    <v-btn icon="mdi-arrow-up" size="x-small" variant="text" @click="movePlaylistItem(i, -1)" title="Move this track up"></v-btn>
+                    <v-btn icon="mdi-arrow-down" size="x-small" variant="text" @click="movePlaylistItem(i, 1)" title="Move this track down"></v-btn>
+                    <v-btn icon="mdi-close" size="x-small" variant="text" @click="removeFromPlaylist(i)" title="Remove this track from the playlist"></v-btn>
                   </div>
                   <div v-if="activePlaylist && !activeTracks.length" class="text-caption">Empty. Add tracks with the playlist button on the Tracks tab or the + Playlist button in the player.</div>
                 </v-card>
@@ -345,13 +345,13 @@
                   </div>
                 </div>
                 <v-btn color="primary" size="large" prepend-icon="mdi-play-circle" :loading="runAllBusy"
-                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll()">
+                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll()" title="Run every analysis in order, then update the app. Only new and incomplete tracks are processed">
                   {{ pipeline.running ? 'Running…' : 'Run all analysis' }}
                 </v-btn>
                 <v-btn variant="tonal" color="warning" size="large" prepend-icon="mdi-refresh"
                        :disabled="!serverOnline || pipeline.running || anyRunning" @click="askRefreshAll"
                        title="Redo every analysis for every track, ignoring cached results">Refresh all</v-btn>
-                <v-btn v-if="pipeline.running" color="error" variant="tonal" size="large" prepend-icon="mdi-stop" @click="stopAll">Stop</v-btn>
+                <v-btn v-if="pipeline.running" color="error" variant="tonal" size="large" prepend-icon="mdi-stop" @click="stopAll" title="Stop the full run after killing the step in progress">Stop</v-btn>
               </div>
               <template v-if="pipeline.steps.length">
                 <v-progress-linear :model-value="pipelinePct" height="10" rounded class="mt-4 mb-2"
@@ -409,9 +409,9 @@
                            title="Redo every track, ignoring cached results" @click="askRefresh(j)">Refresh run</v-btn>
                     <v-btn v-if="j.cache" size="small" variant="text" color="error" prepend-icon="mdi-delete-outline"
                            :disabled="!serverOnline || j.running || pipeline.running || !j.cache.exists"
-                           @click="askClear(j)">Clear cache</v-btn>
+                           @click="askClear(j)" title="Delete this analysis cache (asks first)">Clear cache</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-stop"
-                           :disabled="!serverOnline || !j.running" @click="stopJob(j.name)">Stop</v-btn>
+                           :disabled="!serverOnline || !j.running" @click="stopJob(j.name)" title="Stop this job">Stop</v-btn>
                   </v-card-actions>
                 </v-card>
               </v-col>
@@ -481,14 +481,14 @@
         <div class="text-body-2 mb-4">{{ confirmDlg.text }}</div>
         <v-card-actions class="px-0">
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="confirmDlg.show = false">Cancel</v-btn>
-          <v-btn :color="confirmDlg.color" variant="flat" @click="confirmGo">{{ confirmDlg.button }}</v-btn>
+          <v-btn variant="text" @click="confirmDlg.show = false" title="Close without doing anything">Cancel</v-btn>
+          <v-btn :color="confirmDlg.color" variant="flat" @click="confirmGo" title="Go ahead">{{ confirmDlg.button }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
     <v-snackbar v-model="snack.show" :color="snack.color" :timeout="snack.timeout" location="bottom right" multi-line>
       {{ snack.text }}
-      <template #actions><v-btn variant="text" @click="snack.show = false">Close</v-btn></template>
+      <template #actions><v-btn variant="text" @click="snack.show = false" title="Dismiss this message">Close</v-btn></template>
     </v-snackbar>
 
 
@@ -512,8 +512,8 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="editorOpen = false">Cancel</v-btn>
-          <v-btn variant="tonal" prepend-icon="mdi-content-save" @click="saveEditor">Save edit</v-btn>
+          <v-btn variant="text" @click="editorOpen = false" title="Close without saving">Cancel</v-btn>
+          <v-btn variant="tonal" prepend-icon="mdi-content-save" @click="saveEditor" title="Save these tag changes (applied to the library when you export edits)">Save edit</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -524,7 +524,7 @@
         <v-card-title>{{ selected.artist }} - {{ selected.track }}</v-card-title>
         <v-card-subtitle>{{ selected.family }} · {{ selected.subgenre }} · {{ selected.confidence }} confidence</v-card-subtitle>
         <v-card-text>
-          <v-btn class="mb-3" prepend-icon="mdi-play" variant="tonal" @click="play(selected, queue.length ? queue : [selected])">Play</v-btn>
+          <v-btn class="mb-3" prepend-icon="mdi-play" variant="tonal" @click="play(selected, queue.length ? queue : [selected])" title="Play this track on a free deck">Play</v-btn>
           <v-row dense>
             <v-col cols="6" md="3"><div class="text-caption">BPM</div>{{ selected.bpm ?? '—' }}</v-col>
             <v-col cols="6" md="3"><div class="text-caption">Key</div>{{ selected.key ?? '—' }} <span v-if="selected.camelot" class="text-caption">· Camelot {{ selected.camelot }}</span>
@@ -538,7 +538,7 @@
           <div class="text-subtitle-2 mt-4">Similar songs (Faiss nearest neighbours)</div>
           <div v-if="similarOf(selected).length">
             <div v-for="s in similarOf(selected)" :key="'sim' + s.file" class="d-flex align-center py-1">
-              <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(s, similarOf(selected))"></v-btn>
+              <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(s, similarOf(selected))" title="Play this similar track"></v-btn>
               <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(s)">{{ s.artist }} – {{ s.track }}</div>
               <span class="text-caption">{{ s.bpm ?? '—' }} BPM · {{ s.family }}</span>
             </div>
@@ -592,7 +592,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn variant="text" @click="dialog = false">Close</v-btn>
+          <v-btn variant="text" @click="dialog = false" title="Close this window">Close</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
