@@ -10,6 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* hide the raw {{ templates }} and unstyled v- tags until Vue has mounted */
+  [v-cloak] { display: none !important; }
+  body:has(#app[v-cloak])::before { content: 'Loading DJ Library…'; display: block; padding: 24px; color: #9aa; font: 14px Inter, system-ui, sans-serif; letter-spacing: .08em; }
   :root { color-scheme: light dark; }
   body { margin: 0; }
   .chart-box { position: relative; height: 340px; }
@@ -117,7 +120,7 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" v-cloak>
   <v-app>
     <v-main>
       <v-container fluid>
