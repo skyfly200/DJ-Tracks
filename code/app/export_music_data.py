@@ -4,7 +4,7 @@ Merges: analysis.json (BPM, key, loudness), analysis_advanced.json (tonal balanc
 analysis_instruments.json (YAMNet instrument tags), analysis_metadata.json (release date, artist location, influences).
 Missing analysis files are fine: their fields are just null.
 """
-import csv, json, os
+import csv, json, os, time
 from mutagen import File as MutaFile
 
 import re
@@ -122,7 +122,7 @@ for t in tracks:
 out = os.path.join(MUSIC_DIR, 'music_data.js')
 with open(out, 'w', encoding='utf-8') as fh:
     fh.write('window.MUSIC_DATA = ' + json.dumps({'tracks': tracks,
-        'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks)},
+        'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks), 'generated': time.time()},
         ensure_ascii=False) + ';\n')
 print('tracks', len(tracks), 'basic', len(basic), 'advanced', len(adv), 'instruments', len(instr), 'metadata', len(meta_tracks), '->', out)
 

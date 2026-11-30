@@ -121,6 +121,10 @@
   <v-app>
     <v-main>
       <v-container fluid>
+        <v-alert v-if="dataStale" type="success" variant="tonal" class="mb-4" prominent>
+          New analysis results are ready.
+          <template #append><v-btn variant="flat" color="primary" prepend-icon="mdi-refresh" @click="reloadApp">Reload to update</v-btn></template>
+        </v-alert>
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
           No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
         </v-alert>
@@ -340,25 +344,63 @@
               </v-table>
             </v-card>
             <v-alert v-if="!serverOnline" type="warning" variant="tonal" class="mb-4">
-              Job controls need the local server. Run dashboard_server.py, then open http://127.0.0.1:8765/music_dashboard.html
+              Job controls need the local server. Run <code>npm run dashboard</code>, then open http://127.0.0.1:8765/music_dashboard.html
             </v-alert>
-            <v-alert v-else type="success" variant="tonal" density="compact" class="mb-4">
-              Server connected. Progress refreshes every 3 seconds. After "Rebuild dashboard data" finishes, reload this page.
-            </v-alert>
+            <v-card class="pa-4 mb-4">
+              <div class="d-flex align-center flex-wrap ga-3">
+                <div class="flex-grow-1" style="min-width: 260px">
+                  <div class="text-h6">Run all analysis</div>
+                  <div class="text-caption">
+                    Labels new tracks, runs every analysis, rebuilds tags and the similar-songs index, then updates the app.
+                    Only new tracks are processed, so repeat runs are quick. A step that fails does not stop the rest.
+                  </div>
+                </div>
+                <v-btn color="primary" size="large" prepend-icon="mdi-play-circle" :loading="runAllBusy"
+                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll">
+                  {{ pipeline.running ? 'Running…' : 'Run all analysis' }}
+                </v-btn>
+                <v-btn v-if="pipeline.running" color="error" variant="tonal" size="large" prepend-icon="mdi-stop" @click="stopAll">Stop</v-btn>
+              </div>
+              <template v-if="pipeline.steps.length">
+                <v-progress-linear :model-value="pipelinePct" height="10" rounded class="mt-4 mb-2"
+                                   :color="pipeline.running ? 'primary' : (pipelineFailed ? 'warning' : 'success')"></v-progress-linear>
+                <div class="text-body-2 mb-2">{{ pipelineText }}</div>
+                <div class="d-flex flex-wrap ga-2">
+                  <v-chip v-for="(st, i) in pipeline.steps" :key="st.name" size="small" variant="tonal"
+                          :color="stepColor(st.status)" :prepend-icon="stepIcon(st.status)">{{ i + 1 }}. {{ st.label }}</v-chip>
+                </div>
+              </template>
+            </v-card>
             <v-row>
               <v-col v-for="j in jobs" :key="j.name" cols="12" md="6">
-                <v-card class="pa-4">
+                <v-card class="pa-4 h-100 d-flex flex-column">
                   <div class="d-flex align-center">
                     <div class="text-subtitle-1 flex-grow-1">{{ j.label }}</div>
-                    <v-chip size="small" :color="j.running ? 'success' : (j.status === 'finished' ? 'primary' : 'default')">{{ j.status }}</v-chip>
+                    <v-chip size="small" :color="statusColor(j)" :prepend-icon="statusIcon(j)">{{ statusText(j) }}</v-chip>
                   </div>
-                  <v-progress-linear v-if="j.total" :model-value="j.done / j.total * 100" height="10" rounded color="primary" class="my-3"></v-progress-linear>
-                  <div v-if="j.total" class="text-caption">{{ j.done }} of {{ j.total }} tracks</div>
-                  <div class="text-caption mt-1 text-truncate" style="font-family: monospace">{{ j.lastLine || (j.name === 'download' ? 'Set download_command in jobs_config.json to enable' : '') }}</div>
-                  <v-card-actions class="px-0">
+                  <div v-if="j.what" class="text-body-2 mt-1">{{ j.what }}</div>
+                  <div v-if="j.writes" class="text-caption mt-1"><b>Writes:</b> {{ j.writes }}</div>
+                  <div v-if="j.needs" class="text-caption"><b>Note:</b> {{ j.needs }}</div>
+                  <v-progress-linear v-if="j.running && !j.total" indeterminate height="6" rounded color="primary" class="mt-3"></v-progress-linear>
+                  <template v-if="j.total">
+                    <v-progress-linear :model-value="j.done / j.total * 100" height="10" rounded :color="j.running ? 'primary' : 'success'" class="mt-3 mb-1"></v-progress-linear>
+                    <div class="text-caption">{{ j.done }} of {{ j.total }} new tracks<span v-if="j.eta"> · about {{ fmtElapsed(j.eta) }} left</span></div>
+                  </template>
+                  <div class="text-caption mt-1" v-if="j.startedAt">
+                    {{ j.running ? 'Started' : 'Last run' }} {{ j.startedAt }}<span v-if="j.elapsed != null"> · {{ j.running ? 'running for' : 'took' }} {{ fmtElapsed(j.elapsed) }}</span>
+                    <span v-if="j.status === 'failed'" class="text-error"> · exited with code {{ j.exit }}</span>
+                  </div>
+                  <div class="text-caption mt-1 text-truncate" style="font-family: monospace">{{ j.lastLine || (j.name === 'download' ? 'Set download_command in jobs_config.json to enable' : (j.startedAt ? '' : 'Not run yet')) }}</div>
+                  <details v-if="j.tail && j.tail.length" class="text-caption mt-1">
+                    <summary style="cursor: pointer">Recent output</summary>
+                    <pre style="white-space: pre-wrap; font-size: 11px; max-height: 140px; overflow: auto">{{ j.tail.join('\n') }}</pre>
+                  </details>
+                  <v-spacer></v-spacer>
+                  <v-card-actions class="px-0 pb-0">
                     <v-btn size="small" variant="tonal" prepend-icon="mdi-play"
-                           :disabled="!serverOnline || j.running || j.status === 'not configured'"
-                           @click="startJob(j.name)">Start</v-btn>
+                           :loading="!!pending[j.name]"
+                           :disabled="!serverOnline || j.running || pipeline.running || j.status === 'not configured'"
+                           @click="startJob(j.name)">{{ pending[j.name] ? 'Starting…' : (j.running ? 'Running' : 'Start') }}</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-stop"
                            :disabled="!serverOnline || !j.running" @click="stopJob(j.name)">Stop</v-btn>
                   </v-card-actions>
@@ -424,6 +466,10 @@
         <div class="player-spacer"></div>
       </v-container>
     </v-main>
+    <v-snackbar v-model="snack.show" :color="snack.color" :timeout="snack.timeout" location="bottom right" multi-line>
+      {{ snack.text }}
+      <template #actions><v-btn variant="text" @click="snack.show = false">Close</v-btn></template>
+    </v-snackbar>
 
 
     <!-- TAG EDITOR -->
@@ -1452,30 +1498,130 @@ createApp({
     // ---- jobs (needs dashboard_server.py) ----
     const jobs = ref([]);
     const serverOnline = ref(false);
+    const pipeline = ref({ running: false, steps: [] });
+    const pending = ref({});            // jobs whose Start was just pressed and have not reported back yet
+    const runAllBusy = ref(false);
+    const dataMtime = ref(null);
+    const snack = ref({ show: false, text: '', color: 'info', timeout: 4000 });
+    const notify = (text, color = 'info', timeout = 4000) => { snack.value = { show: true, text, color, timeout }; };
+    const anyRunning = computed(() => jobs.value.some(j => j.running));
+    // the file on disk is newer than the data this page loaded, so the app is showing old results
+    const dataStale = computed(() => !!(dataMtime.value && data.generated && dataMtime.value > data.generated + 10));
+    const reloadApp = () => location.reload();
+    let prevStatus = {}, prevPipeRunning = false;
+
+    const fmtElapsed = sec => {
+      sec = Math.max(0, Math.round(sec || 0));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      return h ? `${h}h ${m}m` : m ? `${m}m ${s}s` : `${s}s`;
+    };
+    const statusText = j => ({ running: 'running', finished: 'finished', failed: 'failed', stopped: 'stopped', idle: 'not run yet' }[j.status] || j.status);
+    const statusColor = j => ({ running: 'success', finished: 'primary', failed: 'error', stopped: 'warning' }[j.status] || 'default');
+    const statusIcon = j => ({ running: 'mdi-progress-clock', finished: 'mdi-check-circle', failed: 'mdi-alert-circle', stopped: 'mdi-stop-circle' }[j.status]);
+    const stepColor = st => ({ running: 'primary', done: 'success', failed: 'error', stopped: 'warning', skipped: 'default' }[st] || 'default');
+    const stepIcon = st => ({ running: 'mdi-progress-clock', done: 'mdi-check', failed: 'mdi-alert-circle', stopped: 'mdi-stop', skipped: 'mdi-skip-next' }[st] || 'mdi-circle-outline');
+    const pipelineFailed = computed(() => pipeline.value.steps.some(s => s.status === 'failed'));
+    const pipelinePct = computed(() => {
+      const steps = pipeline.value.steps;
+      if (!steps.length) return 0;
+      const finished = steps.filter(s => ['done', 'failed', 'stopped', 'skipped'].includes(s.status)).length;
+      const cur = jobs.value.find(j => j.name === pipeline.value.current);
+      const frac = cur && cur.total ? cur.done / cur.total : 0;
+      return Math.min(100, (finished + (pipeline.value.running ? frac : 0)) / steps.length * 100);
+    });
+    const pipelineText = computed(() => {
+      const p = pipeline.value, n = p.steps.length;
+      if (p.running) {
+        const i = p.steps.findIndex(s => s.name === p.current);
+        const cur = jobs.value.find(j => j.name === p.current);
+        let t = `Step ${i + 1} of ${n}: ${i >= 0 ? p.steps[i].label : 'starting'}`;
+        if (cur && cur.total) t += ` — ${cur.done} of ${cur.total} new tracks` + (cur.eta ? `, about ${fmtElapsed(cur.eta)} left` : '');
+        else if (cur && cur.lastLine) t += ` — ${cur.lastLine}`;
+        return t;
+      }
+      const ok = p.steps.filter(s => s.status === 'done').length, bad = p.steps.filter(s => s.status === 'failed');
+      const stopped = p.steps.some(s => s.status === 'stopped');
+      if (stopped) return `Stopped after ${ok} of ${n} steps.`;
+      return `Finished ${ok} of ${n} steps` + (bad.length ? `; failed: ${bad.map(s => s.label).join(', ')}` : '. The app data is up to date.') + (p.endedAt ? ` (${p.endedAt})` : '');
+    });
+
     async function fetchJobs() {
       try {
         const r = await fetch('/api/jobs', { cache: 'no-store' });
         const j = await r.json();
+        // tell the user when a job or the whole run ends
+        for (const x of j.jobs) {
+          const before = prevStatus[x.name];
+          if (before === 'running' && x.status !== 'running' && !(j.pipeline && j.pipeline.running)) {
+            if (x.status === 'finished') notify(`${x.label} finished` + (x.name !== 'export' ? '. Updating the app data…' : '. Data updated.'), 'success');
+            else if (x.status === 'failed') notify(`${x.label} failed (exit code ${x.exit}). See its recent output.`, 'error', 8000);
+            else if (x.status === 'stopped') notify(`${x.label} stopped`, 'warning');
+          }
+          prevStatus[x.name] = x.status;
+          const p = pending.value[x.name];
+          if (p && (x.running || x.startedAt !== p.startedAt)) { const c = { ...pending.value }; delete c[x.name]; pending.value = c; }
+        }
+        if (prevPipeRunning && !j.pipeline.running) {
+          const bad = j.pipeline.steps.filter(s => s.status === 'failed').length;
+          if (j.pipeline.steps.some(s => s.status === 'stopped')) notify('Analysis run stopped', 'warning');
+          else notify(bad ? `Analysis run finished with ${bad} failed step${bad > 1 ? 's' : ''}` : 'All analysis finished. The app data is up to date.', bad ? 'warning' : 'success', 8000);
+        }
+        prevPipeRunning = j.pipeline.running;
         jobs.value = j.jobs;
+        pipeline.value = j.pipeline;
+        dataMtime.value = j.dataMtime;
         serverOnline.value = true;
       } catch (e) {
         serverOnline.value = false;
       }
     }
-    async function jobAction(path, name) {
+    async function post(path) {
       try {
-        const r = await fetch(`${path}?job=${encodeURIComponent(name)}`, { method: 'POST' });
+        const r = await fetch(path, { method: 'POST' });
         const j = await r.json();
-        if (!r.ok) alert(j.error || 'Request failed');
+        return { ok: r.ok, body: j };
       } catch (e) {
-        alert('Server not reachable. Run dashboard_server.py first.');
+        return { ok: false, body: { error: 'Server not reachable. Run npm run dashboard first.' } };
+      }
+    }
+    async function startJob(name) {
+      const job = jobs.value.find(x => x.name === name);
+      const label = job ? job.label : name;
+      pending.value = { ...pending.value, [name]: { startedAt: job ? job.startedAt : null } };
+      notify(`Starting ${label}…`, 'info', 2500);
+      const res = await post(`/api/start?job=${encodeURIComponent(name)}`);
+      if (!res.ok) {
+        const c = { ...pending.value }; delete c[name]; pending.value = c;
+        notify(res.body.error || 'Could not start', 'error', 8000);
+      } else {
+        notify(`${label} started. Progress updates every second.`, 'success', 3000);
+        setTimeout(() => { if (pending.value[name]) { const c = { ...pending.value }; delete c[name]; pending.value = c; } }, 8000);
       }
       fetchJobs();
     }
-    const startJob = name => jobAction('/api/start', name);
-    const stopJob = name => jobAction('/api/stop', name);
-    fetchJobs();
-    setInterval(fetchJobs, 3000);
+    async function stopJob(name) {
+      const res = await post(`/api/stop?job=${encodeURIComponent(name)}`);
+      if (!res.ok) notify(res.body.error || 'Could not stop', 'error');
+      fetchJobs();
+    }
+    async function runAll() {
+      runAllBusy.value = true;
+      notify('Starting the full analysis run…', 'info', 2500);
+      const res = await post('/api/run-all');
+      if (!res.ok) notify(res.body.error || 'Could not start', 'error', 8000);
+      else notify('Full analysis run started. Each step reports below.', 'success', 4000);
+      await fetchJobs();
+      runAllBusy.value = false;
+    }
+    async function stopAll() {
+      const res = await post('/api/run-all/stop');
+      notify(res.ok ? 'Stopping after the current step…' : (res.body.error || 'Could not stop'), res.ok ? 'warning' : 'error');
+      fetchJobs();
+    }
+    // poll quickly while anything is running or starting, slowly otherwise
+    (function poll() {
+      fetchJobs().finally(() => setTimeout(poll, (anyRunning.value || pipeline.value.running || Object.keys(pending.value).length) ? 1000 : 3000));
+    })();
 
     // ---- waveform + histogram in the player bar ----
     const waveCanvas = ref(null), bandCanvas = ref(null), progress = ref(0);
@@ -1593,7 +1739,8 @@ createApp({
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
-             jobs, serverOnline, startJob, stopJob,
+             jobs, serverOnline, startJob, stopJob, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
+             fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,
              addTrack, removeFromPlaylist, movePlaylistItem, playPlaylist, exportM3U, exportPlaylistsJSON,
