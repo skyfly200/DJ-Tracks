@@ -260,3 +260,7 @@
 .dj-desk .jog, .dj-desk.fill .jog { width: 100%; height: auto; aspect-ratio: 1 / 1; }
 .dj-desk .jog-mark { top: 4%; height: 14%; }
 .dj-desk .jog-hub { width: 22%; height: 22%; margin: -11% 0 0 -11%; }
+.dj-desk .jog-col { flex-direction: column; justify-content: center; gap: 8px; }
+.dj-desk .jog-col .tempo-btns { gap: 3px; }
+.dj-desk .jog-col .tempo-btns button { padding: 4px 0; font-size: 11px; }
+.dj-desk.fill .jog-col .tempo-btns button { padding: 8px 0; font-size: 13px; }
