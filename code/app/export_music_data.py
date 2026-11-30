@@ -118,7 +118,7 @@ for t in tracks:
     b = beats_all.get(f) or []
     if w or b:
         with open(os.path.join(td_dir, str(t['no']) + '.json'), 'w', encoding='utf-8') as fh:
-            json.dump({'peaks': w['peaks'] if w else None, 'beats': b}, fh, separators=(',', ':'))
+            json.dump({'peaks': w['peaks'] if w else None, 'bands': (w.get('bands') if w else None) or [], 'beats': b}, fh, separators=(',', ':'))
 out = os.path.join(MUSIC_DIR, 'music_data.js')
 with open(out, 'w', encoding='utf-8') as fh:
     fh.write('window.MUSIC_DATA = ' + json.dumps({'tracks': tracks,

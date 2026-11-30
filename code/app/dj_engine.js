@@ -147,11 +147,28 @@
     el.currentTime = clamp(el.currentTime + seconds, 0, el.duration);
   }
 
+  // waveform peaks, bands and the beat grid live in tracks_data/<no>.json and are fetched when a track is first used
+  function loadTrackData(t) {
+    if (!t) return null;
+    if (!t._td) {
+      t._td = fetch('tracks_data/' + t.no + '.json', { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; t.beats = d.beats || []; }
+          return t;
+        })
+        .catch(() => t);
+    }
+    return t._td;
+  }
+  window.djTrackData = loadTrackData;
+
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
     if (deck.stemOn) disableStems(deck);
     deck.view = { start: 0, zoom: 1 };
     deck.track = t;
+    loadTrackData(t);
     deck.loop = { inT: null, outT: null, on: false };
     deck.audio.src = encodeURIComponent(file);
     deck.audio.load();

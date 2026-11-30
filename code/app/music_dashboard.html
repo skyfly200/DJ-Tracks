@@ -1640,6 +1640,7 @@ createApp({
       const c = waveCanvas.value; if (!c) return;
       const { g, w, h } = fitCanvas(c);
       const t = nowPlaying.value;
+      if (t && !t._td && window.djTrackData) window.djTrackData(t).then(() => { drawWave(); drawBands(); });
       const peaks = t && t.wave ? t.wave.peaks : [];
       if (!peaks.length) return;
       // while playing, keep the playhead inside the zoomed view (not while the user drags)
@@ -1692,6 +1693,7 @@ createApp({
       const c = bandCanvas.value; if (!c) return;
       const { g, w, h } = fitCanvas(c);
       const t = nowPlaying.value;
+      if (t && !t._td && window.djTrackData) window.djTrackData(t).then(() => { drawWave(); drawBands(); });
       const bands = t && t.wave ? t.wave.bands : [];
       if (!bands.length) return;
       const col = familyColor(t.family);
