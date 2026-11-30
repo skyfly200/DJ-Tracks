@@ -157,6 +157,7 @@ def main():
     ap.add_argument('--dry-run', action='store_true', help='show changes without writing anything')
     ap.add_argument('--no-tags', action='store_true', help='update the CSV only, do not touch file tags')
     ap.add_argument('--no-llm', action='store_true', help='skip the LLM and use only the artist rules')
+    ap.add_argument('--no-retry', action='store_true', help='do not retry rows that are still Unclassified')
     args = ap.parse_args()
 
     cfg = load_json(RULES_PATH)
@@ -178,9 +179,16 @@ def main():
         (n for n in os.listdir(MUSIC_DIR)
          if n.lower().endswith(EXTS) and os.path.isfile(os.path.join(MUSIC_DIR, n)) and n not in known),
         key=str.lower)
-    if not new_files:
-        print('No new music files.')
+    # Rows that came back unlabelled are an opportunity to try again: the rules may have changed, or an LLM key is
+    # now set. Audio-inferred rows are only replaced by a real label from the LLM.
+    retry_rows = [r for r in existing
+                  if os.path.isfile(os.path.join(MUSIC_DIR, r['File'])) and not args.no_retry
+                  and (r['Subgenre'] in ('Unclassified', '') or (use_llm and r['Confidence'] == 'Inferred'))]
+    if not new_files and not retry_rows:
+        print('No new music files and nothing to retry.')
         return
+    if retry_rows:
+        print(f'{len(new_files)} new file(s) and {len(retry_rows)} earlier unlabelled row(s) to retry.')
 
     # Step 1: read tags and resolve title overrides / cache.
     items = []
@@ -188,7 +196,12 @@ def main():
         path = os.path.join(MUSIC_DIR, name)
         artist, title, genre = read_info(path)
         items.append({'name': name, 'path': path, 'artist': artist, 'title': title, 'genre': genre,
-                      'sub': None, 'conf': None, 'source': None})
+                      'sub': None, 'conf': None, 'source': None, 'row': None})
+    for r in retry_rows:
+        path = os.path.join(MUSIC_DIR, r['File'])
+        artist, title, genre = read_info(path)
+        items.append({'name': r['File'], 'path': path, 'artist': artist, 'title': title, 'genre': genre,
+                      'sub': None, 'conf': None, 'source': None, 'row': r})
 
     cache = load_json(CACHE_PATH)
     for it in items:
@@ -221,12 +234,20 @@ def main():
 
     # Step 4: write CSV rows, tags and backup log.
     new_rows, backup = [], {}
-    counts = {'labeled': 0, 'unclassified': 0, 'tagged': 0, 'tag_errors': 0}
+    counts = {'labeled': 0, 'unclassified': 0, 'tagged': 0, 'tag_errors': 0, 'relabelled': 0}
     for it in items:
-        row = {'#': str(next_no), 'File': it['name'], 'Track': it['title'], 'Artist': it['artist'],
-               'Tagged genre': it['genre'] or '(none)', 'Subgenre': it['sub'], 'Confidence': it['conf']}
-        next_no += 1
-        new_rows.append(row)
+        if it['row'] is not None:                 # an earlier unlabelled row: update it in place, never duplicate it
+            row = it['row']
+            if it['sub'] == 'Unclassified' or it['sub'] == row['Subgenre']:
+                counts['unclassified'] += 1
+                continue
+            row['Subgenre'], row['Confidence'] = it['sub'], it['conf']
+            counts['relabelled'] += 1
+        else:
+            row = {'#': str(next_no), 'File': it['name'], 'Track': it['title'], 'Artist': it['artist'],
+                   'Tagged genre': it['genre'] or '(none)', 'Subgenre': it['sub'], 'Confidence': it['conf']}
+            next_no += 1
+            new_rows.append(row)
         if it['sub'] == 'Unclassified':
             counts['unclassified'] += 1
             print(f"[skip] {row['#']:>4}  {it['artist']} - {it['title']}  (no label)")
@@ -244,14 +265,22 @@ def main():
             print(f"       tag error on {it['name']}: {e}")
 
     if not args.dry_run:
-        with open(CSV_PATH, 'a', encoding='utf-8', newline='') as f:
-            csv.DictWriter(f, fieldnames=FIELDS).writerows(new_rows)
+        if counts['relabelled']:                  # rows changed in place, so rewrite the whole file safely
+            tmp = CSV_PATH + '.tmp'
+            with open(tmp, 'w', encoding='utf-8-sig', newline='') as f:
+                w = csv.DictWriter(f, fieldnames=FIELDS)
+                w.writeheader()
+                w.writerows(existing + new_rows)
+            os.replace(tmp, CSV_PATH)
+        else:
+            with open(CSV_PATH, 'a', encoding='utf-8', newline='') as f:
+                csv.DictWriter(f, fieldnames=FIELDS).writerows(new_rows)
         if backup:
             log = load_json(BACKUP_PATH)
             log.update(backup)
             save_json(BACKUP_PATH, log)
 
-    print(f"\nNew files: {len(items)}  labeled: {counts['labeled']}  "
+    print(f"\nChecked: {len(items)}  relabelled earlier rows: {counts['relabelled']}  labeled: {counts['labeled']}  "
           f"unclassified: {counts['unclassified']}  tagged: {counts['tagged']}  "
           f"tag errors: {counts['tag_errors']}" + ('  (dry run, nothing written)' if args.dry_run else ''))
 

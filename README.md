@@ -28,19 +28,40 @@ Run from the repo root with `npm run <script>`.
 |---|---|
 | `download` | Download new tracks from the playlist (yt-dlp, MP3, metadata and thumbnail embedded) |
 | `dashboard` | Start the server at <http://127.0.0.1:8765/music_dashboard.html> |
-| `analyze` | Run the basic, advanced, instruments, metadata and waveform analyses in order |
+| `analyze` | Run the basic, beats, advanced, instruments and waveform analyses in order |
 | `analyze:basic` | BPM, key, loudness |
 | `analyze:advanced` | Tonal balance, structure |
-| `analyze:beats` | Beat tracking (not part of `analyze`) |
+| `analyze:beats` | Beat grids for the DJ Desk waveforms |
 | `analyze:instruments` | Instrument tagging (YAMNet) |
 | `analyze:metadata` | MusicBrainz metadata |
 | `analyze:waveform` | Waveform and spectrum |
 | `tag` | Label and tag new files with subgenre, mood and descriptors |
-| `similar` | Build the similar-songs index (not part of `update`) |
+| `infer` | Label tracks the tagger left Unclassified, from the same artist and from similar-sounding tracks |
+| `similar` | Build the similar-songs index |
 | `export` | Rebuild `music_data.js` for the dashboard |
-| `update` | `download`, `tag`, `analyze`, `export` in sequence |
+| `update` | `download`, `tag`, `analyze`, `infer`, `analyze:metadata`, `similar`, `export` in sequence |
 
 `download` ends with a `pause`, so `update` waits for a keypress after the download step.
+
+## Caches, retries and refresh
+
+Each analysis saves its results per track (`DJ Tracks/analysis*.json`) and only does new work on the next run. A cached
+result only counts as done if it is **complete**: a failed track, an empty result or a missing field is retried on the
+next run (up to 3 tries, tracked in `analysis_attempts.json`, so a hopeless track does not loop forever).
+
+- **Start** on the dashboard (or `npm run analyze:basic`) processes new tracks and retries incomplete ones.
+- **Refresh run** redoes every track and ignores the cache (`npm run analyze:basic -- --refresh`). An old result is kept
+  for any track the new run fails on. **Refresh all** does this for every analysis.
+- **Clear cache** deletes that analysis's cache file after a confirmation.
+- Each analysis card on the dashboard shows how many tracks are complete, incomplete or not processed yet.
+
+## Genre labels
+
+The tag step labels new tracks (an LLM if `OPENROUTER_API_KEY` is set, otherwise the artist rules in
+`DJ Tracks/subgenre_rules.json`). Tracks that come back Unclassified are retried on every run, so new rules or a new key
+take effect. `npm run infer` then labels what is left from the same artist's tracks and from similar-sounding tracks. Those
+rows show confidence **Inferred** and are never allowed to overwrite a real label. `python code/app/infer_genres.py
+--validate` reports how accurate this is on tracks that already have labels.
 
 ## Typical workflow
 

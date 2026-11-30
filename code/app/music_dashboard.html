@@ -331,21 +331,6 @@
 
           <!-- JOBS -->
           <v-window-item value="jobs">
-            <v-card class="pa-4 mb-4">
-              <v-card-title class="px-0">Cached analysis</v-card-title>
-              <div class="text-caption mb-2">Results are saved and reused, so new runs only process new tracks. Clearing a cache makes its analysis start from scratch on the next run.</div>
-              <v-table density="compact">
-                <thead><tr><th>Cache</th><th>Size</th><th>Updated</th><th></th></tr></thead>
-                <tbody>
-                  <tr v-for="c in caches" :key="c.name">
-                    <td>{{ c.label }}<div class="text-caption">{{ c.name }}</div></td>
-                    <td>{{ c.exists ? (c.size / 1048576).toFixed(1) + ' MB' : '—' }}</td>
-                    <td>{{ c.modified || '—' }}</td>
-                    <td><v-btn size="x-small" variant="tonal" color="warning" :disabled="!c.exists || !serverOnline" @click="clearCache(c.name)">Clear</v-btn></td>
-                  </tr>
-                </tbody>
-              </v-table>
-            </v-card>
             <v-alert v-if="!serverOnline" type="warning" variant="tonal" class="mb-4">
               Job controls need the local server. Run <code>npm run dashboard</code>, then open http://127.0.0.1:8765/music_dashboard.html
             </v-alert>
@@ -355,13 +340,17 @@
                   <div class="text-h6">Run all analysis</div>
                   <div class="text-caption">
                     Labels new tracks, runs every analysis, rebuilds tags and the similar-songs index, then updates the app.
-                    Only new tracks are processed, so repeat runs are quick. A step that fails does not stop the rest.
+                    Only new and incomplete tracks are processed, so repeat runs are quick. A step that fails does not stop the rest.
+                    <b>Refresh all</b> redoes everything from scratch.
                   </div>
                 </div>
                 <v-btn color="primary" size="large" prepend-icon="mdi-play-circle" :loading="runAllBusy"
-                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll">
+                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll()">
                   {{ pipeline.running ? 'Running…' : 'Run all analysis' }}
                 </v-btn>
+                <v-btn variant="tonal" color="warning" size="large" prepend-icon="mdi-refresh"
+                       :disabled="!serverOnline || pipeline.running || anyRunning" @click="askRefreshAll"
+                       title="Redo every analysis for every track, ignoring cached results">Refresh all</v-btn>
                 <v-btn v-if="pipeline.running" color="error" variant="tonal" size="large" prepend-icon="mdi-stop" @click="stopAll">Stop</v-btn>
               </div>
               <template v-if="pipeline.steps.length">
@@ -384,6 +373,16 @@
                   <div v-if="j.what" class="text-body-2 mt-1">{{ j.what }}</div>
                   <div v-if="j.writes" class="text-caption mt-1"><b>Writes:</b> {{ j.writes }}</div>
                   <div v-if="j.needs" class="text-caption"><b>Note:</b> {{ j.needs }}</div>
+                  <div v-if="j.cache" class="text-caption mt-2">
+                    <b>Cache:</b>&nbsp;
+                    <template v-if="j.cache.exists">
+                      {{ j.cache.complete }} of {{ j.cache.entries + j.cache.missing }} tracks complete
+                      <span v-if="j.cache.incomplete" class="text-warning"> · {{ j.cache.incomplete }} incomplete, retried on the next run<span v-if="j.cache.gaveUp"> ({{ j.cache.gaveUp }} gave up after 3 tries)</span></span>
+                      <span v-if="j.cache.missing" class="text-warning"> · {{ j.cache.missing }} not processed yet</span>
+                      · {{ (j.cache.size / 1048576).toFixed(1) }} MB · updated {{ j.cache.modified }}
+                    </template>
+                    <template v-else>empty, so every track will be processed</template>
+                  </div>
                   <v-progress-linear v-if="j.running && !j.total" indeterminate height="6" rounded color="primary" class="mt-3"></v-progress-linear>
                   <template v-if="j.total">
                     <v-progress-linear :model-value="j.done / j.total * 100" height="10" rounded :color="j.running ? 'primary' : 'success'" class="mt-3 mb-1"></v-progress-linear>
@@ -403,7 +402,14 @@
                     <v-btn size="small" variant="tonal" prepend-icon="mdi-play"
                            :loading="!!pending[j.name]"
                            :disabled="!serverOnline || j.running || pipeline.running || j.status === 'not configured'"
+                           title="Process new tracks and retry incomplete ones"
                            @click="startJob(j.name)">{{ pending[j.name] ? 'Starting…' : (j.running ? 'Running' : 'Start') }}</v-btn>
+                    <v-btn v-if="j.refreshable" size="small" variant="tonal" color="warning" prepend-icon="mdi-refresh"
+                           :disabled="!serverOnline || j.running || pipeline.running"
+                           title="Redo every track, ignoring cached results" @click="askRefresh(j)">Refresh run</v-btn>
+                    <v-btn v-if="j.cache" size="small" variant="text" color="error" prepend-icon="mdi-delete-outline"
+                           :disabled="!serverOnline || j.running || pipeline.running || !j.cache.exists"
+                           @click="askClear(j)">Clear cache</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-stop"
                            :disabled="!serverOnline || !j.running" @click="stopJob(j.name)">Stop</v-btn>
                   </v-card-actions>
@@ -469,6 +475,17 @@
         <div class="player-spacer"></div>
       </v-container>
     </v-main>
+    <v-dialog v-model="confirmDlg.show" max-width="480">
+      <v-card class="pa-4">
+        <v-card-title class="px-0">{{ confirmDlg.title }}</v-card-title>
+        <div class="text-body-2 mb-4">{{ confirmDlg.text }}</div>
+        <v-card-actions class="px-0">
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="confirmDlg.show = false">Cancel</v-btn>
+          <v-btn :color="confirmDlg.color" variant="flat" @click="confirmGo">{{ confirmDlg.button }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
     <v-snackbar v-model="snack.show" :color="snack.color" :timeout="snack.timeout" location="bottom right" multi-line>
       {{ snack.text }}
       <template #actions><v-btn variant="text" @click="snack.show = false">Close</v-btn></template>
@@ -648,7 +665,8 @@ function median(arr) {
 createApp({
   setup() {
     const data = window.MUSIC_DATA || { tracks: [] };
-    const tab = ref('overview');
+    const TABS = ['overview', 'graphs', 'genres', 'tracks', 'playlists', 'jobs'];
+    const tab = ref(TABS.includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'overview');   // ?tab=jobs deep-links a tab
     const search = ref('');
     const dialog = ref(false);
     const selected = ref(null);
@@ -1495,8 +1513,6 @@ createApp({
       } catch (e) { alert('Server not reachable.'); }
       fetchCaches();
     }
-    fetchCaches();
-    setInterval(fetchCaches, 10000);
 
     // ---- jobs (needs dashboard_server.py) ----
     const jobs = ref([]);
@@ -1587,12 +1603,36 @@ createApp({
         return { ok: false, body: { error: 'Server not reachable. Run npm run dashboard first.' } };
       }
     }
-    async function startJob(name) {
+    const confirmDlg = ref({ show: false, title: '', text: '', button: '', color: 'warning', action: null });
+    const confirmGo = () => { const a = confirmDlg.value.action; confirmDlg.value.show = false; if (a) a(); };
+    const totalTracks = () => data.tracks.length;
+    function askRefresh(j) {
+      confirmDlg.value = { show: true, color: 'warning', button: 'Refresh run', title: `Refresh ${j.label}?`,
+        text: `This redoes ${j.label.toLowerCase()} for all ${totalTracks()} tracks and ignores cached results, which can take a long time. ` +
+              `An old result is kept for any track the new run fails on.`, action: () => startJob(j.name, true) };
+    }
+    function askClear(j) {
+      const c = j.cache;
+      confirmDlg.value = { show: true, color: 'error', button: 'Clear cache', title: `Clear the ${j.label} cache?`,
+        text: `This deletes ${c.file} (${c.entries} tracks). The next run processes every track again, and the app keeps showing the ` +
+              `old values until an export runs. This cannot be undone.`, action: () => clearJobCache(c.file) };
+    }
+    function askRefreshAll() {
+      confirmDlg.value = { show: true, color: 'warning', button: 'Refresh all', title: 'Refresh all analysis?',
+        text: `This redoes every analysis for all ${totalTracks()} tracks, ignoring cached results. It can take hours. ` +
+              `Old results are kept for any track a step fails on, and you can stop it at any time.`, action: () => runAll(true) };
+    }
+    async function clearJobCache(file) {
+      const res = await post(`/api/cache/clear?name=${encodeURIComponent(file)}`);
+      notify(res.ok ? `Cleared ${file}` : (res.body.error || 'Could not clear the cache'), res.ok ? 'success' : 'error');
+      fetchJobs();
+    }
+    async function startJob(name, refresh = false) {
       const job = jobs.value.find(x => x.name === name);
       const label = job ? job.label : name;
       pending.value = { ...pending.value, [name]: { startedAt: job ? job.startedAt : null } };
-      notify(`Starting ${label}…`, 'info', 2500);
-      const res = await post(`/api/start?job=${encodeURIComponent(name)}`);
+      notify(`Starting ${refresh ? 'a refresh run of ' : ''}${label}…`, 'info', 2500);
+      const res = await post(`/api/start?job=${encodeURIComponent(name)}` + (refresh ? '&refresh=1' : ''));
       if (!res.ok) {
         const c = { ...pending.value }; delete c[name]; pending.value = c;
         notify(res.body.error || 'Could not start', 'error', 8000);
@@ -1607,10 +1647,10 @@ createApp({
       if (!res.ok) notify(res.body.error || 'Could not stop', 'error');
       fetchJobs();
     }
-    async function runAll() {
+    async function runAll(refresh = false) {
       runAllBusy.value = true;
-      notify('Starting the full analysis run…', 'info', 2500);
-      const res = await post('/api/run-all');
+      notify(refresh ? 'Starting a full refresh…' : 'Starting the full analysis run…', 'info', 2500);
+      const res = await post('/api/run-all' + (refresh === true ? '?refresh=1' : ''));
       if (!res.ok) notify(res.body.error || 'Could not start', 'error', 8000);
       else notify('Full analysis run started. Each step reports below.', 'success', 4000);
       await fetchJobs();
@@ -1744,7 +1784,7 @@ createApp({
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
-             jobs, serverOnline, startJob, stopJob, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
+             jobs, serverOnline, startJob, stopJob, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,

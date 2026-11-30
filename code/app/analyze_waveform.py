@@ -5,6 +5,7 @@ Usage:
     python analyze_waveform.py              # all tracks
 """
 import argparse, csv, json, os
+from cache_utils import Cache
 import numpy as np
 import librosa
 
@@ -43,24 +44,27 @@ def waveform(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--refresh', action='store_true', help='redo every track, ignoring cached results')
     args = ap.parse_args()
     with open(CSV_PATH, encoding='utf-8-sig', newline='') as f:
         files = [r['File'] for r in csv.DictReader(f)]
     results = json.load(open(OUT_PATH, encoding='utf-8')) if os.path.exists(OUT_PATH) else {}
-    pending = [n for n in files if n not in results and os.path.exists(os.path.join(MUSIC_DIR, n))]
+    cache = Cache('analysis_waveform.json')
+    pending = cache.pending(files, results, lambda n: os.path.exists(os.path.join(MUSIC_DIR, n)), args.refresh)
     if args.limit:
         pending = pending[:args.limit]
-    print(f"{len(pending)} track(s) to process ({len(results)} already done)", flush=True)
+    print(f"{len(pending)} track(s) to process ({cache.complete_count(files, results)} already complete)" + (" [refresh]" if args.refresh else ""), flush=True)
     for i, name in enumerate(pending, 1):
         try:
-            results[name] = waveform(os.path.join(MUSIC_DIR, name))
+            cache.update(results, name, waveform(os.path.join(MUSIC_DIR, name)))
             print(f"[{i}/{len(pending)}] {name[:55]}", flush=True)
         except Exception as e:
-            results[name] = {'error': str(e)[:200]}
+            cache.update(results, name, {'error': str(e)[:200]})
             print(f"[{i}/{len(pending)}] ERROR {name[:55]}: {e}", flush=True)
         if i % 10 == 0 or i == len(pending):
             with open(OUT_PATH, 'w', encoding='utf-8') as f:
                 json.dump(results, f)
+            cache.save()
     print('saved', OUT_PATH, flush=True)
 
 

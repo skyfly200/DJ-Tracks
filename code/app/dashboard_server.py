@@ -12,6 +12,8 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 CODE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.normpath(os.path.join(CODE, '..', '..', 'DJ Tracks'))  # music + generated data
+sys.path.insert(0, CODE)
+import cache_utils
 PORT = 8765
 CONFIG = os.path.join(LIB, 'jobs_config.json')
 STATE = os.path.join(LIB, 'jobs_state.json')
@@ -25,6 +27,8 @@ JOBS = {
     'analyze_waveform': ('Waveform and spectrum', ['analyze_waveform.py'], False),
     'export': ('Rebuild dashboard data', ['export_music_data.py'], True),
     'tag_subgenres': ('Label and tag new files', ['tag_subgenres.py'], True),
+    'analyze_beats': ('Beat grids', ['analyze_beats.py'], False),
+    'infer_genres': ('Infer missing genres', ['infer_genres.py'], True),
     'track_metadata': ('Structured tags (genre, moods, descriptors)', ['track_metadata.py'], True),
     'similar': ('Similar songs index (Faiss)', ['similar.py'], True),
 }
@@ -35,6 +39,10 @@ JOB_INFO = {
                       'writes': 'subgenre_sample.csv, ID3 genre tags', 'needs': 'Run first: every other analysis works from the track list in subgenre_sample.csv.'},
     'analyze_basic': {'what': 'Detects BPM, musical key and loudness for each new track.',
                       'writes': 'analysis.json', 'needs': 'Needs the track list (tag step).'},
+    'analyze_beats': {'what': 'Finds the beat positions for the beat grid on the DJ Desk waveforms.',
+                      'writes': 'analysis_beats.json', 'needs': 'Uses the BPM from the basic analysis as a hint, so it runs after it.'},
+    'infer_genres': {'what': 'Labels tracks the tagger left Unclassified, from the same artist\'s other tracks and from tracks that sound similar. Marked Inferred, never overwrites a real label.',
+                     'writes': 'subgenre_sample.csv (Subgenre, Confidence)', 'needs': 'Needs the analyses. For better coverage set OPENROUTER_API_KEY so the tag step can use an LLM.'},
     'analyze_advanced': {'what': 'Measures tonal balance (sub, bass, mids, air) and splits each track into energy sections.',
                          'writes': 'analysis_advanced.json', 'needs': 'Needs the track list (tag step).'},
     'analyze_instruments': {'what': 'Listens for instruments and sounds with the YAMNet model. The slowest step on a CPU.',
@@ -53,11 +61,16 @@ JOB_INFO = {
                  'writes': 'new audio files', 'needs': 'Set download_command in jobs_config.json.'},
 }
 # run-all order. A failing step is recorded and the run carries on, so the export always happens.
-PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
-            'analyze_waveform', 'track_metadata', 'similar', 'export']
+PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments',
+            'analyze_waveform', 'infer_genres', 'analyze_metadata', 'similar', 'track_metadata', 'export']
+# jobs that cache per-track results and accept --refresh; the others always rebuild or retry on their own
+REFRESHABLE = {'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
+JOB_CACHE = {'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
+             'analyze_instruments': 'analysis_instruments.json', 'analyze_metadata': 'analysis_metadata.json',
+             'analyze_waveform': 'analysis_waveform.json'}
 # jobs whose results only reach the app through an export
-AUTO_EXPORT = {'tag_subgenres', 'analyze_basic', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
-               'analyze_waveform', 'track_metadata', 'similar'}
+AUTO_EXPORT = {'tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
+               'analyze_waveform', 'infer_genres', 'track_metadata', 'similar'}
 STATE_LOCK = threading.RLock()
 PIPE = {'running': False, 'steps': [], 'current': None, 'startedAt': None, 'endedAt': None, 'stop': False, 'proc': None}
 DATA_FILE = os.path.join(LIB, 'music_data.js')
@@ -94,6 +107,45 @@ def _age(ts):
         return time.time() - time.mktime(time.strptime(ts, '%Y-%m-%d %H:%M:%S'))
     except Exception:
         return None
+
+
+_STATS = {}
+
+
+def _csv_files():
+    p = os.path.join(LIB, 'subgenre_sample.csv')
+    try:
+        mt = os.path.getmtime(p)
+        if _STATS.get('csv', (None,))[0] != mt:
+            import csv as _csv
+            with open(p, encoding='utf-8-sig', newline='') as f:
+                _STATS['csv'] = (mt, [r['File'] for r in _csv.DictReader(f)])
+        return _STATS['csv'][1]
+    except Exception:
+        return []
+
+
+def cache_info(name):
+    fn = JOB_CACHE.get(name)
+    if not fn:
+        return None
+    p = os.path.join(LIB, fn)
+    if not os.path.exists(p):
+        return {'file': fn, 'exists': False, 'size': 0, 'modified': None, 'entries': 0, 'complete': 0, 'incomplete': 0, 'gaveUp': 0,
+                'missing': len(_csv_files())}
+    mt = os.path.getmtime(p)
+    key = ('stats', fn)
+    if _STATS.get(key, (None,))[0] != mt:
+        try:
+            with open(p, encoding='utf-8') as f:
+                st = cache_utils.cache_stats(fn, json.load(f), _csv_files())
+        except Exception:
+            st = {'entries': 0, 'complete': 0, 'incomplete': 0, 'gaveUp': 0, 'missing': 0}
+        _STATS[key] = (mt, st)
+    st = dict(_STATS[key][1])
+    st.update({'file': fn, 'exists': True, 'size': os.path.getsize(p),
+               'modified': time.strftime('%Y-%m-%d %H:%M', time.localtime(mt))})
+    return st
 
 
 def job_status(name, state):
@@ -140,6 +192,7 @@ def job_status(name, state):
         'exit': exit_code, 'elapsed': elapsed, 'eta': eta,
         'what': meta.get('what', ''), 'writes': meta.get('writes', ''), 'needs': meta.get('needs', ''),
         'tail': [l[-200:] for l in log_lines if l.strip()][-6:],
+        'refreshable': name in REFRESHABLE, 'cache': cache_info(name),
     }
 
 
@@ -150,8 +203,8 @@ def update_state(name, **fields):
         save_state(state)
 
 
-def _spawn(name):
-    """Start a job process. Returns (http code, body, Popen or None)."""
+def _spawn(name, refresh=False):
+    """Start a job process. Returns (http code, body, Popen or None). refresh=True redoes everything, ignoring the cache."""
     if name not in JOBS and name != 'download':
         return 404, {'error': 'unknown job'}, None
     state = load_json(STATE, {})
@@ -164,6 +217,8 @@ def _spawn(name):
             return 400, {'error': 'download not configured: set download_command in jobs_config.json'}, None
     else:
         argv = [sys.executable, '-u', '-X', 'utf8', os.path.join(CODE, JOBS[name][1][0])]
+        if refresh and name in REFRESHABLE:
+            argv.append('--refresh')
     log = open(os.path.join(LIB, f'{name}_server.log'), 'w', encoding='utf-8')
     try:
         proc = subprocess.Popen(argv, cwd=LIB, stdout=log, stderr=subprocess.STDOUT)
@@ -194,18 +249,18 @@ def _watch(name, proc):
             _finish('export', p)
 
 
-def start_job(name):
+def start_job(name, refresh=False):
     if PIPE['running']:
         return 409, {'error': 'a full analysis run is in progress; stop it first'}
-    code, body, proc = _spawn(name)
+    code, body, proc = _spawn(name, refresh)
     if proc:
         threading.Thread(target=_watch, args=(name, proc), daemon=True).start()
     return code, body
 
 
-def run_pipeline():
+def run_pipeline(refresh=False):
     steps = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in PIPELINE]
-    PIPE.update(running=True, steps=steps, current=None, startedAt=NOW(), endedAt=None, stop=False, proc=None)
+    PIPE.update(running=True, steps=steps, current=None, startedAt=NOW(), endedAt=None, stop=False, proc=None, refresh=refresh)
     try:
         for st in steps:
             if PIPE['stop']:
@@ -213,7 +268,7 @@ def run_pipeline():
                 continue
             PIPE['current'] = st['name']
             st['status'] = 'running'
-            code, body, proc = _spawn(st['name'])
+            code, body, proc = _spawn(st['name'], refresh)
             if not proc:
                 st['status'], st['error'] = 'failed', body.get('error')
                 continue
@@ -225,7 +280,7 @@ def run_pipeline():
         PIPE.update(running=False, current=None, endedAt=NOW(), proc=None)
 
 
-def start_pipeline():
+def start_pipeline(refresh=False):
     if PIPE['running']:
         return 409, {'error': 'a full analysis run is already in progress'}
     state = load_json(STATE, {})
@@ -234,8 +289,8 @@ def start_pipeline():
         return 409, {'error': f'{JOBS[busy[0]][0]} is already running; wait for it or stop it first'}
     PIPE['running'] = True   # claim before the thread starts so a second click is rejected
     PIPE['steps'] = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in PIPELINE]
-    threading.Thread(target=run_pipeline, daemon=True).start()
-    return 200, {'started': 'pipeline', 'steps': PIPELINE}
+    threading.Thread(target=run_pipeline, args=(refresh,), daemon=True).start()
+    return 200, {'started': 'pipeline', 'steps': PIPELINE, 'refresh': refresh}
 
 
 def stop_pipeline():
@@ -299,6 +354,13 @@ def clear_cache(name):
     p = os.path.join(LIB, name)
     if os.path.exists(p):
         os.remove(p)
+        try:
+            att = cache_utils._load_attempts()
+            if att.pop(name, None) is not None:
+                with open(cache_utils.ATTEMPTS_PATH, 'w', encoding='utf-8') as f:
+                    json.dump(att, f, indent=1)
+        except Exception:
+            pass
         return 200, {'cleared': name}
     return 200, {'cleared': name, 'note': 'already empty'}
 
@@ -433,11 +495,11 @@ class Handler(SimpleHTTPRequestHandler):
         elif u.path == '/api/cache/clear':
             code, body = clear_cache(parse_qs(u.query).get('name', [''])[0])
         elif u.path == '/api/start':
-            code, body = start_job(name)
+            code, body = start_job(name, parse_qs(u.query).get('refresh', [''])[0] == '1')
         elif u.path == '/api/stop':
             code, body = stop_job(name)
         elif u.path == '/api/run-all':
-            code, body = start_pipeline()
+            code, body = start_pipeline(parse_qs(u.query).get('refresh', [''])[0] == '1')
         elif u.path == '/api/run-all/stop':
             code, body = stop_pipeline()
         else:

@@ -6,6 +6,7 @@ Usage:
     python analyze_metadata.py              # all tracks
 """
 import argparse, csv, json, os, re, time, urllib.parse, urllib.request, urllib.error
+from cache_utils import Cache
 
 MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
@@ -80,30 +81,34 @@ def recording_info(artist, title):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--refresh', action='store_true', help='redo every track, ignoring cached results')
     args = ap.parse_args()
     with open(CSV_PATH, encoding='utf-8-sig', newline='') as f:
         rows = list(csv.DictReader(f))
     data = json.load(open(OUT_PATH, encoding='utf-8')) if os.path.exists(OUT_PATH) else {'tracks': {}, 'artists': {}}
-    pending = [r for r in rows if r['Subgenre'] != 'Unclassified' and (r['File'] not in data['tracks'] or 'error' in data['tracks'][r['File']])]
+    cache = Cache('analysis_metadata.json')
+    todo = set(cache.pending([r['File'] for r in rows if r['Subgenre'] != 'Unclassified'], data['tracks'], lambda n: True, args.refresh))
+    pending = [r for r in rows if r['File'] in todo]
     if args.limit:
         pending = pending[:args.limit]
-    print(f"{len(pending)} track(s) to look up ({len(data['tracks'])} already done)", flush=True)
+    print(f"{len(pending)} track(s) to look up ({cache.complete_count([r['File'] for r in rows], data['tracks'])} already complete)" + (" [refresh]" if args.refresh else ""), flush=True)
     for i, r in enumerate(pending, 1):
         artist = primary_artist(r['Artist'])
         title = r['Track']
         try:
             rec = recording_info(artist, title)
             art = artist_info(artist, data['artists'])
-            data['tracks'][r['File']] = {'release_date': rec['release_date'], 'matched_title': rec['matched_title'],
-                                         'artist': artist}
+            cache.update(data['tracks'], r['File'], {'release_date': rec['release_date'], 'matched_title': rec['matched_title'],
+                                                     'artist': artist})
             print(f"[{i}/{len(pending)}] {artist[:30]} - {title[:35]}  date={rec['release_date']}  "
                   f"country={art['country']}  influences={len(art['influences'])}", flush=True)
         except Exception as e:
-            data['tracks'][r['File']] = {'error': str(e)[:150], 'artist': artist}
+            cache.update(data['tracks'], r['File'], {'error': str(e)[:150], 'artist': artist})
             print(f"[{i}/{len(pending)}] ERROR {artist} - {title}: {e}", flush=True)
         if i % 25 == 0 or i == len(pending):
             with open(OUT_PATH, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=1)
+            cache.save()
     print('saved', OUT_PATH, flush=True)
 
 

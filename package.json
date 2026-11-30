@@ -9,7 +9,7 @@
   "scripts": {
     "download": "code\\downloader\\download-DJ-playlist.bat",
     "dashboard": "python -X utf8 code/app/dashboard_server.py",
-    "analyze": "npm run analyze:basic && npm run analyze:advanced && npm run analyze:instruments && npm run analyze:metadata && npm run analyze:waveform",
+    "analyze": "npm run analyze:basic && npm run analyze:beats && npm run analyze:advanced && npm run analyze:instruments && npm run analyze:waveform",
     "analyze:basic": "python -X utf8 code/app/analyze_tracks.py",
     "analyze:advanced": "python -X utf8 code/app/analyze_advanced.py",
     "analyze:beats": "python -X utf8 code/app/analyze_beats.py",
@@ -19,6 +19,7 @@
     "tag": "python -X utf8 code/app/tag_subgenres.py",
     "similar": "python -X utf8 code/app/similar.py",
     "export": "python -X utf8 code/app/export_music_data.py",
-    "update": "npm run download && npm run tag && npm run analyze && npm run export"
+    "update": "npm run download && npm run tag && npm run analyze && npm run infer && npm run analyze:metadata && npm run similar && npm run export",
+    "infer": "python -X utf8 code/app/infer_genres.py"
   }
 }
