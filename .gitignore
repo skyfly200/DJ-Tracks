@@ -1,0 +1,19 @@
+# Content / data (not tracked)
+DJ Tracks/
+archive.txt
+
+# Binaries
+yt-dlp.exe
+
+# Audio, image and metadata data
+*.mp3
+*.m4a
+*.opus
+*.webm
+*.wav
+*.flac
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.info.json
