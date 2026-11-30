@@ -55,11 +55,9 @@
       <div class="panel mixer">
         <div class="mixer-top">
           <span class="deck-title">Mixer</span>
-          <select data-role="deckCount" class="deckcount">
-            <option value="2">2 decks</option><option value="4">4 decks</option>
-          </select>
-          <button class="ghost" data-role="audioOn" title="Enable audio once if nothing plays (browsers need a click before audio starts)." aria-label="Enable audio once if nothing plays">Enable audio</button>
-          <button class="ghost" data-role="openSettings" title="Sound and display settings">Settings</button>
+          <button type="button" class="ghost icon-btn" data-role="openSettings" title="Settings" aria-label="Open settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </button>
         </div>
         <div class="mix-grid">
           <div class="chan chan-a">
@@ -72,11 +70,10 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volA"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volA"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><button type="button" class="fxcycle" data-fx="a" title="FX type: click for the next effect, Shift+click for the previous">Filter</button><div class="kv">0%</div></div>
               <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volA" title="0 dB is unity gain; boost up to +10 dB">
             </div>
             <div class="fv" data-f="volA">0.0 dB</div>
-            <select class="fxType" data-fx="a"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
           </div>
 
           <div class="chan chan-c">
@@ -89,11 +86,10 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volC"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volC"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><button type="button" class="fxcycle" data-fx="c" title="FX type: click for the next effect, Shift+click for the previous">Filter</button><div class="kv">0%</div></div>
               <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volC" title="0 dB is unity gain; boost up to +10 dB">
             </div>
             <div class="fv" data-f="volC">0.0 dB</div>
-            <select class="fxType" data-fx="c"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
           </div>
 
           <div class="chan master">
@@ -122,11 +118,10 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volB"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volB"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><button type="button" class="fxcycle" data-fx="b" title="FX type: click for the next effect, Shift+click for the previous">Filter</button><div class="kv">0%</div></div>
               <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volB" title="0 dB is unity gain; boost up to +10 dB">
             </div>
             <div class="fv" data-f="volB">0.0 dB</div>
-            <select class="fxType" data-fx="b"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
           </div>
 
           <div class="chan chan-d">
@@ -139,11 +134,10 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volD"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volD"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">FX</div><div class="kv">0%</div></div>
+              <div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><button type="button" class="fxcycle" data-fx="d" title="FX type: click for the next effect, Shift+click for the previous">Filter</button><div class="kv">0%</div></div>
               <input type="range" hidden min="-60" max="10" step="0.1" value="0" data-role="volD" title="0 dB is unity gain; boost up to +10 dB">
             </div>
             <div class="fv" data-f="volD">0.0 dB</div>
-            <select class="fxType" data-fx="d"><option>Filter</option><option>Echo</option><option>Reverb</option><option>Flanger</option><option>Crush</option></select>
           </div>
         </div>
         <div class="xf-row">
@@ -156,23 +150,58 @@
       <dialog class="dj-settings" data-role="settingsModal">
         <form method="dialog">
           <div class="settings-head">
-            <strong>Sound &amp; Display</strong>
+            <strong>Settings</strong>
             <button value="close" aria-label="Close settings">×</button>
           </div>
-          <label>
-            Monitor audio output
-            <select data-role="monitorOutput"><option value="">Default audio output</option></select>
-          </label>
-          <label>
-            Beat grid density
-            <select data-role="beatDensity">
-              <option value="auto">Automatic</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-          <div class="settings-actions"><button value="close" class="ghost">Close</button></div>
+          <div class="settings-body">
+            <section>
+              <h4>Layout</h4>
+              <label>
+                Decks
+                <select data-role="deckCount" class="deckcount">
+                  <option value="2">2 decks (A, B)</option><option value="4">4 decks (A, B, C, D)</option>
+                </select>
+              </label>
+            </section>
+            <section>
+              <h4>Audio</h4>
+              <div class="audio-row">
+                <span class="audio-state" data-role="audioState">Checking audio…</span>
+                <button type="button" class="ghost" data-role="audioOn" title="Browsers need a click before audio can start. Use this if nothing plays.">Enable audio</button>
+              </div>
+              <label>
+                Monitor (headphone) output
+                <select data-role="monitorOutput"><option value="">Default audio output</option></select>
+              </label>
+            </section>
+            <section>
+              <h4>Mixing</h4>
+              <label>
+                Crossfader curve
+                <select data-role="xfCurve">
+                  <option value="smooth">Smooth (equal power)</option>
+                  <option value="linear">Linear</option>
+                  <option value="cut">Sharp cut (both full until the edges)</option>
+                </select>
+              </label>
+            </section>
+            <section>
+              <h4>Display</h4>
+              <label>
+                Beat grid density
+                <select data-role="beatDensity">
+                  <option value="auto">Automatic</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+            </section>
+          </div>
+          <div class="settings-actions">
+            <button type="button" data-role="resetSettings" title="Restore every setting to its default">Reset to defaults</button>
+            <button value="close" class="ghost">Done</button>
+          </div>
         </form>
       </dialog>
 

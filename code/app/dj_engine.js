@@ -523,8 +523,13 @@
 
   // ---- AI-free helpers for the mixer ----
   // crossfader: A and C play on the left side, B and D on the right (equal power)
+  // crossfader: A and C play on the left side, B and D on the right. Curve is a setting.
+  let xfCurve = 'smooth';
   function applyCrossfader(x) {
-    const left = Math.cos(x * Math.PI / 2), right = Math.sin(x * Math.PI / 2);
+    let left, right;
+    if (xfCurve === 'linear') { left = 1 - x; right = x; }
+    else if (xfCurve === 'cut') { left = x < 0.95 ? 1 : (1 - x) / 0.05; right = x > 0.05 ? 1 : x / 0.05; }
+    else { left = Math.cos(x * Math.PI / 2); right = Math.sin(x * Math.PI / 2); }
     xfade.a.gain.value = left; xfade.c.gain.value = left;
     xfade.b.gain.value = right; xfade.d.gain.value = right;
   }
@@ -639,9 +644,19 @@
       const h = sf.querySelector('.sqh');
       const min = Number(inp.min) || 0, max = Number(inp.max) || 1;
       const horizontal = sf.classList.contains('hfader');   // the crossfader moves left to right
+      if (horizontal) {   // crossfader markers: ticks every quarter, the centre one is highlighted
+        [0, 0.25, 0.5, 0.75, 1].forEach(f => {
+          ['top', 'bottom'].forEach(side => {
+            const t = document.createElement('div');
+            t.className = 'xf-mark ' + side + (f === 0.5 ? ' center' : '');
+            t.style.left = (f * 100) + '%';
+            sf.appendChild(t);
+          });
+        });
+      }
       const place = () => {
         const frac = (Number(inp.value) - min) / (max - min);
-        if (horizontal) h.style.left = `calc(${(frac * 100).toFixed(2)}% - 9px)`;
+        if (horizontal) h.style.left = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
         else h.style.bottom = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
       };
       const setFromPointer = e => {
@@ -695,8 +710,15 @@
       const kv = knob.querySelector('.kv');
       if (kv) kv.textContent = FMT[name] ? FMT[name](v) : Math.round(v * 100) + '%';
     });
-    root.querySelectorAll('select.fxType').forEach(s => {
-      s.addEventListener('change', () => { if (decks[s.dataset.fx]) decks[s.dataset.fx].setFxType(s.value); });
+    root.querySelectorAll('.fxcycle').forEach(btn => {
+      const deck = decks[btn.dataset.fx];
+      if (!deck) return;
+      btn.addEventListener('click', ev => {
+        const step = ev.shiftKey ? FX_TYPES.length - 1 : 1;
+        const t = FX_TYPES[(FX_TYPES.indexOf(deck.fxType) + step) % FX_TYPES.length];
+        deck.setFxType(t);
+        btn.textContent = t;
+      });
     });
 
     // channel volume faders (A, B, C, D) and master
@@ -722,7 +744,35 @@
     const xf = root.querySelector('[data-role=xfader]');
     xf.addEventListener('input', () => applyCrossfader(Number(xf.value)));
     applyCrossfader(Number(xf.value));
-    root.querySelector('[data-role=audioOn]').addEventListener('click', () => { if (ctx.state === 'suspended') ctx.resume(); });
+    const audioBtn = root.querySelector('[data-role=audioOn]');
+    const audioState = root.querySelector('[data-role=audioState]');
+    const showAudio = () => {
+      const on = ctx.state === 'running';
+      if (audioState) { audioState.textContent = on ? 'Audio is running' : 'Audio is paused. Click Enable audio.'; audioState.classList.toggle('ok', on); }
+      if (audioBtn) audioBtn.disabled = on;
+    };
+    if (audioBtn) audioBtn.addEventListener('click', () => { ctx.resume().then(showAudio); });
+    ctx.addEventListener('statechange', showAudio);
+    showAudio();
+    const xfSel = root.querySelector('[data-role=xfCurve]');
+    if (xfSel) {
+      try { xfCurve = localStorage.getItem('djXfCurve') || 'smooth'; } catch (e) {}
+      xfSel.value = xfCurve;
+      xfSel.addEventListener('change', () => {
+        xfCurve = xfSel.value;
+        try { localStorage.setItem('djXfCurve', xfCurve); } catch (e) {}
+        applyCrossfader(Number(xf.value));
+      });
+      applyCrossfader(Number(xf.value));
+    }
+    const resetBtn = root.querySelector('[data-role=resetSettings]');
+    if (resetBtn) resetBtn.addEventListener('click', () => {
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
+        const el = root.querySelector(sel);
+        if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
+      });
+    });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
       if (settingsModal && typeof settingsModal.showModal === 'function') settingsModal.showModal();
