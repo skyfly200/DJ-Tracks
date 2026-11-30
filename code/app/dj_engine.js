@@ -163,6 +163,62 @@
   }
   window.djTrackData = loadTrackData;
 
+  // ---- scratch wheel: drag to move the playhead; short bursts of audio play at the drag speed ----
+  const JOG_SEC_PER_TURN = 1.8;
+  function setupJog(deck) {
+    const jog = deck.root.querySelector('[data-f=jog]');
+    if (!jog) return;
+    const el = deck.audio;
+    let drag = null;
+    const angleOf = ev => {
+      const r = jog.getBoundingClientRect();
+      return Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2));
+    };
+    jog.addEventListener('pointerdown', ev => {
+      if (!el.duration) return;
+      jog.setPointerCapture(ev.pointerId);
+      drag = { last: angleOf(ev), t: performance.now(), wasPlaying: !el.paused, rate: el.playbackRate, pitch: el.preservesPitch, timer: null };
+      deck.scratching = true; deck.scratchWasPlaying = drag.wasPlaying;
+      el.preservesPitch = false;      // scratching should change pitch with speed
+      el.pause();
+      jog.classList.add('grab');
+    });
+    jog.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      const a = angleOf(ev);
+      let d = a - drag.last;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      drag.last = a;
+      const now = performance.now(), ms = Math.max(1, now - drag.t);
+      drag.t = now;
+      const dt = d / (2 * Math.PI) * JOG_SEC_PER_TURN;
+      el.currentTime = clamp(el.currentTime + dt, 0, el.duration);
+      el.playbackRate = clamp(Math.abs(dt) / (ms / 1000), 0.0625, 4);
+      if (dt > 0 || Math.abs(dt) > 0) el.play().catch(() => {});
+      clearTimeout(drag.timer);
+      drag.timer = setTimeout(() => el.pause(), 70);   // silent when the wheel stops
+    });
+    const end = () => {
+      if (!drag) return;
+      clearTimeout(drag.timer);
+      el.playbackRate = drag.rate;
+      el.preservesPitch = drag.pitch !== undefined ? drag.pitch : true;
+      deck.scratching = false;
+      jog.classList.remove('grab');
+      if (drag.wasPlaying) el.play().catch(() => {}); else el.pause();
+      drag = null;
+    };
+    jog.addEventListener('pointerup', end);
+    jog.addEventListener('pointercancel', end);
+    jog.addEventListener('lostpointercapture', end);
+  }
+  function spinJog(deck) {
+    const disc = deck.root.querySelector('.jog-disc');
+    if (!disc || !deck.audio.duration) return;
+    disc.style.transform = 'rotate(' + (((deck.audio.currentTime / JOG_SEC_PER_TURN) % 1) * 360).toFixed(1) + 'deg)';
+  }
+
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
     if (deck.stemOn) disableStems(deck);
@@ -623,6 +679,7 @@
     DECK_IDS.forEach(id => {
       const deck = decks[id], r = deck.root;
       r.querySelector('[data-act=play]').addEventListener('click', () => togglePlay(deck));
+      setupJog(deck);
       const cueBtn = r.querySelector('[data-act=cue]');
       if (cueBtn) cueBtn.addEventListener('click', () => {
         toggleMonitorCue(deck);
@@ -867,7 +924,9 @@
         enforceLoop(deck);
         syncStems(deck);
         deck.root.querySelector('[data-f=time]').textContent = fmt(deck.audio.currentTime) + ' / ' + fmt(deck.audio.duration);
-        deck.root.querySelector('[data-act=play]').textContent = deck.audio.paused ? '▶' : '❚❚';
+        const showPaused = deck.scratching ? !deck.scratchWasPlaying : deck.audio.paused;
+        deck.root.querySelector('[data-act=play]').textContent = showPaused ? '▶' : '❚❚';
+        spinJog(deck);
         drawOverview(deck);
         drawWave(deck);
       });

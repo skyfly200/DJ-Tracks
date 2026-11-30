@@ -214,3 +214,19 @@
 .dj-desk .xf-mark { position: absolute; width: 1px; height: 5px; background: #6a6a76; pointer-events: none; transform: translateX(-0.5px); }
 .dj-desk .xf-mark.top { top: 0; } .dj-desk .xf-mark.bottom { bottom: 0; }
 .dj-desk .xf-mark.center { width: 2px; height: 8px; background: #ff9f1c; transform: translateX(-1px); }
+
+/* ---- tempo column: sync and BPM nudges beside the tempo slider ---- */
+.dj-desk .tempo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 100%; }
+.dj-desk .tempo-btns button { padding: 2px 0; font-size: 10px; min-width: 0; }
+.dj-desk .tempo-btns button[data-act=sync] { grid-column: 1 / -1; }
+.dj-desk.fill .tempo-btns button { padding: 6px 0; font-size: 12px; }
+
+/* ---- scratch wheel ---- */
+.dj-desk .jog { width: 64px; height: 64px; flex: none; border-radius: 50%; cursor: grab; touch-action: none; user-select: none;
+  background: radial-gradient(circle at 50% 50%, #26262d 0 58%, #111115 59% 100%); border: 1px solid #454550; box-shadow: 0 0 0 2px #17171b inset; position: relative; }
+.dj-desk .jog.grab { cursor: grabbing; border-color: #ff9f1c; box-shadow: 0 0 10px rgba(255,159,28,.5); }
+.dj-desk .jog-disc { position: absolute; inset: 4px; border-radius: 50%; will-change: transform;
+  background: repeating-radial-gradient(circle at 50% 50%, #1b1b21 0 2px, #22222a 2px 4px); }
+.dj-desk .jog-mark { position: absolute; left: 50%; top: 2px; width: 3px; height: 14px; margin-left: -1.5px; background: #ff9f1c; border-radius: 2px; }
+.dj-desk .jog-hub { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #3a3a43; border: 1px solid #111115; }
+.dj-desk.fill .jog { width: 84px; height: 84px; }
