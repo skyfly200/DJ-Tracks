@@ -6,6 +6,7 @@
 <title>DJ Library Dashboard</title>
 <link href="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+<link href="dj_desk.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +16,8 @@
   .chart-box.tall { height: 460px; }
   .section-bar { display: flex; height: 28px; border-radius: 4px; overflow: hidden; }
   .section-seg { height: 100%; min-width: 2px; border-right: 1px solid rgba(0,0,0,.15); }
+  .energy-key { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-top: 8px; }
+  .energy-key-step { min-height: 28px; padding: 5px 3px; text-align: center; font-size: .68rem; line-height: 1.25; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); border-radius: 4px; }
   .player-spacer { height: 84px; }
   .clickable { cursor: pointer; }
 
@@ -91,6 +94,11 @@
   audio { filter: hue-rotate(180deg) saturate(1.4) brightness(.95); border-radius: 20px; }
   .family-dot { box-shadow: 0 0 8px currentColor; }
   .clickable:hover { color: #9ef3ff; }
+  .drag-row { cursor: grab; }
+  .drag-row:active { cursor: grabbing; }
+  /* DJ desk stays pinned under the app bar while the page scrolls */
+  .dj-sticky { position: sticky !important; top: 72px; z-index: 5; backdrop-filter: blur(10px);
+               max-height: calc(100vh - 88px); overflow-y: auto; box-shadow: 0 12px 36px rgba(0,0,0,.6) !important; }
 
   /* ---- player bar ---- */
   .player-grid { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 10px 16px; align-items: center; }
@@ -114,6 +122,7 @@
     <v-app-bar color="primary" density="comfortable">
       <v-app-bar-title><span class="neon-text">◉</span>&nbsp;DJ DESK</v-app-bar-title>
       <template #append>
+        <v-btn href="dj_desk.html" target="_blank" variant="tonal" size="small" prepend-icon="mdi-disc" class="mr-3">DJ Desk</v-btn>
         <span class="text-caption mr-4">{{ data.tracks.length }} tracks</span>
       </template>
     </v-app-bar>
@@ -123,6 +132,10 @@
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
           No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
         </v-alert>
+
+        <v-card class="pa-3 mb-4 dj-sticky" style="background: rgba(10,10,20,.92) !important">
+          <div id="dj-mount" v-pre></div>
+        </v-card>
 
         <v-tabs v-model="tab" color="primary" class="mb-4">
           <v-tab value="overview">Overview</v-tab>
@@ -145,13 +158,13 @@
             </v-row>
             <v-row>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tracks by family</v-card-title>
-                <div class="chart-box"><canvas ref="familyChart"></canvas></div></v-card></v-col>
+                <div class="chart-box"><canvas ref="familyChart" data-group-key="family"></canvas></div></v-card></v-col>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Average tonal balance (% of energy)</v-card-title>
                 <div class="chart-box"><canvas ref="tonalChart"></canvas></div></v-card></v-col>
             </v-row>
             <v-row>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Most common instruments and vocals</v-card-title>
-                <div class="chart-box"><canvas ref="instrumentChart"></canvas></div></v-card></v-col>
+                <div class="chart-box"><canvas ref="instrumentChart" data-group-key="instrument"></canvas></div></v-card></v-col>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">BPM distribution</v-card-title>
                 <div class="chart-box"><canvas ref="bpmChart"></canvas></div></v-card></v-col>
             </v-row>
@@ -164,7 +177,7 @@
                 <v-card class="pa-4">
                   <v-card-title class="px-0">Styles: tempo vs loudness (bubble size = track count)</v-card-title>
                   <div class="text-caption mb-2">Each bubble is one style. Hover for details. Click a family in the legend to hide it.</div>
-                  <div class="chart-box tall"><canvas ref="bubbleChart"></canvas></div>
+                  <div class="chart-box tall"><canvas ref="bubbleChart" data-group-key="style"></canvas></div>
                 </v-card>
               </v-col>
             </v-row>
@@ -172,11 +185,11 @@
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Every track: BPM vs loudness</v-card-title>
                 <div class="chart-box"><canvas ref="scatterChart"></canvas></div></v-card></v-col>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Musical keys</v-card-title>
-                <div class="chart-box"><canvas ref="keyChart"></canvas></div></v-card></v-col>
+                <div class="chart-box"><canvas ref="keyChart" data-group-key="key"></canvas></div></v-card></v-col>
             </v-row>
             <v-row>
               <v-col cols="12"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance by family (% of energy)</v-card-title>
-                <div class="chart-box tall"><canvas ref="familyTonalChart"></canvas></div></v-card></v-col>
+                <div class="chart-box tall"><canvas ref="familyTonalChart" data-group-key="family"></canvas></div></v-card></v-col>
             </v-row>
 
           <!-- CUSTOM GRAPHS -->
@@ -253,8 +266,11 @@
                 <v-card class="pa-2">
                   <v-card-title class="px-2">{{ selectedStyle || 'Pick a style' }}</v-card-title>
                   <div v-if="selectedStyle">
-                    <div v-for="t in stylesTracks" :key="t.file" class="d-flex align-center py-1">
-                      <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, stylesTracks)"></v-btn>
+                    <div v-for="t in stylesTracks" :key="t.file" class="d-flex align-center py-1 drag-row" draggable="true" @dragstart="dragTrack($event, t)">
+                      <div class="d-flex flex-nowrap align-center ga-1">
+                        <v-btn icon="mdi-play" size="x-small" variant="text" title="Play" @click="play(t, stylesTracks)"></v-btn>
+                        <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click="addTrack(t)"></v-btn>
+                      </div>
                       <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(t)">
                         {{ t.artist }} – {{ t.track }}
                         <span class="text-caption">· {{ t.bpm ?? '—' }} BPM</span>
@@ -299,7 +315,7 @@
                     <v-btn size="small" variant="text" prepend-icon="mdi-download" :disabled="!activeTracks.length" @click="exportM3U">M3U</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-code-json" @click="exportPlaylistsJSON">JSON + cues</v-btn>
                   </div>
-                  <div v-for="(t, i) in activeTracks" :key="t.file + i" class="d-flex align-center py-1">
+                  <div v-for="(t, i) in activeTracks" :key="t.file + i" class="d-flex align-center py-1 drag-row" draggable="true" @dragstart="dragTrack($event, t)">
                     <span class="text-caption mr-3" style="width:28px">{{ i + 1 }}</span>
                     <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, activeTracks)"></v-btn>
                     <div class="flex-grow-1 text-body-2 text-truncate">{{ t.artist }} – {{ t.track }}</div>
@@ -316,6 +332,21 @@
 
           <!-- JOBS -->
           <v-window-item value="jobs">
+            <v-card class="pa-4 mb-4">
+              <v-card-title class="px-0">Cached analysis</v-card-title>
+              <div class="text-caption mb-2">Results are saved and reused, so new runs only process new tracks. Clearing a cache makes its analysis start from scratch on the next run.</div>
+              <v-table density="compact">
+                <thead><tr><th>Cache</th><th>Size</th><th>Updated</th><th></th></tr></thead>
+                <tbody>
+                  <tr v-for="c in caches" :key="c.name">
+                    <td>{{ c.label }}<div class="text-caption">{{ c.name }}</div></td>
+                    <td>{{ c.exists ? (c.size / 1048576).toFixed(1) + ' MB' : '—' }}</td>
+                    <td>{{ c.modified || '—' }}</td>
+                    <td><v-btn size="x-small" variant="tonal" color="warning" :disabled="!c.exists || !serverOnline" @click="clearCache(c.name)">Clear</v-btn></td>
+                  </tr>
+                </tbody>
+              </v-table>
+            </v-card>
             <v-alert v-if="!serverOnline" type="warning" variant="tonal" class="mb-4">
               Job controls need the local server. Run dashboard_server.py, then open http://127.0.0.1:8765/music_dashboard.html
             </v-alert>
@@ -347,6 +378,9 @@
           <!-- TRACKS -->
           <v-window-item value="tracks">
             <v-card class="pa-4">
+              <v-chip v-if="groupFilter" closable class="mb-2 mr-2" color="primary" @click:close="groupFilter = null">
+                {{ groupFilter.key }}: {{ groupFilter.value }} ({{ filteredTracks.length }})
+              </v-chip>
               <v-text-field v-model="search" label="Search artist, track, style or instrument" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" clearable class="mb-2"></v-text-field>
               <v-data-table
                 :headers="headers"
@@ -356,9 +390,28 @@
                 hover
                 multi-sort
                 @click:row="(e, row) => openTrack(row.item)">
-                <template #item.play="{ item }">
-                  <v-btn icon="mdi-play" size="x-small" variant="text" @click.stop="play(item, filteredTracks)"></v-btn>
-                  <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click.stop="addTrack(item)"></v-btn>
+                <template #item="{ item, props }">
+                  <tr v-bind="props" class="drag-row" draggable="true" @dragstart="dragTrack($event, item)">
+                    <td>
+                      <div class="d-flex flex-nowrap align-center ga-1">
+                        <v-btn icon="mdi-play" size="x-small" variant="text" title="Play" @click.stop="play(item, filteredTracks)"></v-btn>
+                        <v-btn icon="mdi-headphones" size="x-small" variant="text" title="Toggle monitor cue" @click.stop="monitorTrack(item)"></v-btn>
+                        <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click.stop="addTrack(item)"></v-btn>
+                      </div>
+                    </td>
+                    <td>{{ item.no }}</td>
+                    <td>{{ item.artist }}</td>
+                    <td>{{ item.track }}</td>
+                    <td><span class="family-dot" :style="{ background: familyColor(item.family) }"></span>{{ item.family }}</td>
+                    <td>{{ item.style }}</td>
+                    <td>{{ item.bpm ?? '—' }}</td>
+                    <td>{{ item.key ?? '—' }}</td>
+                    <td>{{ item.releaseDate ? item.releaseDate.slice(0, 4) : '—' }}</td>
+                    <td>{{ item.artistCountry ?? '—' }}</td>
+                    <td>
+                      <v-chip v-for="i in (item.instruments || []).slice(0, 3)" :key="i.label" size="x-small" class="mr-1">{{ i.label }}</v-chip>
+                    </td>
+                  </tr>
                 </template>
                 <template #item.family="{ value }">
                   <span class="family-dot" :style="{ background: familyColor(value) }"></span>{{ value }}
@@ -380,45 +433,6 @@
       </v-container>
     </v-main>
 
-    <!-- PLAYER -->
-    <v-footer app elevation="4" height="auto" class="pa-3 player-bar">
-      <div class="player-grid">
-        <div class="player-meta">
-          <div class="text-body-2 text-truncate">{{ nowPlaying ? nowPlaying.artist + ' – ' + nowPlaying.track : 'Nothing playing' }}</div>
-          <div class="text-caption text-truncate">{{ nowPlaying ? (nowPlaying.style || nowPlaying.family) + ' · ' + (nowPlaying.bpm ?? '—') + ' BPM · ' + (nowPlaying.key ?? '—') : '' }}</div>
-        </div>
-        <div class="player-core">
-          <div class="d-flex align-center justify-center ga-2">
-            <v-btn icon="mdi-skip-previous" variant="text" size="small" :disabled="!queue.length" @click="step(-1)"></v-btn>
-            <v-btn :icon="playing ? 'mdi-pause' : 'mdi-play'" color="primary" variant="flat" class="play-btn" :disabled="!nowPlaying" @click="togglePlay"></v-btn>
-            <v-btn icon="mdi-skip-next" variant="text" size="small" :disabled="!queue.length" @click="step(1)"></v-btn>
-            <span class="time-readout ml-2">{{ fmtClock(currentTime) }} / {{ fmtClock(duration) }}</span>
-            <v-btn size="x-small" variant="text" icon="mdi-magnify-plus-outline" :disabled="!nowPlaying" title="Zoom in" @click="zoomBy(1.5)"></v-btn>
-            <v-btn size="x-small" variant="text" icon="mdi-magnify-minus-outline" :disabled="!nowPlaying" title="Zoom out" @click="zoomBy(1 / 1.5)"></v-btn>
-            <v-btn size="x-small" variant="text" :disabled="!nowPlaying" @click="resetZoom">Reset</v-btn>
-          </div>
-          <canvas ref="waveCanvas" class="wave-canvas" @mousedown="scrubStart" @wheel="onWheel" @contextmenu.prevent="clearCueAt"></canvas>
-          <canvas ref="bandCanvas" class="band-canvas"></canvas>
-        </div>
-        <div class="player-side">
-          <div class="d-flex align-center ga-1 justify-end">
-            <v-btn v-for="n in 4" :key="'cue' + n" size="x-small" variant="flat" class="cue-btn"
-                   :disabled="!nowPlaying"
-                   :style="cueAt(n) !== undefined ? { background: CUE_COLORS[n - 1], color: '#07070d' } : { borderColor: CUE_COLORS[n - 1] }"
-                   :title="cueAt(n) !== undefined ? 'Jump to cue ' + n + ' (right-click to clear)' : 'Set cue ' + n"
-                   @click="cueClick(n)" @contextmenu.prevent="clearCue(n)">{{ n }}</v-btn>
-          </div>
-          <div class="d-flex align-center ga-1 mt-1">
-            <v-icon size="small">mdi-volume-high</v-icon>
-            <v-slider v-model="volume" density="compact" hide-details min="0" max="1" step="0.01" style="max-width:150px"></v-slider>
-            <v-btn size="x-small" variant="text" :disabled="!nowPlaying" @click="nowPlaying && addTrack(nowPlaying)">+ Playlist</v-btn>
-          </div>
-        </div>
-      </div>
-      <audio ref="player" preload="metadata" style="display:none"
-             @play="playing = true" @pause="playing = false" @ended="step(1)"
-             @timeupdate="onTime" @loadedmetadata="onMeta"></audio>
-    </v-footer>
 
     <!-- TAG EDITOR -->
     <v-dialog v-model="editorOpen" max-width="680" scrollable>
@@ -508,6 +522,14 @@
                  :style="{ width: ((s.end - s.start) / sectionTotal(selected) * 100) + '%', background: energyColor(s.energy) }"
                  :title="`${fmtTime(s.start)}–${fmtTime(s.end)} · energy ${s.energy}`"></div>
           </div>
+          <div v-if="selected.sections" class="energy-key" aria-label="Section energy key">
+            <div class="energy-key-step" :style="{ background: energyColor(0) }">0.0<br><strong>Low</strong></div>
+            <div class="energy-key-step" :style="{ background: energyColor(0.3) }">0.3<br><strong>Cool</strong></div>
+            <div class="energy-key-step" :style="{ background: energyColor(0.6) }">0.6<br><strong>Lift</strong></div>
+            <div class="energy-key-step" :style="{ background: energyColor(0.9) }">0.9<br><strong>Build</strong></div>
+            <div class="energy-key-step" :style="{ background: energyColor(1.2) }">1.2<br><strong>Peak</strong></div>
+            <div class="energy-key-step" :style="{ background: energyColor(1.5) }">1.5<br><strong>Drop</strong></div>
+          </div>
           <span v-else>Not analyzed yet</span>
         </v-card-text>
         <v-card-actions>
@@ -520,6 +542,7 @@
 </div>
 
 <script src="music_data.js"></script>
+<script src="dj_engine.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -555,6 +578,23 @@ const FAMILY_COLORS = {
 Chart.defaults.color = '#b9bfe6';
 Chart.defaults.borderColor = 'rgba(0,229,255,0.12)';
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
+// click a bar, slice or point in any chart: show the tracks in that group.
+// The canvas says which field it groups by (data-group-key); the clicked label is the value.
+Chart.register({ id: 'groupLink', afterEvent(chart, args) {
+  const e = args.event;
+  if (e.type !== 'click') return;
+  const key = chart.canvas.dataset.groupKey;
+  if (!key) return;
+  const els = chart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, false);
+  if (!els.length) return;
+  const el = els[0];
+  const ds = chart.data.datasets[el.datasetIndex];
+  const pt = ds && ds.data ? ds.data[el.index] : null;
+  const value = (pt && typeof pt === 'object' && 'style' in pt) ? pt.style : (chart.data.labels ? chart.data.labels[el.index] : null);
+  if (value == null || !window.djGroupOpen) return;
+  window.djGroupOpen(key, String(value));
+} });
 const NOTE_ORDER = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 function median(arr) {
@@ -602,10 +642,20 @@ createApp({
       { title: 'Instruments', key: 'instruments', sortable: false },
     ];
 
+    // group selected from a chart (graphs or overview); cleared with the chip above the table
+    const groupFilter = ref(null);
+    window.djGroupOpen = (key, value) => { groupFilter.value = { key, value }; tab.value = 'tracks'; };
+    function inGroup(t, g) {
+      if (!g) return true;
+      if (g.key === 'instrument') return (t.instruments || []).some(i => i.label === g.value);
+      return String(fieldVal(t, g.key)) === g.value;
+    }
+
     const filteredTracks = computed(() => {
       const q = (search.value || '').toLowerCase().trim();
-      if (!q) return data.tracks;
-      return data.tracks.filter(t =>
+      const base = data.tracks.filter(t => inGroup(t, groupFilter.value));
+      if (!q) return base;
+      return base.filter(t =>
         [t.artist, t.track, t.subgenre, t.style, t.family, ...(t.instruments || []).map(i => i.label)]
           .some(v => (v || '').toLowerCase().includes(q)));
     });
@@ -749,12 +799,21 @@ createApp({
     function openTrack(t) { selected.value = t; dialog.value = true; }
 
     // ---- player ----
+    // drag a track onto a DJ desk deck (the desk listens for the drop)
+    function dragTrack(e, t) {
+      e.dataTransfer.setData('text/plain', t.file);
+      e.dataTransfer.effectAllowed = 'copy';
+    }
     function play(t, list) {
+      if (window.djPlay) { window.djPlay(t.file); return; }   // plays on the DJ desk
       queue.value = list && list.length ? list : [t];
       nowPlaying.value = t;
       const el = player.value;
       el.src = encodeURIComponent(t.file);
       el.play().catch(() => {});
+    }
+    function monitorTrack(t) {
+      if (window.djCue) window.djCue(t.file);
     }
     function togglePlay() {
       const el = player.value;
@@ -907,6 +966,7 @@ createApp({
     onMounted(async () => {
       await nextTick();
       drawOverview();
+      mountDjDesk();
     });
 
     // ---- player: time, volume, scrubbing, cues, keyboard ----
@@ -1330,6 +1390,7 @@ createApp({
     function renderPreview() {
       if (!cgPreview.value) return;
       destroyChart('cgPreview');
+      cgPreview.value.dataset.groupKey = cgDraft.type === 'histogram' ? '' : cgDraft.x;
       charts.cgPreview = new Chart(cgPreview.value, buildChart(cgDraft));
     }
     function renderPinned() {
@@ -1337,7 +1398,10 @@ createApp({
         const key = 'pin' + g.id;
         destroyChart(key);
         const el = document.getElementById('pin-' + g.id);
-        if (el) charts[key] = new Chart(el, buildChart(g));
+        if (el) {
+          el.dataset.groupKey = g.type === 'histogram' ? '' : g.x;
+          charts[key] = new Chart(el, buildChart(g));
+        }
       });
     }
     function pinGraph() {
@@ -1362,6 +1426,36 @@ createApp({
       if (!t) return [];
       return (t.similar || []).map(x => trackByFile.get(x.file)).filter(Boolean);
     }
+
+    // ---- DJ desk, built into the dashboard (shared engine: dj_engine.js) ----
+    function mountDjDesk() {
+      const m = document.getElementById('dj-mount');
+      if (!m || !window.initDjDesk) return;
+      fetch('dj_desk_markup.html', { cache: 'no-store' })
+        .then(r => r.text())
+        .then(html => { m.innerHTML = html; window.initDjDesk(m); })
+        .catch(() => { m.textContent = 'DJ desk needs the local server (dashboard_server.py).'; });
+    }
+
+    // ---- cache list and clearing (needs dashboard_server.py) ----
+    const caches = ref([]);
+    async function fetchCaches() {
+      try {
+        const r = await fetch('/api/cache', { cache: 'no-store' });
+        caches.value = (await r.json()).caches;
+      } catch (e) { /* server offline */ }
+    }
+    async function clearCache(name) {
+      if (!confirm(`Clear ${name}? Its analysis will be redone on the next run.`)) return;
+      try {
+        const r = await fetch(`/api/cache/clear?name=${encodeURIComponent(name)}`, { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok) alert(j.error || 'Could not clear');
+      } catch (e) { alert('Server not reachable.'); }
+      fetchCaches();
+    }
+    fetchCaches();
+    setInterval(fetchCaches, 10000);
 
     // ---- jobs (needs dashboard_server.py) ----
     const jobs = ref([]);
@@ -1503,7 +1597,7 @@ createApp({
       drawBands();
     });
 
-    return { data, tab, search, dialog, selected, headers, filteredTracks, familyCounts, styleCount, medianBpm,
+    return { data, tab, search, dialog, selected, headers, filteredTracks, groupFilter, familyCounts, styleCount, medianBpm,
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
@@ -1511,10 +1605,10 @@ createApp({
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,
              addTrack, removeFromPlaylist, movePlaylistItem, playPlaylist, exportM3U, exportPlaylistsJSON,
-             similarOf, cgDraft, chartTypes, sizeItems, aggItems, fieldItems, yItems, groupItems, pinnedGraphs, cgPreview, pinGraph, unpinGraph,
+             similarOf, dragTrack, caches, clearCache, cgDraft, chartTypes, sizeItems, aggItems, fieldItems, yItems, groupItems, pinnedGraphs, cgPreview, pinGraph, unpinGraph,
              selectedFamily, selectedStyle, stylesInFamily, stylesTracks, selectFamily, selectStyle,
              familyColor, openTrack, sectionTotal, fmtTime, energyColor,
-             player, nowPlaying, queue, playing, play, togglePlay, step,
+             player, nowPlaying, queue, playing, play, monitorTrack, togglePlay, step,
              bandOrder: BANDS, bandLabels: BAND_LABELS,
              familyChart: chartRefs.familyChart, tonalChart: chartRefs.tonalChart,
              instrumentChart: chartRefs.instrumentChart, bpmChart: chartRefs.bpmChart,

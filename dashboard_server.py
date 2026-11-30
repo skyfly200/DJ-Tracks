@@ -102,6 +102,83 @@ def stop_job(name):
     return 200, {'stopped': name}
 
 
+# cached analysis outputs the dashboard can list and clear (media is never touched)
+CACHE_FILES = {
+    'analysis.json': 'Basic analysis (BPM, key, loudness)',
+    'analysis_advanced.json': 'Advanced analysis (tonal balance, structure)',
+    'analysis_instruments.json': 'Instrument tags (YAMNet)',
+    'analysis_metadata.json': 'Metadata (MusicBrainz)',
+    'analysis_waveform.json': 'Waveform and spectrum',
+    'analysis_beats.json': 'Beat grids',
+    'similar_songs.json': 'Similar songs (Faiss)',
+    'track_metadata.json': 'Structured tags (genre, moods, descriptors)',
+    'llm_cache.json': 'LLM classification answers',
+    'music_data.js': 'Dashboard data export',
+}
+
+
+def cache_list():
+    out = []
+    for name, label in CACHE_FILES.items():
+        p = os.path.join(LIB, name)
+        exists = os.path.exists(p)
+        out.append({'name': name, 'label': label, 'exists': exists,
+                    'size': os.path.getsize(p) if exists else 0,
+                    'modified': time.strftime('%Y-%m-%d %H:%M', time.localtime(os.path.getmtime(p))) if exists else None})
+    return out
+
+
+def clear_cache(name):
+    if name not in CACHE_FILES:
+        return 404, {'error': 'not a cache file'}
+    state = load_json(STATE, {})
+    if any(alive(state.get(j, {}).get('pid')) for j in JOBS if j.startswith('analyze')):
+        return 409, {'error': 'an analysis job is running; stop it before clearing'}
+    p = os.path.join(LIB, name)
+    if os.path.exists(p):
+        os.remove(p)
+        return 200, {'cleared': name}
+    return 200, {'cleared': name, 'note': 'already empty'}
+
+
+# ---- on-demand stem separation (Demucs, htdemucs model) ----
+STEMS_DIR = os.path.join(LIB, 'stems')
+STEM_NAMES = ['vocals', 'drums', 'bass', 'other']
+
+
+def _stem_base(name):
+    return os.path.splitext(os.path.basename(name))[0]
+
+
+def stems_status(name):
+    from urllib.parse import quote
+    base = _stem_base(name)
+    d = os.path.join(STEMS_DIR, 'htdemucs', base)
+    if all(os.path.exists(os.path.join(d, s + '.wav')) for s in STEM_NAMES):
+        return {'status': 'ready', 'stems': {s: f"/stems/htdemucs/{quote(base)}/{s}.wav" for s in STEM_NAMES}}
+    state = load_json(STATE, {})
+    pid = state.get('stems:' + name, {}).get('pid')
+    if alive(pid):
+        return {'status': 'running'}
+    return {'status': 'none'}
+
+
+def start_stems(name):
+    if not os.path.isfile(os.path.join(LIB, name)):
+        return 404, {'error': 'track not found'}
+    st = stems_status(name)
+    if st['status'] != 'none':
+        return 200, st
+    os.makedirs(os.path.join(STEMS_DIR, 'logs'), exist_ok=True)
+    log = open(os.path.join(STEMS_DIR, 'logs', _stem_base(name) + '.log'), 'w', encoding='utf-8')
+    proc = subprocess.Popen([sys.executable, '-m', 'demucs.separate', '-n', 'htdemucs', '-o', STEMS_DIR,
+                             os.path.join(LIB, name)], cwd=LIB, stdout=log, stderr=subprocess.STDOUT)
+    state = load_json(STATE, {})
+    state['stems:' + name] = {'pid': proc.pid, 'startedAt': time.strftime('%Y-%m-%d %H:%M:%S')}
+    save_state(state)
+    return 200, {'status': 'running'}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=LIB, **kw)
@@ -117,6 +194,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == '/api/stems':
+            file = parse_qs(u.query).get('file', [''])[0]
+            return self.send_json(200, stems_status(file))
+        if u.path == '/api/cache':
+            return self.send_json(200, {'caches': cache_list()})
         if u.path == '/api/jobs':
             state = load_json(STATE, {})
             names = list(JOBS.keys()) + ['download']
@@ -177,7 +259,11 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path)
         name = parse_qs(u.query).get('job', [''])[0]
-        if u.path == '/api/start':
+        if u.path == '/api/stems':
+            code, body = start_stems(parse_qs(u.query).get('file', [''])[0])
+        elif u.path == '/api/cache/clear':
+            code, body = clear_cache(parse_qs(u.query).get('name', [''])[0])
+        elif u.path == '/api/start':
             code, body = start_job(name)
         elif u.path == '/api/stop':
             code, body = stop_job(name)

@@ -51,6 +51,7 @@ meta = load('analysis_metadata.json')
 wave = load('analysis_waveform.json')
 track_meta = load('track_metadata.json')
 similar_all = load('similar_songs.json')
+beats_all = load('analysis_beats.json')
 meta_tracks = meta.get('tracks', {})
 meta_artists = meta.get('artists', {})
 
@@ -107,14 +108,25 @@ for r in rows:
         'similar': similar_all.get(f) or [],
         'camelot': camelot_of(b.get('key')),
         'compatible': compatible_of(camelot_of(b.get('key'))),
-        'wave': wave.get(f) if isinstance(wave.get(f), dict) and 'peaks' in wave.get(f, {}) else None,
     })
+# per-track heavy data (waveform peaks, beat grid) goes to tracks_data/<no>.json, loaded when a deck picks the track
+td_dir = os.path.join(MUSIC_DIR, 'tracks_data')
+os.makedirs(td_dir, exist_ok=True)
+for t in tracks:
+    f = t['file']
+    w = wave.get(f) if isinstance(wave.get(f), dict) and 'peaks' in wave.get(f, {}) else None
+    b = beats_all.get(f) or []
+    if w or b:
+        with open(os.path.join(td_dir, str(t['no']) + '.json'), 'w', encoding='utf-8') as fh:
+            json.dump({'peaks': w['peaks'] if w else None, 'beats': b}, fh, separators=(',', ':'))
 out = os.path.join(MUSIC_DIR, 'music_data.js')
 with open(out, 'w', encoding='utf-8') as fh:
     fh.write('window.MUSIC_DATA = ' + json.dumps({'tracks': tracks,
         'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks)},
         ensure_ascii=False) + ';\n')
 print('tracks', len(tracks), 'basic', len(basic), 'advanced', len(adv), 'instruments', len(instr), 'metadata', len(meta_tracks), '->', out)
+
+
 
 
 

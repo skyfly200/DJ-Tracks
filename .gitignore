@@ -8,6 +8,8 @@
 *.wav
 *.flac
 
+tracks_data/
+
 # generated outputs (regenerate with the scripts)
 analysis*.json
 similar_songs.json
