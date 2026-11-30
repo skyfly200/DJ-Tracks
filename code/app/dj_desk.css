@@ -230,3 +230,16 @@
 .dj-desk .jog-mark { position: absolute; left: 50%; top: 2px; width: 3px; height: 14px; margin-left: -1.5px; background: #ff9f1c; border-radius: 2px; }
 .dj-desk .jog-hub { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #3a3a43; border: 1px solid #111115; }
 .dj-desk.fill .jog { width: 84px; height: 84px; }
+
+/* ---- gain knob above the FX knob; FX selection below the FX dial ---- */
+.dj-desk .fx-col { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; }
+.dj-desk .gainknob, .dj-desk .fxknob { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.dj-desk .gainknob svg { width: 30px; height: 30px; }
+.dj-desk .gainknob .kl, .dj-desk .gainknob .kv { font-size: 9px; }
+.dj-desk .fxknob .fxcycle { margin-top: 2px; }
+
+/* ---- monitor fader above the master fader ---- */
+.dj-desk .monitor-strip { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; padding: 2px 4px 6px; border-bottom: 1px solid #2c2c35; margin-bottom: 4px; }
+.dj-desk .monitor-strip .fl { text-align: center; }
+.dj-desk .monitor-strip .fv { text-align: center; }
+.dj-desk .sqfader.hfader.monitor-fader { flex: none; width: 100%; }

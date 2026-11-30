@@ -27,6 +27,7 @@
     rate: v => ((v - 1) * 100).toFixed(1) + '%',
     low: v => v.toFixed(1) + ' dB', mid: v => v.toFixed(1) + ' dB', high: v => v.toFixed(1) + ' dB',
     vol: v => Math.round(v * 100) + '%',
+    gain: db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
     fader: db => db <= -60 ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
   };
 
@@ -92,7 +93,8 @@
     const dryG = ctx.createGain(); dryG.gain.value = 1;
     const out = ctx.createGain();
     const cue = ctx.createGain(); cue.gain.value = 0;
-    src.connect(low); low.connect(mid); mid.connect(high); high.connect(fxIn);
+    const trim = ctx.createGain();
+    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(fxIn);
     fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(monitorGain);
     const meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter);   // per-channel VU source
     const fx = {};
@@ -107,6 +109,7 @@
     deck.setFx = v => { deck.fxAmount = v; applyFx(); };
     deck.setFxType = t => { if (fx[t]) { deck.fxType = t; applyFx(); } };
     deck.set = (name, v) => {
+      if (name === 'gain') trim.gain.value = v;   // linear gain
       if (name === 'low') low.gain.value = v;
       if (name === 'mid') mid.gain.value = v;
       if (name === 'high') high.gain.value = v;
@@ -718,7 +721,7 @@
       const h = sf.querySelector('.sqh');
       const min = Number(inp.min) || 0, max = Number(inp.max) || 1;
       const horizontal = sf.classList.contains('hfader');   // the crossfader moves left to right
-      if (horizontal) {   // crossfader markers: ticks every quarter, the centre one is highlighted
+      if (horizontal && sf.dataset.for === 'xfader') {   // crossfader markers: ticks every quarter, the centre one is highlighted
         [0, 0.25, 0.5, 0.75, 1].forEach(f => {
           ['top', 'bottom'].forEach(side => {
             const t = document.createElement('div');
@@ -780,7 +783,9 @@
       }
       const deck = decks[knob.dataset.fx];
       if (!deck) return;
-      if (name === 'fx') deck.setFx(v); else deck.set(name, v);
+      if (name === 'fx') deck.setFx(v);
+      else if (name === 'gain') deck.set('gain', Math.pow(10, v / 20));
+      else deck.set(name, v);
       const kv = knob.querySelector('.kv');
       if (kv) kv.textContent = FMT[name] ? FMT[name](v) : Math.round(v * 100) + '%';
     });
@@ -814,6 +819,17 @@
       root.querySelector('[data-f=master]').textContent = FMT.fader(db);
     });
     master.gain.value = dbToGain(Number(masterFader.value));
+
+    const monFader = root.querySelector('[data-role=monitor]');
+    if (monFader) {
+      const monRead = root.querySelector('[data-f=monitor]');
+      monFader.addEventListener('input', () => {
+        const v = Number(monFader.value);
+        monitorGain.gain.value = v;
+        if (monRead) monRead.textContent = Math.round(v * 100) + '%';
+      });
+      monitorGain.gain.value = Number(monFader.value);
+    }
 
     const xf = root.querySelector('[data-role=xfader]');
     xf.addEventListener('input', () => applyCrossfader(Number(xf.value)));
