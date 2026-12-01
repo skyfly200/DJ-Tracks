@@ -176,8 +176,8 @@
             <v-row>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tracks by family</v-card-title>
                 <div class="chart-box"><canvas ref="familyChart" data-group-key="family"></canvas></div></v-card></v-col>
-              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance (% of energy)</v-card-title>
-                <div class="text-caption mb-1">Library average, with the biggest families overlaid.</div>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance</v-card-title>
+                <div class="text-caption mb-1">Library average, with the biggest families overlaid. Scaled for hearing: the middle ring is pink noise (equal energy per octave), each ring out is about +10 dB. Hover for the raw % of energy.</div>
                 <div class="chart-box"><canvas ref="tonalChart"></canvas></div></v-card></v-col>
             </v-row>
             <v-row>
@@ -282,7 +282,7 @@
               </v-col>
               <v-col cols="12" md="4">
                 <v-card v-if="selectedFamily" class="pa-2 mb-3">
-                  <v-card-title class="px-2">Tonal profile</v-card-title>
+                  <v-card-title class="px-2">Tonal profile <span class="text-caption">(vs pink noise; middle ring = flat to the ear)</span></v-card-title>
                   <div class="text-caption px-2">{{ selectedStyle || selectedFamily }} against its family and the whole library.</div>
                   <div style="height: 260px"><canvas ref="genreRadar"></canvas></div>
                 </v-card>
@@ -617,7 +617,7 @@
               <v-row>
                 <v-col cols="12" md="4">
                   <v-card class="pa-4 h-100">
-                    <div class="text-subtitle-2 mb-2">Tonal balance</div>
+                    <div class="text-subtitle-2 mb-2">Tonal balance <span class="text-caption">(vs pink noise; middle ring = flat to the ear)</span></div>
                     <div v-if="selected.tonal" style="height: 250px"><canvas ref="songRadar"></canvas></div>
                     <span v-else>Not analyzed yet</span>
                   </v-card>
@@ -872,6 +872,7 @@
 </div>
 
 <script src="music_data.js"></script>
+<script src="tonal_scale.js"></script>
 <script src="rekordbox.js"></script>
 <script src="rekordbox_import.js"></script>
 <script src="dj_controls.js"></script>
@@ -1194,7 +1195,7 @@ createApp({
       const topFam = familyCounts.value.slice(0, 4).map(f => f.name);
       const sets = [{ label: 'Library average', data: avgTonal(data.tracks), color: '#00e5ff' }]
         .concat(topFam.map(f => ({ label: f, data: avgTonal(data.tracks.filter(t => t.family === f)), color: familyColor(f), fill: false })));
-      radar('tonal', chartRefs.tonalChart.value, BANDS.map(b => BAND_LABELS[b]), sets);
+      tonalRadar('tonal', chartRefs.tonalChart.value, sets);
 
       destroyChart('instr');
       const counts = new Map();
@@ -2188,7 +2189,16 @@ createApp({
       const w = list.filter(t => t.tonal);
       return BANDS.map(b => (w.length ? +(w.reduce((sum, t) => sum + t.tonal[b], 0) / w.length).toFixed(1) : 0));
     }
-    function radar(key, canvas, labels, sets, max) {
+    // Tonal radars: bands are shown against a pink-noise reference in dB (see tonal_scale.js), not as raw % of energy.
+    function tonalRadar(key, canvas, sets) {
+      const scaled = sets.map(x => ({ ...x, pcts: x.data, data: window.TonalScale.scale(Object.fromEntries(BANDS.map((b, i) => [b, x.data[i]]))).map(r => r.radius) }));
+      radar(key, canvas, BANDS.map(b => BAND_LABELS[b]), scaled, 100, {
+        label: ctx => {
+          const pct = ctx.dataset.pcts[ctx.dataIndex], db = window.TonalScale.dbVsPink(BANDS[ctx.dataIndex], pct);
+          return `${ctx.dataset.label}: ${db >= 0 ? '+' : ''}${db.toFixed(1)} dB vs pink noise (${pct}% of energy)`;
+        } });
+    }
+    function radar(key, canvas, labels, sets, max, tipLabel) {
       destroyChart(key);
       if (!canvas) return;
       const top = max || Math.max(...sets.flatMap(x => x.data), 1) * 1.15;
@@ -2200,9 +2210,10 @@ createApp({
                    borderDash: x.dash || [], fill: x.fill !== false };
         }) },
         options: { maintainAspectRatio: false, animation: { duration: 250 },
-          scales: { r: { beginAtZero: true, suggestedMax: top, ticks: { display: false, backdropColor: 'transparent' },
+          scales: { r: { beginAtZero: true, suggestedMax: top, ticks: { display: false, backdropColor: 'transparent', stepSize: tipLabel ? 25 : undefined },
                          grid: { color: 'rgba(0,229,255,.16)' }, angleLines: { color: 'rgba(0,229,255,.16)' }, pointLabels: { color: '#cfd8dc', font: { size: 11 } } } },
-          plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } } } },
+          plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } },
+                     tooltip: tipLabel ? { callbacks: { label: tipLabel } } : {} } },
       });
     }
     const genreRadar = ref(null);
@@ -2212,7 +2223,7 @@ createApp({
       const sets = [{ label: 'Library', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
                     { label: selectedFamily.value, data: avgTonal(fam), color: familyColor(selectedFamily.value) }];
       if (selectedStyle.value && stylesTracks.value.length) sets.push({ label: selectedStyle.value, data: avgTonal(stylesTracks.value), color: '#ffffff' });
-      radar('genre', genreRadar.value, BANDS.map(b => BAND_LABELS[b]), sets);
+      tonalRadar('genre', genreRadar.value, sets);
     }
     watch([selectedFamily, selectedStyle], async () => { await nextTick(); drawGenreRadar(); });
 
@@ -2339,7 +2350,7 @@ createApp({
       const t = selected.value;
       if (!t || !t.tonal || !songRadar.value) return destroyChart('song');
       const fam = data.tracks.filter(x => x.family === t.family);
-      radar('song', songRadar.value, BANDS.map(b => BAND_LABELS[b]), [
+      tonalRadar('song', songRadar.value, [
         { label: 'This track', data: tonalOf(t), color: '#00e5ff' },
         { label: t.family + ' average', data: avgTonal(fam), color: familyColor(t.family), fill: false },
         { label: 'Library average', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
