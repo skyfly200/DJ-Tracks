@@ -10,6 +10,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* shell: the DJ Desk stays put at the top, the menu sits on the left and only the page scrolls */
+  html, body { height: 100%; overflow: hidden; }
+  .v-application, .v-application__wrap { height: 100vh; min-height: 0 !important; }
+  .v-main.shell { height: 100vh; padding: 0 !important; display: flex; flex-direction: column; overflow: hidden; }
+  .shell-desk { flex: none; padding: 8px 12px 0; }
+  .shell-body { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 10px 12px 12px; }
+  .shell-nav { width: 204px; flex: none; overflow-y: auto; }
+  .shell-page { flex: 1; min-width: 0; overflow-y: auto; padding-right: 6px; }
+  .reload-fab { position: fixed !important; right: 22px; bottom: 22px; z-index: 2500; }
+  .song-viz canvas { width: 100%; display: block; border-radius: 6px; background: rgba(0,0,0,.35); }
+  .song-viz .viz-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 8px 0 3px; }
+  .map-box { position: relative; height: 62vh; min-height: 420px; }
+  .match-bars { display: flex; gap: 2px; height: 6px; }
+  .match-bars span { flex: 1; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; position: relative; }
+  .match-bars span i { position: absolute; left: 0; bottom: 0; top: 0; }
+  .lyric-snippet mark { background: rgba(255,176,32,.35); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .lyrics-text { white-space: pre-wrap; max-height: 360px; overflow: auto; font-size: 13px; line-height: 1.55; }
   /* hide the raw {{ templates }} and unstyled v- tags until Vue has mounted */
   [v-cloak] { display: none !important; }
   body:has(#app[v-cloak])::before { content: 'Loading DJ Library…'; display: block; padding: 24px; color: #9aa; font: 14px Inter, system-ui, sans-serif; letter-spacing: .08em; }
@@ -122,30 +139,28 @@
 <body>
 <div id="app" v-cloak>
   <v-app>
-    <v-main>
-      <v-container fluid>
-        <v-alert v-if="dataStale" type="success" variant="tonal" class="mb-4" prominent>
-          New analysis results are ready.
-          <template #append><v-btn variant="flat" color="primary" prepend-icon="mdi-refresh" @click="reloadApp" title="Reload the page so it shows the newly analysed data">Reload to update</v-btn></template>
-        </v-alert>
+    <v-main class="shell">
+      <div class="shell-desk">
+        <v-card class="pa-3" style="background: rgba(10,10,20,.92) !important">
+          <div id="dj-mount" v-pre></div>
+        </v-card>
+      </div>
+      <div class="shell-body">
+        <nav class="shell-nav">
+          <v-card class="pa-1">
+            <v-list density="compact" nav>
+              <v-list-item v-for="n in navItems" :key="n.v" :active="tab === n.v" :prepend-icon="n.icon" color="primary"
+                           :disabled="n.v === 'song' && !selected" @click="tab = n.v">
+                <v-list-item-title :title="n.hint">{{ n.v === 'song' && selected ? selected.track : n.t }}</v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-card>
+        </nav>
+        <div class="shell-page" ref="pageScroll">
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
           No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
         </v-alert>
-
-        <v-card class="pa-3 mb-4 dj-sticky" style="background: rgba(10,10,20,.92) !important">
-          <div id="dj-mount" v-pre></div>
-        </v-card>
-
-        <v-tabs v-model="tab" color="primary" class="mb-4">
-          <v-tab value="overview">Overview</v-tab>
-          <v-tab value="graphs">Graphs</v-tab>
-          <v-tab value="genres">Genres</v-tab>
-          <v-tab value="tracks">Tracks</v-tab>
-          <v-tab value="playlists">Playlists</v-tab>
-          <v-tab value="jobs">Analyze / Import</v-tab>
-        </v-tabs>
-
-        <v-window v-model="tab">
+        <v-window v-model="tab" :touch="false">
 
           <!-- OVERVIEW -->
           <v-window-item value="overview">
@@ -158,7 +173,8 @@
             <v-row>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tracks by family</v-card-title>
                 <div class="chart-box"><canvas ref="familyChart" data-group-key="family"></canvas></div></v-card></v-col>
-              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Average tonal balance (% of energy)</v-card-title>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance (% of energy)</v-card-title>
+                <div class="text-caption mb-1">Library average, with the biggest families overlaid.</div>
                 <div class="chart-box"><canvas ref="tonalChart"></canvas></div></v-card></v-col>
             </v-row>
             <v-row>
@@ -262,6 +278,11 @@
                 </v-card>
               </v-col>
               <v-col cols="12" md="4">
+                <v-card v-if="selectedFamily" class="pa-2 mb-3">
+                  <v-card-title class="px-2">Tonal profile</v-card-title>
+                  <div class="text-caption px-2">{{ selectedStyle || selectedFamily }} against its family and the whole library.</div>
+                  <div style="height: 260px"><canvas ref="genreRadar"></canvas></div>
+                </v-card>
                 <v-card class="pa-2">
                   <v-card-title class="px-2">{{ selectedStyle || 'Pick a style' }}</v-card-title>
                   <div v-if="selectedStyle">
@@ -500,10 +521,286 @@
               </v-data-table>
             </v-card>
           </v-window-item>
+
+          <!-- SONG -->
+          <v-window-item value="song">
+            <div v-if="!selected" class="pa-8 text-body-1">Pick a track on the Tracks, Genres or Library map page to see its details here.</div>
+            <div v-else>
+              <div class="d-flex flex-wrap align-center ga-3 mb-3">
+                <div class="flex-grow-1" style="min-width: 260px">
+                  <div class="text-h5">{{ selected.track }}</div>
+                  <div class="text-subtitle-1">{{ selected.artist }}</div>
+                  <div class="mt-1 d-flex flex-wrap ga-1">
+                    <v-chip size="small" :color="familyColor(selected.family)" variant="flat">{{ selected.family }}</v-chip>
+                    <v-chip size="small" variant="outlined">{{ selected.subgenre }}</v-chip>
+                    <v-chip size="small" variant="outlined">{{ selected.confidence }} confidence</v-chip>
+                    <v-chip v-if="selected.bpm" size="small" variant="tonal">{{ selected.bpm }} BPM</v-chip>
+                    <v-chip v-if="selected.key" size="small" variant="tonal">{{ selected.key }}<span v-if="selected.camelot"> · {{ selected.camelot }}</span></v-chip>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap ga-2">
+                  <v-btn v-for="d in visibleDecks" :key="d.id" variant="tonal" color="primary" prepend-icon="mdi-album" @click="loadToDeck(d.id)"
+                         :title="'Load this track into deck ' + d.id.toUpperCase()">Deck {{ d.id.toUpperCase() }}</v-btn>
+                  <v-btn variant="tonal" prepend-icon="mdi-play" @click="play(selected)" title="Load this track on a free deck and start it">Play</v-btn>
+                  <v-menu>
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-playlist-plus" title="Add this track to a playlist">Add to playlist</v-btn>
+                    </template>
+                    <v-list density="compact">
+                      <v-list-item v-for="(pl, id) in playlists" :key="id" @click="addToPlaylist(id, selected)">
+                        <v-list-item-title>{{ pl.name }}</v-list-item-title>
+                        <template #append><v-icon v-if="pl.files.includes(selected.file)" size="small" color="success">mdi-check</v-icon></template>
+                      </v-list-item>
+                      <v-divider v-if="Object.keys(playlists).length"></v-divider>
+                      <v-list-item prepend-icon="mdi-plus" title="New playlist…" @click="addToNewPlaylist(selected)"></v-list-item>
+                    </v-list>
+                  </v-menu>
+                  <v-btn variant="tonal" prepend-icon="mdi-skip-next-circle-outline" @click="suggestFrom(selected)" title="Suggest what to play after this track">Next track</v-btn>
+                  <v-btn variant="text" prepend-icon="mdi-pencil" @click="openEditor(selected)" title="Edit this track's genre tags">Edit tags</v-btn>
+                </div>
+              </div>
+
+              <v-card class="pa-3 mb-4 song-viz">
+                <div class="d-flex align-center">
+                  <div class="text-subtitle-2 flex-grow-1">Energy, waveform and waterfall</div>
+                  <span class="text-caption">{{ songCursorLabel }}</span>
+                </div>
+                <div ref="songWrap" @pointermove="songMove" @pointerleave="songLeave">
+                  <div class="viz-label">Energy</div>
+                  <canvas ref="songEnergyCv" style="height: 96px"></canvas>
+                  <div class="viz-label">Waveform</div>
+                  <canvas ref="songWaveCv" style="height: 84px"></canvas>
+                  <div class="viz-label">Waterfall (frequency over time, low to high)</div>
+                  <canvas ref="songSpecCv" style="height: 190px"></canvas>
+                </div>
+                <div class="d-flex align-center mt-2">
+                  <v-progress-circular v-if="songState === 'loading'" indeterminate size="16" width="2" class="mr-2"></v-progress-circular>
+                  <span class="text-caption">
+                    <template v-if="songState === 'loading'">Computing the fine energy curve and waterfall for this track. The first view takes a few seconds, then it is saved.</template>
+                    <template v-else-if="songState === 'error'">{{ songError }}</template>
+                    <template v-else>Move the mouse over any layer to line the three up. A white marker follows the track while it plays on a deck.</template>
+                  </span>
+                </div>
+                <div v-if="selected.sections" class="energy-key mt-2" aria-label="Energy colour key">
+                  <div class="energy-key-step" :style="{ background: energyColor(0) }">0.0<br><strong>Low</strong></div>
+                  <div class="energy-key-step" :style="{ background: energyColor(0.3) }">0.3<br><strong>Cool</strong></div>
+                  <div class="energy-key-step" :style="{ background: energyColor(0.6) }">0.6<br><strong>Lift</strong></div>
+                  <div class="energy-key-step" :style="{ background: energyColor(0.9) }">0.9<br><strong>Build</strong></div>
+                  <div class="energy-key-step" :style="{ background: energyColor(1.2) }">1.2<br><strong>Peak</strong></div>
+                  <div class="energy-key-step" :style="{ background: energyColor(1.5) }">1.5<br><strong>Drop</strong></div>
+                </div>
+              </v-card>
+
+              <v-row>
+                <v-col cols="12" md="4">
+                  <v-card class="pa-4 h-100">
+                    <div class="text-subtitle-2 mb-2">Tonal balance</div>
+                    <div v-if="selected.tonal" style="height: 250px"><canvas ref="songRadar"></canvas></div>
+                    <span v-else>Not analyzed yet</span>
+                  </v-card>
+                </v-col>
+                <v-col cols="12" md="4">
+                  <v-card class="pa-4 h-100">
+                    <div class="text-subtitle-2 mb-2">Details</div>
+                    <v-row dense>
+                      <v-col cols="6"><div class="text-caption">BPM</div>{{ selected.bpm ?? '—' }}</v-col>
+                      <v-col cols="6"><div class="text-caption">Loudness (dB)</div>{{ selected.loudness ?? '—' }}</v-col>
+                      <v-col cols="12"><div class="text-caption">Key</div>{{ selected.key ?? '—' }} <span v-if="selected.camelot" class="text-caption">· Camelot {{ selected.camelot }}</span>
+                        <div v-if="selected.compatible && selected.compatible.length" class="text-caption">Mixes with: {{ selected.compatible.slice(1).join(', ') }}</div></v-col>
+                      <v-col cols="6"><div class="text-caption">Release</div>{{ selected.releaseDate ?? '—' }}</v-col>
+                      <v-col cols="6"><div class="text-caption">Artist location</div>{{ [selected.artistArea, selected.artistCountry].filter(Boolean).join(', ') || '—' }}</v-col>
+                      <v-col cols="12"><div class="text-caption">Influences</div>{{ (selected.influences || []).join(', ') || '—' }}</v-col>
+                    </v-row>
+                    <div class="text-caption mt-3">Instruments and vocals</div>
+                    <div>
+                      <v-chip v-for="i in (selected.instruments || [])" :key="i.label" size="small" class="mr-1 mb-1">{{ i.label }} · {{ (i.score * 100).toFixed(0) }}%</v-chip>
+                      <span v-if="!selected.instruments">Not analyzed yet</span>
+                    </div>
+                  </v-card>
+                </v-col>
+                <v-col cols="12" md="4">
+                  <v-card class="pa-4 h-100">
+                    <div class="text-subtitle-2 mb-2">Tags</div>
+                    <div v-if="selected.fields">
+                      <div class="text-caption">Genre</div>
+                      <v-chip size="small" color="primary" class="mr-1 mb-1">{{ selected.fields.genre }}</v-chip>
+                      <div class="text-caption mt-2">Subgenres</div>
+                      <v-chip v-for="s in selected.fields.subgenres" :key="'s' + s" size="small" class="mr-1 mb-1">{{ s }}</v-chip>
+                      <div class="text-caption mt-2">Mood / vibe</div>
+                      <v-chip v-for="m in selected.fields.moods" :key="'m' + m" size="small" color="secondary" variant="outlined" class="mr-1 mb-1">{{ m }}</v-chip>
+                      <div class="text-caption mt-2">Descriptors</div>
+                      <v-chip v-for="d in selected.fields.descriptors" :key="'d' + d" size="small" variant="outlined" class="mr-1 mb-1">{{ d }}</v-chip>
+                    </div>
+                    <span v-else>Not built yet</span>
+                    <div v-if="selected.kw && selected.kw.length" class="mt-3">
+                      <div class="text-caption">Lyric themes</div>
+                      <v-chip v-for="k in selected.kw" :key="'k' + k" size="small" variant="tonal" class="mr-1 mb-1 clickable" @click="searchLyrics(k)" title="Search the lyrics for this word">{{ k }}</v-chip>
+                    </div>
+                  </v-card>
+                </v-col>
+              </v-row>
+
+              <v-row class="mt-1">
+                <v-col cols="12" md="6">
+                  <v-card class="pa-4 h-100">
+                    <div class="text-subtitle-2 mb-2">Similar songs</div>
+                    <div v-if="similarOf(selected).length">
+                      <div v-for="x in similarOf(selected)" :key="'sim' + x.file" class="d-flex align-center py-1">
+                        <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(x, similarOf(selected))" title="Play this similar track"></v-btn>
+                        <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(x)">{{ x.artist }} – {{ x.track }}</div>
+                        <span class="text-caption">{{ x.bpm ?? '—' }} BPM · {{ x.family }}</span>
+                      </div>
+                    </div>
+                    <span v-else>Not computed yet</span>
+                    <div v-if="lyricNeighbours.length" class="mt-4">
+                      <div class="text-subtitle-2 mb-1">Similar lyrics</div>
+                      <div v-for="x in lyricNeighbours" :key="'ly' + x.t.file" class="d-flex align-center py-1">
+                        <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(x.t)" title="Play this track"></v-btn>
+                        <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(x.t)">{{ x.t.artist }} – {{ x.t.track }}</div>
+                        <span class="text-caption">{{ Math.round(x.score * 100) }}% · {{ (x.t.kw || []).slice(0, 3).join(', ') }}</span>
+                      </div>
+                    </div>
+                  </v-card>
+                </v-col>
+                <v-col cols="12" md="6">
+                  <v-card class="pa-4 h-100">
+                    <div class="d-flex align-center mb-2">
+                      <div class="text-subtitle-2 flex-grow-1">Lyrics</div>
+                      <v-chip v-if="selected.lyricsState === 'instrumental'" size="small" variant="tonal">Instrumental</v-chip>
+                    </div>
+                    <div v-if="songLyrics" class="lyrics-text">{{ songLyrics }}</div>
+                    <div v-else-if="selected.lyricsState === 'instrumental'" class="text-body-2">This track is instrumental.</div>
+                    <div v-else class="text-body-2">No lyrics yet. Run <b>Lyrics (LRCLIB)</b> on the Analyze / Import page.</div>
+                  </v-card>
+                </v-col>
+              </v-row>
+            </div>
+          </v-window-item>
+
+          <!-- LIBRARY MAP -->
+          <v-window-item value="map">
+            <v-card class="pa-4">
+              <div class="d-flex align-center flex-wrap ga-3 mb-2">
+                <div class="flex-grow-1" style="min-width: 260px">
+                  <div class="text-h6">Library map</div>
+                  <div class="text-caption">
+                    Every track placed by how it sounds: tempo, loudness, tonal balance and instruments. Tracks that sound alike sit close together.
+                    Genre labels are not used, so a block of one colour means the labels agree with the sound. Click a point to open the song.
+                  </div>
+                </div>
+                <v-select v-model="mapColor" :items="mapColorItems" label="Colour by" density="compact" hide-details style="max-width: 200px"></v-select>
+              </div>
+              <div v-if="!mapReady" class="pa-6 text-body-2">No map yet. Run <b>Library map</b> on the Analyze / Import page, or Run all analysis.</div>
+              <div v-show="mapReady" class="map-box"><canvas ref="mapCanvas"></canvas></div>
+              <div v-if="mapReady" class="text-caption mt-2">Squares are the tracks on your decks. The white ring is the selected song.</div>
+            </v-card>
+          </v-window-item>
+
+          <!-- NEXT TRACK -->
+          <v-window-item value="next">
+            <v-row>
+              <v-col cols="12" md="5">
+                <v-card class="pa-4">
+                  <div class="text-h6">Next track</div>
+                  <div class="text-caption mb-3">
+                    What to play after the current track, ranked by how well every other track matches it on the layers below.
+                    Raise a slider to care more about that layer, or set it to 0 to ignore it.
+                  </div>
+                  <div class="text-caption">Based on</div>
+                  <div class="d-flex flex-wrap ga-2 mb-2">
+                    <v-btn v-for="d in loadedDecks" :key="d.id" size="small" color="primary" :variant="nextBaseFile === d.file ? 'flat' : 'tonal'"
+                           @click="pickBase(d.file)" :title="'Base the suggestions on deck ' + d.id.toUpperCase()">Deck {{ d.id.toUpperCase() }}<span v-if="d.playing">&nbsp;▶</span></v-btn>
+                    <span v-if="!loadedDecks.length" class="text-caption">{{ selected ? 'Using the song you opened. Load a track on a deck, or pick another below.' : 'Load a track on a deck, or pick one below.' }}</span>
+                  </div>
+                  <v-autocomplete v-model="nextBaseFile" @update:model-value="nextAuto = false" :items="trackItems" item-title="label" item-value="file" label="Or pick any track"
+                                  density="compact" hide-details clearable></v-autocomplete>
+
+                  <div class="d-flex align-center mt-4">
+                    <div class="text-subtitle-2 flex-grow-1">Layers</div>
+                    <v-btn v-for="pr in nextPresets" :key="pr.name" size="x-small" variant="tonal" class="ml-1" @click="applyNextPreset(pr)" :title="pr.hint">{{ pr.name }}</v-btn>
+                  </div>
+                  <div v-for="L in nextLayers" :key="L.key" class="mt-1">
+                    <div class="d-flex justify-space-between text-caption"><span>{{ L.label }}</span><span>{{ nextW[L.key] }}</span></div>
+                    <v-slider v-model="nextW[L.key]" :min="0" :max="100" :step="5" density="compact" hide-details :color="L.color"
+                              :disabled="L.key === 'lyrics' && !data.hasLyrics"></v-slider>
+                    <div class="text-caption" style="opacity: .7">{{ L.hint }}</div>
+                  </div>
+                  <v-select v-model="nextOpts.tempoWin" :items="[4, 6, 8, 12, 16]" label="Tempo window (± % that still counts as a match)" density="compact" hide-details class="mt-3"></v-select>
+                  <v-switch v-model="nextOpts.skipPlayed" label="Skip tracks played this session" density="compact" hide-details color="primary"></v-switch>
+                </v-card>
+              </v-col>
+              <v-col cols="12" md="7">
+                <v-card class="pa-4 mb-4">
+                  <div v-if="!nextBase" class="pa-4 text-body-2">Choose a base track to see suggestions.</div>
+                  <template v-else>
+                    <div class="text-caption">Suggestions after</div>
+                    <div class="text-subtitle-1 mb-2">{{ nextBase.artist }} – {{ nextBase.track }} <span class="text-caption">· {{ nextBase.bpm }} BPM · {{ nextBase.camelot }} · {{ nextBase.family }}</span></div>
+                    <div v-for="(r, i) in nextSuggestions" :key="r.t.file" class="py-2 px-2 mb-1 clickable" :style="{ borderRadius: '8px', background: nextPick === r.t.file ? 'rgba(0,229,255,.10)' : 'transparent' }"
+                         @click="nextPick = r.t.file">
+                      <div class="d-flex align-center">
+                        <div style="width: 26px" class="text-caption">{{ i + 1 }}</div>
+                        <div class="flex-grow-1" style="min-width: 0">
+                          <div class="text-body-2 text-truncate">{{ r.t.artist }} – {{ r.t.track }}</div>
+                          <div class="text-caption text-truncate">{{ r.t.family }} · {{ r.t.bpm }} BPM <span :class="Math.abs(r.t.bpm - nextBase.bpm) < 3 ? 'text-success' : ''">({{ (r.t.bpm - nextBase.bpm) > 0 ? '+' : '' }}{{ (r.t.bpm - nextBase.bpm).toFixed(1) }})</span> · {{ r.t.camelot }}</div>
+                        </div>
+                        <div class="text-subtitle-2 mr-2">{{ Math.round(r.total * 100) }}%</div>
+                        <v-btn icon="mdi-album" size="x-small" variant="text" @click.stop="loadFree(r.t)" title="Load into a free deck"></v-btn>
+                        <v-btn icon="mdi-headphones" size="x-small" variant="text" @click.stop="monitorTrack(r.t)" title="Preview in the monitor headphones"></v-btn>
+                        <v-btn icon="mdi-information-outline" size="x-small" variant="text" @click.stop="openTrack(r.t)" title="Open the song page"></v-btn>
+                      </div>
+                      <div class="match-bars mt-1" :title="r.tip">
+                        <span v-for="L in nextLayers" :key="L.key"><i :style="{ width: ((r.s[L.key] ?? 0) * 100) + '%', background: L.color }"></i></span>
+                      </div>
+                    </div>
+                    <div v-if="!nextSuggestions.length" class="text-body-2 pa-2">No tracks match yet. Widen the tempo window or lower a layer.</div>
+                  </template>
+                </v-card>
+                <v-card v-if="nextBase && nextPickRow" class="pa-4">
+                  <div class="text-subtitle-2">Why this one</div>
+                  <div class="text-caption mb-1">{{ nextPickRow.t.artist }} – {{ nextPickRow.t.track }}. Each spoke is how well it matches on that layer (outside is better).</div>
+                  <div style="height: 260px"><canvas ref="nextRadar"></canvas></div>
+                </v-card>
+              </v-col>
+            </v-row>
+          </v-window-item>
+
+          <!-- LYRICS SEARCH -->
+          <v-window-item value="lyrics">
+            <v-card class="pa-4">
+              <div class="text-h6">Lyrics search</div>
+              <div class="text-caption mb-3">
+                Search the words of every song. {{ lyricCoverage }} Several words must all appear. Put a phrase in quotes to match it exactly.
+              </div>
+              <v-text-field v-model="lyricQuery" label="Search lyrics" prepend-inner-icon="mdi-text-search" clearable hide-details
+                            placeholder='for example: dance all night, or "hold on"'></v-text-field>
+              <div v-if="!data.hasLyrics" class="mt-4 text-body-2">No lyrics yet. Run <b>Lyrics (LRCLIB)</b> and <b>Lyric search and topics</b> on the Analyze / Import page.</div>
+              <template v-else>
+                <div v-if="!lyricQuery" class="mt-4">
+                  <div class="text-caption mb-1">Common themes in your library</div>
+                  <v-chip v-for="k in topKeywords" :key="k.word" size="small" variant="tonal" class="mr-1 mb-1 clickable" @click="lyricQuery = k.word">{{ k.word }} <span class="text-caption ml-1">{{ k.n }}</span></v-chip>
+                </div>
+                <div v-else class="mt-3">
+                  <div v-if="lyricsLoading" class="text-body-2"><v-progress-circular indeterminate size="16" width="2" class="mr-2"></v-progress-circular>Loading the lyrics…</div>
+                  <div v-else class="text-caption mb-2">{{ lyricMatches.length }} song{{ lyricMatches.length === 1 ? '' : 's' }} match{{ lyricMatches.length > 60 ? ' (showing the best 60)' : '' }}</div>
+                  <div v-for="m in lyricMatches.slice(0, 60)" :key="m.t.file" class="py-2" style="border-bottom: 1px solid rgba(255,255,255,.08)">
+                    <div class="d-flex align-center">
+                      <div class="flex-grow-1 text-body-2 clickable" @click="openTrack(m.t)">{{ m.t.artist }} – {{ m.t.track }} <span class="text-caption">· {{ m.t.family }} · {{ m.t.bpm }} BPM</span></div>
+                      <v-btn icon="mdi-album" size="x-small" variant="text" @click="loadFree(m.t)" title="Load into a free deck"></v-btn>
+                      <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(m.t)" title="Play this track"></v-btn>
+                      <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" @click="addToPlaylist(ensureActive(), m.t)" title="Add to the current playlist"></v-btn>
+                    </div>
+                    <div class="text-caption lyric-snippet" v-html="m.snippet"></div>
+                  </div>
+                </div>
+              </template>
+            </v-card>
+          </v-window-item>
         </v-window>
-        <div class="player-spacer"></div>
-      </v-container>
+        </div>
+      </div>
     </v-main>
+    <v-btn v-if="dataStale" class="reload-fab" color="primary" size="large" rounded="pill" prepend-icon="mdi-refresh" elevation="8"
+           @click="reloadApp" title="New analysis results are ready. Reload the page to show them">Reload to update</v-btn>
     <v-dialog v-model="confirmDlg.show" max-width="480">
       <v-card class="pa-4">
         <v-card-title class="px-0">{{ confirmDlg.title }}</v-card-title>
@@ -515,7 +812,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-    <v-snackbar v-model="snack.show" :color="snack.color" :timeout="snack.timeout" location="bottom right" multi-line>
+    <v-snackbar v-model="snack.show" :color="snack.color" :timeout="snack.timeout" location="bottom" multi-line>
       {{ snack.text }}
       <template #actions><v-btn variant="text" @click="snack.show = false" title="Dismiss this message">Close</v-btn></template>
     </v-snackbar>
@@ -548,83 +845,6 @@
     </v-dialog>
 
     <!-- TRACK DETAIL -->
-    <v-dialog v-model="dialog" max-width="820" scrollable>
-      <v-card v-if="selected">
-        <v-card-title>{{ selected.artist }} - {{ selected.track }}</v-card-title>
-        <v-card-subtitle>{{ selected.family }} · {{ selected.subgenre }} · {{ selected.confidence }} confidence</v-card-subtitle>
-        <v-card-text>
-          <v-btn class="mb-3" prepend-icon="mdi-play" variant="tonal" @click="play(selected, queue.length ? queue : [selected])" title="Play this track on a free deck">Play</v-btn>
-          <v-row dense>
-            <v-col cols="6" md="3"><div class="text-caption">BPM</div>{{ selected.bpm ?? '—' }}</v-col>
-            <v-col cols="6" md="3"><div class="text-caption">Key</div>{{ selected.key ?? '—' }} <span v-if="selected.camelot" class="text-caption">· Camelot {{ selected.camelot }}</span>
-              <div v-if="selected.compatible && selected.compatible.length" class="text-caption">Mixes with: {{ selected.compatible.slice(1).join(', ') }}</div></v-col>
-            <v-col cols="6" md="3"><div class="text-caption">Loudness (dB)</div>{{ selected.loudness ?? '—' }}</v-col>
-            <v-col cols="6" md="3"><div class="text-caption">Release</div>{{ selected.releaseDate ?? '—' }}</v-col>
-            <v-col cols="12" md="6"><div class="text-caption">Artist location</div>{{ [selected.artistArea, selected.artistCountry].filter(Boolean).join(', ') || '—' }}</v-col>
-            <v-col cols="12" md="6"><div class="text-caption">Influences</div>{{ (selected.influences || []).join(', ') || '—' }}</v-col>
-          </v-row>
-
-          <div class="text-subtitle-2 mt-4">Similar songs (Faiss nearest neighbours)</div>
-          <div v-if="similarOf(selected).length">
-            <div v-for="s in similarOf(selected)" :key="'sim' + s.file" class="d-flex align-center py-1">
-              <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(s, similarOf(selected))" title="Play this similar track"></v-btn>
-              <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(s)">{{ s.artist }} – {{ s.track }}</div>
-              <span class="text-caption">{{ s.bpm ?? '—' }} BPM · {{ s.family }}</span>
-            </div>
-          </div>
-          <span v-else>Not computed yet</span>
-
-          <div class="text-subtitle-2 mt-4">Tags</div>
-          <div v-if="selected.fields">
-            <div class="text-caption">Genre</div>
-            <v-chip size="small" color="primary" class="mr-1 mb-1">{{ selected.fields.genre }}</v-chip>
-            <div class="text-caption mt-2">Subgenres</div>
-            <v-chip v-for="s in selected.fields.subgenres" :key="'s' + s" size="small" class="mr-1 mb-1">{{ s }}</v-chip>
-            <div class="text-caption mt-2">Mood / vibe</div>
-            <v-chip v-for="m in selected.fields.moods" :key="'m' + m" size="small" color="secondary" variant="outlined" class="mr-1 mb-1">{{ m }}</v-chip>
-            <div class="text-caption mt-2">Descriptors</div>
-            <v-chip v-for="d in selected.fields.descriptors" :key="'d' + d" size="small" variant="outlined" class="mr-1 mb-1">{{ d }}</v-chip>
-          </div>
-          <span v-else>Not built yet</span>
-
-          <div class="text-subtitle-2 mt-4">Instruments and vocals</div>
-          <div>
-            <v-chip v-for="i in (selected.instruments || [])" :key="i.label" size="small" class="mr-1 mb-1">{{ i.label }} · {{ (i.score * 100).toFixed(0) }}%</v-chip>
-            <span v-if="!selected.instruments">Not analyzed yet</span>
-          </div>
-
-          <div class="text-subtitle-2 mt-4">Tonal balance (% of energy)</div>
-          <div v-if="selected.tonal">
-            <div v-for="b in bandOrder" :key="b" class="d-flex align-center mb-1">
-              <div style="width:90px" class="text-caption">{{ bandLabels[b] }}</div>
-              <v-progress-linear :model-value="selected.tonal[b]" height="14" rounded color="primary"></v-progress-linear>
-              <div style="width:50px" class="text-caption text-right">{{ selected.tonal[b] }}%</div>
-            </div>
-          </div>
-          <span v-else>Not analyzed yet</span>
-
-          <div class="text-subtitle-2 mt-4">Song structure (energy by section)</div>
-          <div v-if="selected.sections" class="section-bar">
-            <div v-for="(s, idx) in selected.sections" :key="idx" class="section-seg"
-                 :style="{ width: ((s.end - s.start) / sectionTotal(selected) * 100) + '%', background: energyColor(s.energy) }"
-                 :title="`${fmtTime(s.start)}–${fmtTime(s.end)} · energy ${s.energy}`"></div>
-          </div>
-          <div v-if="selected.sections" class="energy-key" aria-label="Section energy key">
-            <div class="energy-key-step" :style="{ background: energyColor(0) }">0.0<br><strong>Low</strong></div>
-            <div class="energy-key-step" :style="{ background: energyColor(0.3) }">0.3<br><strong>Cool</strong></div>
-            <div class="energy-key-step" :style="{ background: energyColor(0.6) }">0.6<br><strong>Lift</strong></div>
-            <div class="energy-key-step" :style="{ background: energyColor(0.9) }">0.9<br><strong>Build</strong></div>
-            <div class="energy-key-step" :style="{ background: energyColor(1.2) }">1.2<br><strong>Peak</strong></div>
-            <div class="energy-key-step" :style="{ background: energyColor(1.5) }">1.5<br><strong>Drop</strong></div>
-          </div>
-          <span v-else>Not analyzed yet</span>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn variant="text" @click="dialog = false" title="Close this window">Close</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
   </v-app>
 </div>
 
@@ -656,6 +876,19 @@ const vuetify = createVuetify({
 
 const BANDS = ['sub', 'bass', 'low_mid', 'mid', 'upper_mid', 'air'];
 const BAND_LABELS = { sub: 'Sub', bass: 'Bass', low_mid: 'Low-mid', mid: 'Mid', upper_mid: 'Upper-mid', air: 'Air' };
+const RADAR_COLORS = ['#00e5ff', '#ff2e88', '#ffb020', '#39ff88', '#b388ff'];
+// waterfall colour ramp (dark to bright)
+const RAMP = [[0, [0, 0, 4]], [0.25, [80, 18, 123]], [0.5, [182, 54, 121]], [0.75, [251, 136, 97]], [1, [252, 253, 191]]];
+const PALETTE = (() => {
+  const out = [];
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255; let k = 0;
+    while (k < RAMP.length - 2 && v > RAMP[k + 1][0]) k++;
+    const [a, ca] = RAMP[k], [b, cb] = RAMP[k + 1], f = (v - a) / (b - a);
+    out.push(ca.map((c, j) => Math.round(c + (cb[j] - c) * f)));
+  }
+  return out;
+})();
 const FAMILY_COLORS = {
   'House': '#ff2e88', 'Hip-Hop': '#ffb020', 'Dubstep & Bass': '#b44dff', 'Downtempo & Ambient': '#00e5ff',
   'Disco & Nu-disco': '#ff7ad9', 'Jazz': '#7cf5ff', 'R&B & Soul': '#ff5f7e', 'Electronic (other)': '#7aa2ff',
@@ -694,7 +927,7 @@ function median(arr) {
 createApp({
   setup() {
     const data = window.MUSIC_DATA || { tracks: [] };
-    const TABS = ['overview', 'graphs', 'genres', 'tracks', 'playlists', 'jobs'];
+    const TABS = ['overview', 'graphs', 'genres', 'tracks', 'map', 'song', 'next', 'lyrics', 'playlists', 'jobs'];
     const tab = ref(TABS.includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'overview');   // ?tab=jobs deep-links a tab
     const search = ref('');
     const dialog = ref(false);
@@ -884,7 +1117,7 @@ createApp({
       const v = Math.max(0, Math.min(1.5, e)) / 1.5;
       return `hsl(${220 - v * 200}, 70%, ${45 + v * 15}%)`;
     }
-    function openTrack(t) { selected.value = t; dialog.value = true; }
+    function openTrack(t) { selected.value = t; tab.value = 'song'; nextTick(onSongOpened); }
 
     // ---- player ----
     // drag a track onto a DJ desk deck (the desk listens for the drop)
@@ -928,15 +1161,10 @@ createApp({
         options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } } },
       });
 
-      destroyChart('tonal');
-      const withTonal = data.tracks.filter(t => t.tonal);
-      const avgBands = BANDS.map(b => withTonal.length
-        ? +(withTonal.reduce((s, t) => s + t.tonal[b], 0) / withTonal.length).toFixed(1) : 0);
-      charts.tonal = new Chart(chartRefs.tonalChart.value, {
-        type: 'bar',
-        data: { labels: BANDS.map(b => BAND_LABELS[b]), datasets: [{ label: '% of energy', data: avgBands, backgroundColor: '#00e5ff' }] },
-        options: { maintainAspectRatio: false, plugins: { legend: { display: false } } },
-      });
+      const topFam = familyCounts.value.slice(0, 4).map(f => f.name);
+      const sets = [{ label: 'Library average', data: avgTonal(data.tracks), color: '#00e5ff' }]
+        .concat(topFam.map(f => ({ label: f, data: avgTonal(data.tracks.filter(t => t.family === f)), color: familyColor(f), fill: false })));
+      radar('tonal', chartRefs.tonalChart.value, BANDS.map(b => BAND_LABELS[b]), sets);
 
       destroyChart('instr');
       const counts = new Map();
@@ -1052,9 +1280,15 @@ createApp({
     });
 
     onMounted(async () => {
+      mountDjDesk();                      // first, so a chart problem can never leave the desk missing
       await nextTick();
-      drawOverview();
-      mountDjDesk();
+      try {
+        const t = tab.value;              // draw whatever page the dashboard starts on
+        if (t === 'overview') drawOverview();
+        if (t === 'map') drawMap();
+        if (t === 'next') drawNextRadar();
+        if (t === 'genres') drawGenreRadar();
+      } catch (e) { console.error(e); }
     });
 
     // ---- player: time, volume, scrubbing, cues, keyboard ----
@@ -1833,10 +2067,484 @@ createApp({
       drawBands();
     });
 
+    // ================= shell: navigation =================
+    const navItems = [
+      { v: 'overview', t: 'Overview', icon: 'mdi-view-dashboard-outline', hint: 'Library summary' },
+      { v: 'tracks', t: 'Tracks', icon: 'mdi-music-note', hint: 'Browse and search every track' },
+      { v: 'genres', t: 'Genres', icon: 'mdi-shape-outline', hint: 'Families and styles' },
+      { v: 'graphs', t: 'Graphs', icon: 'mdi-chart-box-outline', hint: 'Build your own charts' },
+      { v: 'map', t: 'Library map', icon: 'mdi-chart-scatter-plot', hint: 'Every track placed by how it sounds' },
+      { v: 'song', t: 'Song', icon: 'mdi-information-outline', hint: 'Details for the selected track' },
+      { v: 'next', t: 'Next track', icon: 'mdi-skip-next-circle-outline', hint: 'Suggest what to play next' },
+      { v: 'lyrics', t: 'Lyrics search', icon: 'mdi-text-search', hint: 'Search the words of every song' },
+      { v: 'playlists', t: 'Playlists', icon: 'mdi-playlist-music-outline', hint: 'Your playlists' },
+      { v: 'jobs', t: 'Analyze / Import', icon: 'mdi-cog-sync-outline', hint: 'Run analyses, caches and settings' },
+    ];
+    const pageScroll = ref(null);
+    const trackMap = new Map(data.tracks.map(t => [t.file, t]));
+    const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const escHtml = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ================= the DJ desk bridge: which decks hold what =================
+    const deckInfo = ref([]);
+    const playedFiles = ref([]);
+    const songPlayhead = ref(null);
+    function pollDecks() {
+      const list = window.djDecks ? window.djDecks() : [];
+      const sig = JSON.stringify(list.map(d => [d.id, d.visible, d.file, d.playing]));
+      if (sig !== pollDecks.sig) {
+        pollDecks.sig = sig;
+        deckInfo.value = list.map(d => ({ id: d.id, visible: d.visible, file: d.file, playing: d.playing }));
+      }
+      list.forEach(d => { if (d.playing && d.file && !playedFiles.value.includes(d.file)) playedFiles.value = [...playedFiles.value, d.file]; });
+      if (tab.value === 'song' && selected.value) {
+        const d = list.find(x => x.file === selected.value.file);
+        const ph = d && d.duration ? d.time / d.duration : null;
+        if (ph !== songPlayhead.value && (ph === null || songPlayhead.value === null || Math.abs(ph - songPlayhead.value) > 0.0015)) songPlayhead.value = ph;
+      }
+    }
+    setInterval(pollDecks, 500);
+    const visibleDecks = computed(() => deckInfo.value.filter(d => d.visible));
+    const loadedDecks = computed(() => deckInfo.value.filter(d => d.visible && d.file));
+    function loadToDeck(id) {
+      if (!selected.value || !window.djLoadDeck) return notify('The DJ desk is not ready yet', 'error');
+      window.djLoadDeck(selected.value.file, id);
+      notify(`Loaded into deck ${id.toUpperCase()}`, 'success', 2500);
+    }
+    function loadFree(t) {
+      const id = window.djLoadDeck ? window.djLoadDeck(t.file, 'free') : false;
+      notify(id ? `Loaded into deck ${id.toUpperCase()}` : 'No free deck. Stop or clear one first.', id ? 'success' : 'warning', 2500);
+    }
+    function addToPlaylist(id, t) {
+      const pl = playlists.value[id];
+      if (!pl) return;
+      if (pl.files.includes(t.file)) return notify(`Already in ${pl.name}`, 'info', 2000);
+      persistPlaylists({ ...playlists.value, [id]: { ...pl, files: [...pl.files, t.file] } });
+      notify(`Added to ${pl.name}`, 'success', 2000);
+    }
+    function addToNewPlaylist(t) {
+      const name = (prompt('Name for the new playlist') || '').trim();
+      if (!name) return;
+      const id = 'p' + Date.now();
+      persistPlaylists({ ...playlists.value, [id]: { name, files: [t.file] } });
+      notify(`Created ${name} with this track`, 'success', 2500);
+    }
+
+    // ================= radar charts =================
+    const tonalOf = t => (t && t.tonal ? BANDS.map(b => +t.tonal[b] || 0) : BANDS.map(() => 0));
+    function avgTonal(list) {
+      const w = list.filter(t => t.tonal);
+      return BANDS.map(b => (w.length ? +(w.reduce((sum, t) => sum + t.tonal[b], 0) / w.length).toFixed(1) : 0));
+    }
+    function radar(key, canvas, labels, sets, max) {
+      destroyChart(key);
+      if (!canvas) return;
+      const top = max || Math.max(...sets.flatMap(x => x.data), 1) * 1.15;
+      charts[key] = new Chart(canvas, {
+        type: 'radar',
+        data: { labels, datasets: sets.map((x, i) => {
+          const c = x.color || RADAR_COLORS[i % RADAR_COLORS.length];
+          return { label: x.label, data: x.data, borderColor: c, backgroundColor: c + '33', pointBackgroundColor: c, borderWidth: 2, pointRadius: 3,
+                   borderDash: x.dash || [], fill: x.fill !== false };
+        }) },
+        options: { maintainAspectRatio: false, animation: { duration: 250 },
+          scales: { r: { beginAtZero: true, suggestedMax: top, ticks: { display: false, backdropColor: 'transparent' },
+                         grid: { color: 'rgba(0,229,255,.16)' }, angleLines: { color: 'rgba(0,229,255,.16)' }, pointLabels: { color: '#cfd8dc', font: { size: 11 } } } },
+          plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } } } },
+      });
+    }
+    const genreRadar = ref(null);
+    function drawGenreRadar() {
+      if (!selectedFamily.value || !genreRadar.value) return destroyChart('genre');
+      const fam = data.tracks.filter(t => t.family === selectedFamily.value);
+      const sets = [{ label: 'Library', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
+                    { label: selectedFamily.value, data: avgTonal(fam), color: familyColor(selectedFamily.value) }];
+      if (selectedStyle.value && stylesTracks.value.length) sets.push({ label: selectedStyle.value, data: avgTonal(stylesTracks.value), color: '#ffffff' });
+      radar('genre', genreRadar.value, BANDS.map(b => BAND_LABELS[b]), sets);
+    }
+    watch([selectedFamily, selectedStyle], async () => { await nextTick(); drawGenreRadar(); });
+
+    // ================= song page: energy, waveform and waterfall on one time axis =================
+    const songState = ref('idle'), songError = ref('');
+    const songDetail = ref(null), songCursor = ref(null), songLyrics = ref('');
+    const songWrap = ref(null), songEnergyCv = ref(null), songWaveCv = ref(null), songSpecCv = ref(null), songRadar = ref(null);
+    let specImg = null, songRaf = 0, songToken = 0;
+    const songDuration = () => (selected.value && selected.value.duration) || (songDetail.value && songDetail.value.duration) || 1;
+    const songCursorLabel = computed(() => (songCursor.value == null || !selected.value ? '' : fmtTime(songCursor.value * songDuration())));
+
+    function buildSpec(d) {
+      const cv = document.createElement('canvas');
+      cv.width = d.cols; cv.height = d.bins;
+      const g = cv.getContext('2d'), img = g.createImageData(d.cols, d.bins);
+      for (let x = 0; x < d.cols; x++) {
+        const col = d.spec[x];
+        for (let b = 0; b < d.bins; b++) {
+          const c = PALETTE[Math.min(255, col[b])], o = ((d.bins - 1 - b) * d.cols + x) * 4;   // low frequencies at the bottom
+          img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      return cv;
+    }
+
+    function energyCurve(t) {
+      if (songDetail.value && songDetail.value.energy) return songDetail.value.energy;
+      if (!t.sections || !t.sections.length) return null;               // until the fine curve arrives, step through the sections
+      const n = 240, dur = sectionTotal(t), out = [];
+      for (let i = 0; i < n; i++) {
+        const at = (i + 0.5) / n * dur, sec = t.sections.find(x => at >= x.start && at < x.end) || t.sections[t.sections.length - 1];
+        out.push(Math.min(1.15, sec.energy / 1.5));
+      }
+      return out;
+    }
+
+    function drawSong() {
+      const t = selected.value;
+      const ec = songEnergyCv.value, wc = songWaveCv.value, sc = songSpecCv.value;
+      if (!t || !ec || !wc || !sc) return;
+      const dur = songDuration();
+      const marks = [];
+      if (songCursor.value != null) marks.push({ f: songCursor.value, color: 'rgba(255,255,255,.6)', w: 1 });
+      if (songPlayhead.value != null) marks.push({ f: songPlayhead.value, color: '#ffffff', w: 2 });
+      const drawMarks = (g, w, h) => marks.forEach(m => { g.fillStyle = m.color; g.fillRect(m.f * w - m.w / 2, 0, m.w, h); });
+
+      // energy: a granular area curve with the song sections along the top
+      { const { g, w, h } = fitCanvas(ec);
+        g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+        [0.25, 0.5, 0.75].forEach(f => { g.beginPath(); g.moveTo(0, h - f * h); g.lineTo(w, h - f * h); g.stroke(); });
+        const e = energyCurve(t);
+        if (e) {
+          const grad = g.createLinearGradient(0, 0, 0, h);
+          grad.addColorStop(0, 'rgba(255,46,136,.95)'); grad.addColorStop(0.55, 'rgba(255,176,32,.7)'); grad.addColorStop(1, 'rgba(0,229,255,.55)');
+          g.beginPath(); g.moveTo(0, h);
+          e.forEach((v, i) => g.lineTo(i / (e.length - 1) * w, h - clampN(v, 0, 1.15) / 1.15 * (h - 8)));
+          g.lineTo(w, h); g.closePath(); g.fillStyle = grad; g.fill();
+          g.beginPath();
+          e.forEach((v, i) => { const x = i / (e.length - 1) * w, y = h - clampN(v, 0, 1.15) / 1.15 * (h - 8); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+          g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.2; g.stroke();
+        }
+        (t.sections || []).forEach(sec => {
+          const x0 = sec.start / dur * w, x1 = sec.end / dur * w;
+          g.fillStyle = energyColor(sec.energy); g.fillRect(x0, 0, Math.max(1, x1 - x0 - 1), 5);
+          g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0, 0, 1, h);
+        });
+        drawMarks(g, w, h); }
+
+      // waveform
+      { const { g, w, h } = fitCanvas(wc);
+        const peaks = t.wave && t.wave.peaks;
+        if (peaks && peaks.length) {
+          const bw = w / peaks.length;
+          peaks.forEach((p, i) => {
+            const bh = Math.max(1, p * (h - 6)), played = songPlayhead.value != null && i / peaks.length < songPlayhead.value;
+            g.fillStyle = played ? '#8fd0ff' : 'rgba(143,208,255,.5)';
+            g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.5), bh);
+          });
+        } else { g.fillStyle = 'rgba(255,255,255,.4)'; g.font = '12px sans-serif'; g.fillText('Waveform not available for this track', 10, h / 2 + 4); }
+        drawMarks(g, w, h); }
+
+      // waterfall, with a time axis
+      { const { g, w, h } = fitCanvas(sc);
+        if (specImg) { g.imageSmoothingEnabled = true; g.drawImage(specImg, 0, 0, w, h); }
+        else { g.fillStyle = 'rgba(255,255,255,.4)'; g.font = '12px sans-serif'; g.fillText(songState.value === 'loading' ? 'Computing…' : 'Waterfall not available', 10, h / 2 + 4); }
+        const stepSec = dur > 420 ? 60 : dur > 150 ? 30 : 15;
+        g.font = '10px sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)';
+        for (let sec = stepSec; sec < dur; sec += stepSec) {
+          const x = sec / dur * w;
+          g.fillRect(x, h - 5, 1, 5);
+          g.fillText(fmtTime(sec), x + 3, h - 6);
+        }
+        drawMarks(g, w, h); }
+    }
+    const scheduleSong = () => { if (songRaf) return; songRaf = requestAnimationFrame(() => { songRaf = 0; drawSong(); }); };
+    watch([songCursor, songPlayhead], scheduleSong);
+    window.addEventListener('resize', () => { if (tab.value === 'song') scheduleSong(); });
+    function songMove(e) {
+      const r = songWrap.value.getBoundingClientRect();
+      songCursor.value = clampN((e.clientX - r.left) / r.width, 0, 1);
+    }
+    function songLeave() { songCursor.value = null; }
+
+    async function loadSong(t) {
+      const token = ++songToken;
+      songDetail.value = null; specImg = null; songState.value = 'loading'; songError.value = '';
+      drawSong();
+      if (window.djTrackData) { await window.djTrackData(t); if (token === songToken) drawSong(); }
+      try {
+        const r = await fetch('/api/detail?file=' + encodeURIComponent(t.file), { cache: 'no-store' });
+        const j = await r.json();
+        if (token !== songToken) return;
+        if (!r.ok) throw new Error(j.error || 'The server could not analyse this track');
+        songDetail.value = j; specImg = buildSpec(j); songState.value = 'ready';
+      } catch (err) {
+        if (token !== songToken) return;
+        songState.value = 'error';
+        songError.value = err instanceof TypeError ? 'The fine energy curve and waterfall need the dashboard server. Start it with npm run dashboard.' : err.message;
+      }
+      await nextTick(); drawSong();
+    }
+    function drawSongRadar() {
+      const t = selected.value;
+      if (!t || !t.tonal || !songRadar.value) return destroyChart('song');
+      const fam = data.tracks.filter(x => x.family === t.family);
+      radar('song', songRadar.value, BANDS.map(b => BAND_LABELS[b]), [
+        { label: 'This track', data: tonalOf(t), color: '#00e5ff' },
+        { label: t.family + ' average', data: avgTonal(fam), color: familyColor(t.family), fill: false },
+        { label: 'Library average', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
+      ]);
+    }
+    async function onSongOpened() {
+      const t = selected.value;
+      if (!t) return;
+      if (pageScroll.value) pageScroll.value.scrollTop = 0;
+      songPlayhead.value = null;
+      loadSong(t);
+      drawSongRadar();
+      songLyrics.value = '';
+      if (t.lyricsState === 'text') { await ensureLyrics(); songLyrics.value = (window.LYRICS_DATA || {})[String(t.no)] || ''; }
+    }
+
+    // ================= lyrics: load on demand, search, similar lyrics =================
+    const lyricQuery = ref('');
+    const lyricsLoading = ref(false), lyricsReady = ref(false);
+    let lyricsPromise = null;
+    const lyricLower = new Map();
+    function ensureLyrics() {
+      if (window.LYRICS_DATA) { if (!lyricsReady.value) { prepLyrics(); lyricsReady.value = true; } return Promise.resolve(); }
+      if (!lyricsPromise) {
+        lyricsLoading.value = true;
+        lyricsPromise = new Promise(res => {
+          const el = document.createElement('script');
+          el.src = 'lyrics_data.js?' + Date.now();
+          el.onload = () => { prepLyrics(); lyricsLoading.value = false; lyricsReady.value = true; res(); };
+          el.onerror = () => { lyricsLoading.value = false; lyricsPromise = null; res(); };
+          document.head.appendChild(el);
+        });
+      }
+      return lyricsPromise;
+    }
+    function prepLyrics() { Object.entries(window.LYRICS_DATA || {}).forEach(([no, text]) => lyricLower.set(no, text.toLowerCase())); }
+    const lyricCoverage = computed(() => `${data.tracks.filter(t => t.lyricsState === 'text').length} of ${data.tracks.length} songs have lyrics.`);
+    const topKeywords = computed(() => {
+      const c = new Map();
+      data.tracks.forEach(t => (t.kw || []).forEach(k => { if (k !== 'instrumental') c.set(k, (c.get(k) || 0) + 1); }));
+      return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([word, n]) => ({ word, n }));
+    });
+    const lyricMatches = computed(() => {
+      lyricsReady.value;
+      const q = (lyricQuery.value || '').trim();
+      if (q.length < 2 || !window.LYRICS_DATA) return [];
+      const terms = [];
+      q.replace(/"([^"]+)"|(\S+)/g, (m, phrase, word) => { terms.push((phrase || word).trim()); return m; });
+      const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // whole words only: "all" must not match inside "really"
+      const wordRe = term => new RegExp('(?<![\\p{L}\\p{N}])' + esc(term).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}])', 'giu');
+      const res = terms.map(wordRe);
+      const whole = terms.length > 1 ? wordRe(terms.join(' ')) : null;      // the words together, in order
+      const marker = new RegExp(terms.map(x => '(?<![\\p{L}\\p{N}])' + esc(escHtml(x)).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}])').join('|'), 'giu');
+      const out = [];
+      for (const t of data.tracks) {
+        const text = window.LYRICS_DATA[String(t.no)];
+        if (!text) continue;
+        let score = 0, first = Infinity, ok = true;
+        for (const re of res) {
+          re.lastIndex = 0;
+          const m = text.match(re);
+          if (!m) { ok = false; break; }
+          score += Math.min(m.length, 25);
+          first = Math.min(first, text.search(re));
+        }
+        if (!ok) continue;
+        if (whole) { const w = text.search(whole); if (w >= 0) { score += 40; first = w; } }
+        const from = Math.max(0, first - 70), to = Math.min(text.length, first + 130);
+        const snippet = (from > 0 ? '… ' : '') + escHtml(text.slice(from, to).replace(/\s*\n\s*/g, ' / ')).replace(marker, m => `<mark>${m}</mark>`) + (to < text.length ? ' …' : '');
+        out.push({ t, score, snippet });
+      }
+      return out.sort((a, b) => b.score - a.score);
+    });
+    function searchLyrics(word) { lyricQuery.value = word; tab.value = 'lyrics'; }
+    const lyricNeighbours = computed(() => {
+      const t = selected.value;
+      if (!t || !t.lyr) return [];
+      const out = [];
+      for (const o of data.tracks) {
+        if (o.file === t.file || !o.lyr) continue;
+        let d = 0;
+        for (let i = 0; i < t.lyr.length; i++) d += t.lyr[i] * o.lyr[i];
+        if (d > 0.55) out.push({ t: o, score: d });
+      }
+      return out.sort((a, b) => b.score - a.score).slice(0, 6);
+    });
+
+    // ================= library map =================
+    const mapCanvas = ref(null), mapColor = ref('family');
+    const mapColorItems = [{ title: 'Genre family', value: 'family' }, { title: 'BPM', value: 'bpm' }, { title: 'Loudness', value: 'loudness' }, { title: 'Has lyrics', value: 'lyrics' }];
+    const mapReady = computed(() => data.tracks.some(t => t.xy));
+    function drawMap() {
+      destroyChart('map');
+      if (!mapCanvas.value || !mapReady.value) return;
+      const pts = data.tracks.filter(t => t.xy);
+      const pt = t => ({ x: t.xy[0], y: t.xy[1], t });
+      let datasets;
+      if (mapColor.value === 'family') {
+        const groups = {};
+        pts.forEach(t => (groups[t.family] = groups[t.family] || []).push(t));
+        datasets = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([f, list]) => ({
+          label: f, data: list.map(pt), backgroundColor: familyColor(f) + 'cc', pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }));
+      } else {
+        const val = mapColor.value === 'bpm' ? (t => t.bpm) : mapColor.value === 'loudness' ? (t => t.loudness) : (t => (t.lyricsState === 'text' ? 1 : 0));
+        const vs = pts.map(val).filter(v => v != null).sort((a, b) => a - b);
+        const lo = vs[Math.floor(vs.length * 0.02)] ?? 0, hi = vs[Math.floor(vs.length * 0.98)] ?? 1;
+        const color = t => {
+          const v = val(t);
+          if (v == null) return '#777';
+          if (mapColor.value === 'lyrics') return v ? '#39ff88cc' : '#ff2e8899';
+          return `hsl(${240 - clampN((v - lo) / (hi - lo || 1), 0, 1) * 240}, 80%, 55%)`;
+        };
+        datasets = [{ label: mapColor.value, data: pts.map(pt), backgroundColor: pts.map(color), pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }];
+      }
+      const onDecks = deckInfo.value.filter(d => d.visible && d.file).map(d => trackMap.get(d.file)).filter(t => t && t.xy);
+      if (onDecks.length) datasets.push({ label: 'On decks', data: onDecks.map(pt), pointStyle: 'rect', pointRadius: 9, pointHitRadius: 10, backgroundColor: 'rgba(255,255,255,.18)', borderColor: '#fff', borderWidth: 2 });
+      if (selected.value && selected.value.xy) datasets.push({ label: 'Selected', data: [pt(selected.value)], pointRadius: 12, pointHitRadius: 12, backgroundColor: 'transparent', borderColor: '#fff', borderWidth: 2 });
+      charts.map = new Chart(mapCanvas.value, {
+        type: 'scatter', data: { datasets },
+        options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: true },
+          scales: { x: { display: false }, y: { display: false } },
+          plugins: { legend: { display: mapColor.value === 'family', position: 'bottom', labels: { boxWidth: 10, filter: it => it.text !== 'On decks' && it.text !== 'Selected' } },
+            tooltip: { callbacks: { label: c => (c.raw.t ? `${c.raw.t.artist} – ${c.raw.t.track}` : ''),
+                                    afterLabel: c => (c.raw.t ? `${c.raw.t.family} · ${c.raw.t.bpm} BPM · ${c.raw.t.camelot || ''}` : '') } } },
+          onClick: (e, els) => { if (els.length) { const raw = charts.map.data.datasets[els[0].datasetIndex].data[els[0].index]; if (raw.t) openTrack(raw.t); } },
+          onHover: (e, els) => { if (e.native && e.native.target) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; } },
+      });
+    }
+    watch(mapColor, () => { if (tab.value === 'map') drawMap(); });
+    watch(() => deckInfo.value.map(d => d.file).join('|'), () => { if (tab.value === 'map') drawMap(); });
+
+    // ================= next track: rank every track against the current one =================
+    const nextBaseFile = ref(null), nextAuto = ref(true), nextPick = ref(null), nextRadar = ref(null);
+    const nextW = reactive({ genre: 50, tempo: 45, key: 35, sound: 40, energy: 20, lyrics: 25 });
+    const nextOpts = reactive({ tempoWin: 8, skipPlayed: true });
+    const nextLayers = [
+      { key: 'genre', label: 'Genre', color: '#ff2e88', hint: 'Same style scores highest, then same family and shared tags.' },
+      { key: 'tempo', label: 'Tempo', color: '#ffb020', hint: 'Close BPM, also counting half and double time.' },
+      { key: 'key', label: 'Key', color: '#39ff88', hint: 'Harmonic match on the Camelot wheel.' },
+      { key: 'sound', label: 'Sound', color: '#00e5ff', hint: 'Similar tonal balance, brightness and instruments.' },
+      { key: 'energy', label: 'Energy', color: '#b388ff', hint: 'Similar loudness and energy over the song.' },
+      { key: 'lyrics', label: 'Lyrics', color: '#ff8a65', hint: 'Songs about similar things (needs lyrics).' },
+    ];
+    const nextPresets = [
+      { name: 'Same vibe', hint: 'Stay in the same genre and sound', w: { genre: 80, tempo: 40, key: 30, sound: 70, energy: 30, lyrics: 30 } },
+      { name: 'Smooth mix', hint: 'Beat-match and key-match above all', w: { genre: 20, tempo: 90, key: 80, sound: 20, energy: 30, lyrics: 0 } },
+      { name: 'Change it up', hint: 'A different genre that still mixes', w: { genre: 0, tempo: 70, key: 60, sound: 0, energy: 50, lyrics: 0 } },
+    ];
+    function applyNextPreset(pr) { Object.assign(nextW, pr.w); }
+    const trackItems = computed(() => data.tracks.map(t => ({ file: t.file, label: `${t.artist} – ${t.track}` })));
+    // the chosen track, else whatever is loaded on a deck, else the song page's track
+    const nextBase = computed(() => (nextBaseFile.value ? trackMap.get(nextBaseFile.value) : null) || selected.value || null);
+    function pickBase(file) { nextAuto.value = false; nextBaseFile.value = file; }
+    watch(loadedDecks, list => {
+      if (!nextAuto.value || !list.length) return;
+      const d = list.find(x => x.playing) || list[0];
+      if (d.file !== nextBaseFile.value) nextBaseFile.value = d.file;
+    }, { immediate: true });
+    function suggestFrom(t) { nextAuto.value = false; nextBaseFile.value = t.file; tab.value = 'next'; }
+
+    const camelotParts = c => { const m = /^(\d{1,2})([AB])$/.exec(c || ''); return m ? { n: +m[1], l: m[2] } : null; };
+    function keyScore(a, b) {
+      const A = camelotParts(a.camelot), B = camelotParts(b.camelot);
+      if (!A || !B) return null;
+      const dn = Math.min(Math.abs(A.n - B.n), 12 - Math.abs(A.n - B.n));
+      if (A.l === B.l) return dn === 0 ? 1 : dn === 1 ? 0.9 : dn === 2 ? 0.5 : dn === 7 ? 0.4 : 0.05;
+      return dn === 0 ? 0.85 : dn === 1 ? 0.35 : 0;
+    }
+    function genreScore(a, b) {
+      if (a.subgenre && a.subgenre === b.subgenre) return 1;
+      const tags = t => new Set([...((t.fields && t.fields.subgenres) || []), ...((t.fields && t.fields.moods) || [])]);
+      const A = tags(a), B = tags(b);
+      let inter = 0;
+      A.forEach(x => { if (B.has(x)) inter++; });
+      const union = new Set([...A, ...B]).size;
+      return Math.min(1, (a.family === b.family ? 0.6 : 0) + (union ? inter / union : 0) * 0.4);
+    }
+    function tempoScore(a, b, win) {
+      if (!a.bpm || !b.bpm) return null;
+      const r = b.bpm / a.bpm;
+      return Math.max(0, 1 - Math.min(Math.abs(r - 1), Math.abs(r / 2 - 1), Math.abs(r * 2 - 1)) / (win / 100));
+    }
+    function meanEnergy(t) {
+      if (!t.sections || !t.sections.length) return null;
+      let sum = 0, tot = 0;
+      t.sections.forEach(x => { const d = x.end - x.start; sum += x.energy * d; tot += d; });
+      return tot ? sum / tot / 1.5 : null;
+    }
+    function energyScore(a, b) {
+      const parts = [], e1 = meanEnergy(a), e2 = meanEnergy(b);
+      if (a.loudness != null && b.loudness != null) parts.push(Math.max(0, 1 - Math.abs(a.loudness - b.loudness) / 6));
+      if (e1 != null && e2 != null) parts.push(Math.max(0, 1 - Math.abs(e1 - e2) / 0.5));
+      return parts.length ? parts.reduce((x, y) => x + y, 0) / parts.length : null;
+    }
+    function lyricScore(a, b) {
+      if (!a.lyr || !b.lyr) return null;
+      let d = 0;
+      for (let i = 0; i < a.lyr.length; i++) d += a.lyr[i] * b.lyr[i];
+      return clampN(d, 0, 1);
+    }
+    const nextSuggestions = computed(() => {
+      const base = nextBase.value;
+      if (!base) return [];
+      const onDecks = new Set(deckInfo.value.map(d => d.file));
+      const cands = data.tracks.filter(t => t.file !== base.file && !onDecks.has(t.file) && !(nextOpts.skipPlayed && playedFiles.value.includes(t.file)));
+      let soundRank = null;
+      if (base.tim) {
+        const dist = (u, v) => { let d = 0; for (let i = 0; i < u.length; i++) { const x = u[i] - v[i]; d += x * x; } return d; };
+        const arr = cands.filter(t => t.tim).map(t => [t, dist(base.tim, t.tim)]).sort((x, y) => x[1] - y[1]);
+        soundRank = new Map(arr.map(([t], i) => [t.file, 1 - i / arr.length]));
+      }
+      const rows = [];
+      for (const t of cands) {
+        const s = { genre: genreScore(base, t), tempo: tempoScore(base, t, nextOpts.tempoWin), key: keyScore(base, t),
+                    sound: soundRank ? (soundRank.get(t.file) ?? null) : null, energy: energyScore(base, t), lyrics: lyricScore(base, t) };
+        let sum = 0, wt = 0;
+        nextLayers.forEach(L => { if (s[L.key] != null && nextW[L.key] > 0) { sum += nextW[L.key] * s[L.key]; wt += nextW[L.key]; } });
+        if (!wt) continue;
+        rows.push({ t, s, total: sum / wt, tip: nextLayers.map(L => `${L.label} ${s[L.key] == null ? 'n/a' : Math.round(s[L.key] * 100) + '%'}`).join(' · ') });
+      }
+      return rows.sort((a, b) => b.total - a.total).slice(0, 20);
+    });
+    const nextPickRow = computed(() => nextSuggestions.value.find(r => r.t.file === nextPick.value) || nextSuggestions.value[0] || null);
+    function drawNextRadar() {
+      const r = nextPickRow.value;
+      if (!r || !nextRadar.value) return destroyChart('next');
+      radar('next', nextRadar.value, nextLayers.map(L => L.label), [{ label: 'Match', data: nextLayers.map(L => Math.round((r.s[L.key] ?? 0) * 100)), color: '#00e5ff' }], 100);
+    }
+    watch(nextPickRow, async () => { if (tab.value === 'next') { await nextTick(); drawNextRadar(); } });
+
+    // ?track=<number> opens that song's page (a shareable link, handy for testing)
+    { const qs = new URLSearchParams(location.search), q = qs.get('track'), t0 = q && data.tracks.find(x => String(x.no) === q);
+      if (t0) { selected.value = t0; if (!qs.get('tab')) tab.value = 'song'; nextTick(onSongOpened); }
+      if (qs.get('q')) { lyricQuery.value = qs.get('q'); ensureLyrics(); } }
+
+    // ================= page changes =================
+    watch(tab, async t => {
+      await nextTick();
+      if (pageScroll.value && t !== 'song') pageScroll.value.scrollTop = 0;
+      if (t === 'map') drawMap();
+      if (t === 'song') { if (selected.value) { scheduleSong(); drawSongRadar(); } }
+      if (t === 'next') drawNextRadar();
+      if (t === 'genres') drawGenreRadar();
+      if (t === 'lyrics' || (t === 'song' && selected.value && selected.value.lyricsState === 'text')) ensureLyrics();
+    });
+
     return { data, tab, search, dialog, selected, headers, filteredTracks, groupFilter, familyCounts, styleCount, medianBpm,
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
+             navItems, pageScroll, deckInfo, visibleDecks, loadedDecks, loadToDeck, loadFree, addToPlaylist, addToNewPlaylist, ensureActive,
+             songState, songError, songCursorLabel, songLyrics, songWrap, songEnergyCv, songWaveCv, songSpecCv, songRadar, songMove, songLeave,
+             lyricNeighbours, suggestFrom, searchLyrics,
+             mapCanvas, mapColor, mapColorItems, mapReady,
+             nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
+             lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
              jobs, serverOnline, startJob, stopJob, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,

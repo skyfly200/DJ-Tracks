@@ -38,11 +38,29 @@ Run from the repo root with `npm run <script>`.
 | `tag` | Label and tag new files with subgenre, mood and descriptors |
 | `infer` | Label tracks the tagger left Unclassified, from the same artist and from similar-sounding tracks |
 | `bpm` | Re-fit every track's BPM to the chosen BPM range (no audio re-analysis) |
+| `analyze:lyrics` | Fetch lyrics (tags first, then LRCLIB, a free service; only artist and title are sent) |
+| `lyrics:index` | Build the lyric search file, topic vectors and keywords |
+| `embed` | Place every track on the 2-D library map and compute sound vectors |
 | `similar` | Build the similar-songs index |
 | `export` | Rebuild `music_data.js` for the dashboard |
 | `update` | `download`, `tag`, `analyze`, `infer`, `analyze:metadata`, `similar`, `export` in sequence |
 
 `download` ends with a `pause`, so `update` waits for a keypress after the download step.
+
+## Pages
+
+The dashboard keeps the DJ Desk pinned at the top, a menu on the left, and the selected page on the right; only the page scrolls.
+
+- **Song:** opens from any track. Energy (a fine curve), waveform and a spectrogram "waterfall" share one time axis, with a tonal-balance
+  radar, tags, similar songs and lyrics. Buttons load it into a deck, add it to a playlist or ask for the next track. The fine energy curve and
+  waterfall are computed the first time you open a track (a few seconds) and then saved in `DJ Tracks/tracks_detail/`.
+- **Library map:** every track placed by how it sounds (t-SNE of tempo, loudness, tonal balance, instruments), coloured by genre, BPM, loudness
+  or whether it has lyrics. Click a point to open the song.
+- **Next track:** suggests what to play after a track (a deck, or any track), ranked on six layers you weight with sliders: genre, tempo, key,
+  sound, energy and lyrics. Presets: Same vibe, Smooth mix, Change it up.
+- **Lyrics search:** whole-word search across all lyrics, with matching phrases ranked first. Lyrics come from `analyze:lyrics`.
+- On the decks, **Master** makes one deck the sync master: the other decks' Sync buttons match its tempo. With no master chosen, Sync follows
+  the other playing deck.
 
 ## Caches, retries and refresh
 

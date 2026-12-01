@@ -16,3 +16,7 @@ yt-dlp.exe
 *.png
 *.webp
 *.info.json
+
+# Python bytecode
+__pycache__/
+*.pyc

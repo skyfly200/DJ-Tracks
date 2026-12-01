@@ -109,6 +109,23 @@ for r in rows:
         'camelot': camelot_of(b.get('key')),
         'compatible': compatible_of(camelot_of(b.get('key'))),
     })
+# library map position, sound vector and lyric layers (each optional: missing files just leave the fields out)
+embed = load('embedding.json')
+lyric_feats = load('lyrics_features.json')
+lyric_raw = load('analysis_lyrics.json')
+for t in tracks:
+    e = embed.get(t['file'])
+    if e:
+        t['xy'], t['tim'] = e['xy'], e['tim']
+    lf = lyric_feats.get(t['file'])
+    if lf:
+        t['kw'] = lf.get('kw') or []
+        if lf.get('vec'):
+            t['lyr'] = lf['vec']
+    lr = lyric_raw.get(t['file'])
+    if isinstance(lr, dict):
+        t['lyricsState'] = 'text' if (lr.get('text') or '').strip() else ('instrumental' if lr.get('instrumental') else 'none')
+
 # per-track heavy data (waveform peaks, beat grid) goes to tracks_data/<no>.json, loaded when a deck picks the track
 td_dir = os.path.join(MUSIC_DIR, 'tracks_data')
 os.makedirs(td_dir, exist_ok=True)
@@ -125,7 +142,8 @@ out = os.path.join(MUSIC_DIR, 'music_data.js')
 tmp_out = out + '.%d.tmp' % os.getpid()     # write beside it, then swap in: overlapping exports can never tear the file
 with open(tmp_out, 'w', encoding='utf-8') as fh:
     fh.write('window.MUSIC_DATA = ' + json.dumps({'tracks': tracks,
-        'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks), 'generated': time.time()},
+        'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks), 'hasEmbedding': bool(embed), 'hasLyrics': any(t.get('lyricsState') == 'text' for t in tracks),
+        'generated': time.time()},
         ensure_ascii=False) + ';\n')
 os.replace(tmp_out, out)
 print('tracks', len(tracks), 'basic', len(basic), 'advanced', len(adv), 'instruments', len(instr), 'metadata', len(meta_tracks), '->', out)

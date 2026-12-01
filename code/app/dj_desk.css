@@ -305,3 +305,6 @@
 
 /* no dB or percent numbers in the mixer unless asked for in settings */
 .dj-desk:not(.show-db) .chan .fv, .dj-desk:not(.show-db) .chan .knob .kv { display: none; }
+/* sync master */
+.dj-desk .tempo-btns button[data-act=sync] { grid-column: auto; }
+.dj-desk .tempo-btns button[data-act=master].on { background: linear-gradient(#ff9f1c, #d97706); color: #140a00; border-color: #7a3e00; }

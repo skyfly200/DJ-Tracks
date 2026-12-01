@@ -6,7 +6,7 @@ Only 127.0.0.1 is bound. Jobs are whitelisted below; the download command comes 
 Usage:
     python dashboard_server.py          then open http://127.0.0.1:8765/music_dashboard.html
 """
-import json, mimetypes, os, re, subprocess, sys, threading, time
+import hashlib, json, mimetypes, os, re, subprocess, sys, threading, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -31,6 +31,9 @@ JOBS = {
     'analyze_beats': ('Beat grids', ['analyze_beats.py'], False),
     'infer_genres': ('Infer missing genres', ['infer_genres.py'], True),
     'fold_bpm': ('Fit BPM to range', ['fix_bpm.py'], True),
+    'analyze_lyrics': ('Lyrics (LRCLIB)', ['analyze_lyrics.py'], False),
+    'lyrics_index': ('Lyric search and topics', ['lyrics_index.py'], True),
+    'embed': ('Library map (embedding)', ['embed_library.py'], True),
     'track_metadata': ('Structured tags (genre, moods, descriptors)', ['track_metadata.py'], True),
     'similar': ('Similar songs index (Faiss)', ['similar.py'], True),
 }
@@ -45,6 +48,12 @@ JOB_INFO = {
                       'writes': 'analysis_beats.json', 'needs': 'Uses the BPM from the basic analysis as a hint, so it runs after it.'},
     'infer_genres': {'what': 'Labels tracks the tagger left Unclassified, from the same artist\'s other tracks and from tracks that sound similar. Marked Inferred, never overwrites a real label.',
                      'writes': 'subgenre_sample.csv (Subgenre, Confidence)', 'needs': 'Needs the analyses. For better coverage set OPENROUTER_API_KEY so the tag step can use an LLM.'},
+    'analyze_lyrics': {'what': 'Fetches lyrics for each track: from the file tags if present, otherwise from LRCLIB, a free lyrics database. Only the artist and title are sent. Powers lyric search and the Lyrics layer in next-track matching.',
+                       'writes': 'analysis_lyrics.json', 'needs': 'Needs internet. Tracks it cannot find are retried a few times; instrumentals are recognised.'},
+    'lyrics_index': {'what': 'Builds the lyric search file and a topic vector and keywords for each song, so songs about similar things can be matched.',
+                     'writes': 'lyrics_data.js, lyrics_features.json', 'needs': 'Run after the lyrics are fetched.'},
+    'embed': {'what': 'Places every track on a 2-D map of the library from its sound (tempo, loudness, tonal balance, instruments) and computes the sound vectors used for matching.',
+              'writes': 'embedding.json', 'needs': 'Run after the analyses and the BPM fit.'},
     'fold_bpm': {'what': 'Re-fits every track\'s BPM to the BPM range set on the Basic analysis card by halving or doubling the raw estimate. No audio is re-analysed, so it takes seconds.',
                  'writes': 'analysis.json (bpm, bpm_raw, bpm_window)', 'needs': 'Runs after genres are labelled, because genre windows narrow the range.'},
     'analyze_advanced': {'what': 'Measures tonal balance (sub, bass, mids, air) and splits each track into energy sections.',
@@ -66,15 +75,16 @@ JOB_INFO = {
 }
 # run-all order. A failing step is recorded and the run carries on, so the export always happens.
 PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments',
-            'analyze_waveform', 'infer_genres', 'fold_bpm', 'analyze_metadata', 'similar', 'track_metadata', 'export']
+            'analyze_waveform', 'analyze_lyrics', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'analyze_metadata', 'similar',
+            'track_metadata', 'export']
 # jobs that cache per-track results and accept --refresh; the others always rebuild or retry on their own
-REFRESHABLE = {'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
-JOB_CACHE = {'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
+REFRESHABLE = {'analyze_lyrics', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
+JOB_CACHE = {'analyze_lyrics': 'analysis_lyrics.json', 'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
              'analyze_instruments': 'analysis_instruments.json', 'analyze_metadata': 'analysis_metadata.json',
              'analyze_waveform': 'analysis_waveform.json'}
 # jobs whose results only reach the app through an export
 AUTO_EXPORT = {'tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
-               'analyze_waveform', 'infer_genres', 'fold_bpm', 'track_metadata', 'similar'}
+               'analyze_waveform', 'analyze_lyrics', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'track_metadata', 'similar'}
 STATE_LOCK = threading.RLock()
 PIPE = {'running': False, 'steps': [], 'current': None, 'startedAt': None, 'endedAt': None, 'stop': False, 'proc': None}
 DATA_FILE = os.path.join(LIB, 'music_data.js')
@@ -158,6 +168,48 @@ def set_bpm_range(query):
     if code == 409:                           # already running: the new range is saved, the next run picks it up
         return 200, {'saved': st, 'note': 'saved; a re-fit is already running'}
     return code, dict(body, saved=st)
+
+
+DETAIL_DIR = os.path.join(LIB, 'tracks_detail')
+_DETAIL_LOCK = threading.Lock()
+DETAIL_COLS, DETAIL_BINS = 480, 48
+
+
+def track_detail(name):
+    """Fine energy curve and mel spectrogram ('waterfall') for one track, computed once and cached on disk."""
+    name = os.path.basename(name or '')
+    path = os.path.join(LIB, name)
+    if not name or not os.path.isfile(path):
+        return 404, {'error': 'track not found'}
+    cache_path = os.path.join(DETAIL_DIR, hashlib.sha1(name.encode('utf-8')).hexdigest()[:16] + '.json')
+    if os.path.exists(cache_path):
+        return 200, load_json(cache_path, {})
+    with _DETAIL_LOCK:                         # one at a time: each takes a few seconds of CPU
+        if os.path.exists(cache_path):
+            return 200, load_json(cache_path, {})
+        try:
+            import numpy as np
+            import librosa
+            y, sr = librosa.load(path, sr=22050, mono=True)
+            hop = max(512, len(y) // DETAIL_COLS)
+            S = librosa.feature.melspectrogram(y=y, sr=sr, n_fft=2048, hop_length=hop, n_mels=DETAIL_BINS, fmax=11025)[:, :DETAIL_COLS]
+            db = librosa.power_to_db(S, ref=np.max, top_db=70)
+            q = np.clip((db + 70) / 70 * 255, 0, 255).astype(np.uint8)
+            rms = librosa.feature.rms(y=y, frame_length=2048, hop_length=hop)[0][:S.shape[1]]
+            e = 20 * np.log10(rms + 1e-6)
+            lo, hi = np.percentile(e, 2), np.percentile(e, 99)
+            e = np.clip((e - lo) / max(1e-6, hi - lo), 0, 1.15)
+            e = np.convolve(np.pad(e, 1, mode='edge'), np.ones(3) / 3, mode='valid')
+            out = {'cols': int(q.shape[1]), 'bins': DETAIL_BINS, 'duration': round(len(y) / sr, 2),
+                   'energy': [round(float(x), 3) for x in e], 'spec': q.T.tolist()}
+        except Exception as ex:
+            return 500, {'error': f'could not analyse this track: {ex}'}
+        os.makedirs(DETAIL_DIR, exist_ok=True)
+        tmp = cache_path + '.%d.tmp' % os.getpid()
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(out, f, separators=(',', ':'))
+        os.replace(tmp, cache_path)
+        return 200, out
 
 
 def cache_info(name):
@@ -456,6 +508,9 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == '/api/stems':
             file = parse_qs(u.query).get('file', [''])[0]
             return self.send_json(200, stems_status(file))
+        if u.path == '/api/detail':
+            code, body = track_detail(parse_qs(u.query).get('file', [''])[0])
+            return self.send_json(code, body)
         if u.path == '/api/cache':
             return self.send_json(200, {'caches': cache_list()})
         if u.path == '/api/jobs':

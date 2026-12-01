@@ -3,6 +3,7 @@
 (function () {
   const DECK_IDS = ['a', 'b', 'c', 'd'];
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
+  let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
 
   function fmt(s) {
@@ -221,6 +222,26 @@
     const disc = deck.root.querySelector('.jog-disc');
     if (!disc || !deck.audio.duration) return;
     disc.style.transform = 'rotate(' + (((deck.audio.currentTime / JOG_SEC_PER_TURN) % 1) * 360).toFixed(1) + 'deg)';
+  }
+
+  // which deck a deck's Sync button follows: the chosen master, otherwise the other deck that is playing (or loaded)
+  function syncSource(id) {
+    if (syncMaster) return syncMaster === id ? null : decks[syncMaster];
+    const others = DECK_IDS.filter(x => x !== id && decks[x].track);
+    const four = document.querySelector('.dj-desk.four');
+    const pool = others.filter(x => four || x === 'a' || x === 'b');
+    const pick = pool.find(x => !decks[x].audio.paused) || pool[0];
+    return pick ? decks[pick] : null;
+  }
+  function refreshMasterUi() {
+    DECK_IDS.forEach(x => {
+      const r = decks[x].root, m = r.querySelector('[data-act=master]'), sy = r.querySelector('[data-act=sync]');
+      if (m) m.classList.toggle('on', syncMaster === x);
+      if (sy) {
+        sy.disabled = syncMaster === x;
+        sy.title = syncMaster === x ? 'This deck is the sync master: the other decks follow it' : (syncMaster ? 'Match this deck to the sync master (deck ' + syncMaster.toUpperCase() + ')' : "Match this deck to the other deck's tempo");
+      }
+    });
   }
 
   function load(byFile, deck, file) {
@@ -705,10 +726,12 @@
       });
       setupStems(deck);
       r.querySelector('[data-act=sync]').addEventListener('click', () => {
-        const other = decks[id === 'a' ? 'b' : 'a'];
-        if (!deck.track || !other.track || !other.track.bpm || !deck.track.bpm) return;
-        setRate(deck, other.track.bpm * other.audio.playbackRate / deck.track.bpm);
+        const src = syncSource(id);
+        if (!src || !deck.track || !deck.track.bpm || !src.track || !src.track.bpm) return;
+        setRate(deck, src.track.bpm * src.audio.playbackRate / deck.track.bpm);
       });
+      const masterBtn = r.querySelector('[data-act=master]');
+      if (masterBtn) masterBtn.addEventListener('click', () => { syncMaster = syncMaster === id ? null : id; refreshMasterUi(); });
       r.querySelectorAll('[data-act=bpm]').forEach(b => b.addEventListener('click', () => bpmAdjust(deck, Number(b.dataset.d))));
       r.querySelectorAll('[data-act=nudge]').forEach(b => b.addEventListener('click', () => nudge(deck, Number(b.dataset.d))));
       // hold to speed up (a quick pitch-preserving push), release to return
@@ -976,6 +999,32 @@
   }
 
   window.initDjDesk = initDjDesk;
+
+  // For the dashboard: what each deck holds, and loading a track into a deck
+  window.djDecks = function () {
+    if (!decks) return [];
+    const four = !!document.querySelector('.dj-desk.four');
+    return DECK_IDS.map((id, i) => {
+      const d = decks[id];
+      return { id, visible: four || i < 2, file: d.track ? d.track.file : null, playing: !d.audio.paused,
+               time: d.audio.currentTime || 0, duration: d.audio.duration || 0, bpm: effBpm(d), master: syncMaster === id };
+    });
+  };
+  window.djLoadDeck = function (file, id) {
+    if (!decks || !lib || !lib.get(file)) return false;
+    const four = !!document.querySelector('.dj-desk.four');
+    let deck;
+    if (id === 'free') {
+      const idle = DECK_IDS.slice(0, four ? 4 : 2).map(x => decks[x]).filter(d => d.audio.paused);
+      deck = idle.find(d => !d.track) || idle[0];
+      if (!deck) return false;
+    } else {
+      deck = decks[id];
+      if (!deck) return false;
+    }
+    load(lib, deck, file);
+    return deck.id;
+  };
 
   // Used by the dashboard's play buttons and drag-and-drop: load a library track onto a free deck and start it.
   window.djPlay = function (file) {
