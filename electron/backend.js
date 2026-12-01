@@ -1,4 +1,5 @@
-// Finds a Python interpreter, starts dashboard_server.py in the library folder,
+// Finds a Python interpreter, starts code/app/dashboard_server.py from the
+// DJ Library folder (the repo root, which holds code/ and DJ Tracks/),
 // waits for it to answer, and stops it (and the jobs it started) on quit.
 // Kept free of Electron imports so it can be tested with plain Node.
 'use strict';
@@ -10,7 +11,9 @@ const path = require('node:path');
 
 const HOST = '127.0.0.1';
 const PORT = 8765; // fixed in dashboard_server.py
-const SERVER_SCRIPT = 'dashboard_server.py';
+// Relative to the DJ Library folder. The server finds the music itself, in
+// '<DJ Library>/DJ Tracks'.
+const SERVER_SCRIPT = path.join('code', 'app', 'dashboard_server.py');
 const IS_WIN = process.platform === 'win32';
 
 function baseUrl() {

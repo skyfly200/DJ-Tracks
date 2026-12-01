@@ -50,7 +50,8 @@ test('starts the real dashboard server, then stops it', async () => {
 
 test('reports the error when the server crashes on start', async () => {
   const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'djt-'));
-  fs.writeFileSync(path.join(lib, 'dashboard_server.py'), 'raise SystemExit("boom: missing package")\n');
+  fs.mkdirSync(path.join(lib, 'code', 'app'), { recursive: true });
+  fs.writeFileSync(path.join(lib, 'code', 'app', 'dashboard_server.py'), 'raise SystemExit("boom: missing package")\n');
   const b = new Backend({ libraryDir: lib });
   await assert.rejects(b.start(), (e) => e.code === 'EXITED' && /boom: missing package/.test(e.message));
 });

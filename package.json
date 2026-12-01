@@ -9,6 +9,7 @@
   "scripts": {
     "download": "code\\downloader\\download-DJ-playlist.bat",
     "dashboard": "python -X utf8 code/app/dashboard_server.py",
+    "desktop": "npm --prefix electron start",
     "analyze": "npm run analyze:basic && npm run analyze:beats && npm run analyze:advanced && npm run analyze:instruments && npm run analyze:waveform",
     "analyze:basic": "python -X utf8 code/app/analyze_tracks.py",
     "analyze:advanced": "python -X utf8 code/app/analyze_advanced.py",

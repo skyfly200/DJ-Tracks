@@ -1,7 +1,7 @@
 # DJ Tracks desktop app (Electron)
 
-One window for the whole app. On launch it starts `dashboard_server.py` with your
-Python, waits for it on `http://127.0.0.1:8765`, then shows the library dashboard
+One window for the whole app. On launch it starts `code/app/dashboard_server.py`
+with your Python, waits for it on `http://127.0.0.1:8765`, then shows the library dashboard
 or the DJ desk. Quitting stops the server and any jobs it started.
 
 Nothing outside this folder changed: the web app and the Python backend run
@@ -12,21 +12,22 @@ exactly as they do in a browser.
 ```bash
 cd electron
 npm install
-npm start
+npm start          # or, from the repo root: npm run desktop
 ```
 
-In dev the library folder is the repo root, so it works from your existing
-checkout (music, analysis JSON and stems next to the scripts, as now).
+In dev the DJ Library folder is the repo root, so it works from your existing
+checkout: the server runs from `code/app/` and finds the music and generated
+data in `DJ Tracks/`, as with `npm run dashboard`.
 
 - **View → Library dashboard / DJ desk** (Ctrl/Cmd+1, Ctrl/Cmd+2) switches pages.
 - **File → Choose Python…** picks the interpreter that has your packages.
-- **File → Change library folder…**, **Restart backend**, **Open backend log**.
+- **File → Change DJ Library folder…**, **Restart backend**, **Open backend log**.
 - If a server is already running on port 8765 (started by hand), the app uses it
   and leaves it running on quit.
 
 Python is found in this order: `DJ_TRACKS_PYTHON`, the one chosen in the menu,
-a `.venv` / `venv` / `env` in the library folder, then `py -3` / `python`
-(Windows) or `python3` / `python`. The library folder can also be set with
+a `.venv` / `venv` / `env` in the DJ Library folder, then `py -3` / `python`
+(Windows) or `python3` / `python`. The DJ Library folder can also be set with
 `DJ_TRACKS_LIBRARY`.
 
 ## Build installers
@@ -43,8 +44,8 @@ Windows SmartScreen and macOS Gatekeeper will warn until a signing certificate
 is added. No app icon is set yet; add `build/icon.png` (512×512) and
 electron-builder picks it up.
 
-On first launch, a packaged app asks for the library folder (the one with
-`dashboard_server.py` and the music) and remembers it.
+On first launch, a packaged app asks for the DJ Library folder (the one with
+`code/` and `DJ Tracks/` inside) and remembers it.
 
 ## Tests
 
@@ -67,13 +68,15 @@ with *your* Python, the same way you run them today. This is deliberate:
   (or ROCm / MPS) build for stem separation, TensorFlow for YAMNet, Faiss,
   librosa. Bundling them makes a 3–6 GB installer per GPU flavour, and the
   CUDA build still has to match the user's driver.
-- The scripts read and write next to themselves (and two use a fixed
-  `E:\DJ Library\DJ Tracks` path), so code and library are one folder today.
+- The music folder is found relative to the code (`code/app/../../DJ Tracks`),
+  and the analysis scripts hardcode `E:\DJ Library\DJ Tracks` (`MUSIC_DIR`), so the
+  code has to sit in your DJ Library folder today.
 
 **Path to a fully self-contained installer**, once the open PRs settle:
 
-1. Split code from data: read the library folder from an env var / argument in
-   `dashboard_server.py` and the analysis scripts instead of their own folder.
+1. Let `dashboard_server.py` (`LIB`) and the analysis scripts (`MUSIC_DIR`) take
+   the music folder from an env var such as `DJ_TRACKS_MUSIC`. Code and data are
+   already in separate folders, so this is a small change.
 2. Ship the scripts and a standalone Python (python-build-standalone) as
    `extraResources`, and on first run create a venv in the user data folder,
    installing light packages from a lock file.
@@ -95,9 +98,8 @@ the app work fully offline.
 
 ## Known limits
 
-- Job status uses `tasklist` / `taskkill`, so the jobs panel only works on
-  Windows. The desktop app itself runs on macOS and Linux, but making
-  `alive()` / `stop_job()` in `dashboard_server.py` cross-platform is needed
-  there.
+- Job status uses `tasklist` / `taskkill` and the downloader uses `yt-dlp.exe`,
+  so jobs and downloads only work on Windows. The desktop app itself runs on
+  macOS and Linux.
 - The server port is fixed at 8765, so only one copy runs at a time (the app
   enforces a single instance).

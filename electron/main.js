@@ -29,7 +29,8 @@ function saveSettings(patch) {
   return next;
 }
 
-// Library folder = the folder holding dashboard_server.py and the music.
+// Library folder = the DJ Library folder (this repo): code/app/ holds the
+// server and web app, DJ Tracks/ holds the music and generated data.
 // Order: DJ_TRACKS_LIBRARY env, saved setting, then (in dev) this repo.
 function defaultLibraryDir() {
   const env = process.env.DJ_TRACKS_LIBRARY;
@@ -44,16 +45,16 @@ function defaultLibraryDir() {
 async function askForLibraryDir(win) {
   for (;;) {
     const r = await dialog.showOpenDialog(win, {
-      title: 'Choose your DJ Tracks library folder',
-      message: 'Pick the folder that contains dashboard_server.py and your music.',
+      title: 'Choose your DJ Library folder',
+      message: 'Pick the DJ Library folder: the one that contains code/ and DJ Tracks/.',
       properties: ['openDirectory'],
     });
     if (r.canceled || !r.filePaths[0]) return null;
     if (isLibraryDir(r.filePaths[0])) return r.filePaths[0];
     await dialog.showMessageBox(win, {
       type: 'warning',
-      message: 'That folder does not contain dashboard_server.py.',
-      detail: 'Choose the DJ Tracks folder (the one with the dashboard and scripts).',
+      message: 'That folder does not contain code/app/dashboard_server.py.',
+      detail: 'Choose the DJ Library folder (the one with code/ and DJ Tracks/ inside).',
     });
   }
 }
@@ -135,7 +136,7 @@ async function startBackend() {
   const settings = loadSettings();
   let libraryDir = defaultLibraryDir();
   if (!libraryDir) {
-    win.loadURL(statusPage('Choose your library folder'));
+    win.loadURL(statusPage('Choose your DJ Library folder'));
     libraryDir = await askForLibraryDir(win);
     if (!libraryDir) { app.quit(); return; }
     saveSettings({ libraryDir });

@@ -9,6 +9,8 @@ Python scripts plus a single-page Vue dashboard. See [README.md](README.md) for 
   `export_music_data.py`, `dashboard_server.py`, `music_dashboard.html` (Vue + Vuetify from a CDN), and the DJ Desk
   (`dj_desk*.html`, `dj_engine.js`, `dj_desk.css`).
 - `code/downloader/` yt-dlp and `archive.txt`.
+- `electron/` desktop app: starts `code/app/dashboard_server.py` and shows the dashboard in one window. Own `package.json`;
+  `npm run desktop` runs it. See `electron/README.md`.
 - `DJ Tracks/` the mp3s and every generated data file. **Git-ignored. Never commit it.** The scripts hardcode
   `E:\DJ Library\DJ Tracks` (`MUSIC_DIR`).
 
