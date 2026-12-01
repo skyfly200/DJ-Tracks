@@ -1,0 +1,66 @@
+{
+  "name": "dj-tracks-desktop",
+  "productName": "DJ Tracks",
+  "version": "0.1.0",
+  "description": "Desktop shell for DJ Tracks: starts the Python backend and opens the dashboard and DJ desk in one window.",
+  "main": "main.js",
+  "private": true,
+  "author": "Skyler Fly-Wilson",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/backend.test.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.skyfly200.djtracks",
+    "productName": "DJ Tracks",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "backend.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.music",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "DJ Tracks uses audio input only if you pick an input device."
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "category": "Audio"
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyfly200/DJ-Tracks.git"
+  }
+}

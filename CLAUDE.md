@@ -9,6 +9,8 @@ Python scripts plus a single-page Vue dashboard. See [README.md](README.md) for 
   `export_music_data.py`, `dashboard_server.py`, `music_dashboard.html` (Vue + Vuetify from a CDN), and the DJ Desk
   (`dj_desk*.html`, `dj_engine.js`, `dj_desk.css`).
 - `code/downloader/` yt-dlp and `archive.txt`.
+- `electron/` desktop app: starts `code/app/dashboard_server.py` and shows the dashboard in one window. Own `package.json`;
+  `npm run desktop` runs it. See `electron/README.md`.
 - `DJ Tracks/` the mp3s and every generated data file. **Git-ignored. Never commit it.** The scripts hardcode
   `E:\DJ Library\DJ Tracks` (`MUSIC_DIR`).
 
@@ -25,7 +27,8 @@ Python scripts plus a single-page Vue dashboard. See [README.md](README.md) for 
 - The dashboard reads `music_data.js`, written by `export_music_data.py`. Writes to shared data files must be atomic (write a temp file,
   then `os.replace`), because several jobs can finish at once.
 - The DJ Desk is mounted into `#dj-mount` and talks to the dashboard through `window.djDecks`, `window.djLoadDeck`, `window.djPlay` and
-  `window.djTrackData`.
+  `window.djTrackData`. Other sources add tracks with `window.djAddTracks` (see the rekordbox import, `rekordbox*.js`).
+- `npm test` runs the Node tests in `tests/` (rekordbox parsers against real rekordbox files in `tests/fixtures/rekordbox/`).
 - `dj_desk_markup.html` is fetched at runtime, so edit it directly; keep its `<div>` tags balanced.
 
 ## Working here

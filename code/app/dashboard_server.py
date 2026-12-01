@@ -554,7 +554,7 @@ def clear_cache(name):
     return 200, {'cleared': name, 'note': 'already empty'}
 
 
-# ---- on-demand stem separation (Demucs, htdemucs model) ----
+# ---- on-demand stem separation (Demucs htdemucs via separate_stems.py, GPU when available) ----
 STEMS_DIR = os.path.join(LIB, 'stems')
 STEM_NAMES = ['vocals', 'drums', 'bass', 'other']
 
@@ -572,7 +572,10 @@ def stems_status(name):
     state = load_json(STATE, {})
     pid = state.get('stems:' + name, {}).get('pid')
     if alive(pid):
-        return {'status': 'running'}
+        # separate_stems.py writes its device and segment progress here
+        prog = load_json(os.path.join(STEMS_DIR, 'logs', base + '.json'), {})
+        return {'status': 'running', 'device': prog.get('device'), 'deviceKey': prog.get('deviceKey'),
+                'done': prog.get('done'), 'total': prog.get('total'), 'stage': prog.get('stage')}
     return {'status': 'none'}
 
 
@@ -584,8 +587,15 @@ def start_stems(name):
         return 200, st
     os.makedirs(os.path.join(STEMS_DIR, 'logs'), exist_ok=True)
     log = open(os.path.join(STEMS_DIR, 'logs', _stem_base(name) + '.log'), 'w', encoding='utf-8')
-    proc = subprocess.Popen([sys.executable, '-m', 'demucs.separate', '-n', 'htdemucs', '-o', STEMS_DIR,
-                             os.path.join(LIB, name)], cwd=LIB, stdout=log, stderr=subprocess.STDOUT)
+    # separate_stems.py picks the GPU automatically (CUDA/ROCm/XPU/MPS/DirectML, else CPU) and
+    # batches segments; it writes the same stems/htdemucs/<track>/<stem>.wav layout as demucs.separate
+    try:
+        os.remove(os.path.join(STEMS_DIR, 'logs', _stem_base(name) + '.json'))
+    except OSError:
+        pass
+    proc = subprocess.Popen([sys.executable, '-X', 'utf8', os.path.join(CODE, 'separate_stems.py'),
+                             os.path.join(LIB, name), '--out', STEMS_DIR],
+                            cwd=LIB, stdout=log, stderr=subprocess.STDOUT)
     state = load_json(STATE, {})
     state['stems:' + name] = {'pid': proc.pid, 'startedAt': time.strftime('%Y-%m-%d %H:%M:%S')}
     save_state(state)

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DJ Desk</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="dj_desk.css" rel="stylesheet">
@@ -19,7 +21,14 @@
 <body>
 <div id="mount"></div>
 <script src="music_data.js"></script>
+<script src="rekordbox.js"></script>
+<script src="rekordbox_import.js"></script>
+<script src="dj_controls.js"></script>
 <script src="dj_engine.js"></script>
+<script src="dj_midi.js"></script>
+<script src="dj_mapping_panel.js"></script>
+<script src="leap_gestures.js"></script>
+<script src="leap_control.js"></script>
 <script>
   fetch('dj_desk_markup.html', { cache: 'no-store' })
     .then(r => r.text())
