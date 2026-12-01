@@ -414,7 +414,7 @@
 .dj-desk .ctl-group { flex: 1 1 auto; display: flex; flex-direction: column; gap: 5px; min-width: 0;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 5px 6px 6px; }
 .dj-desk .grp-label { font-size: 9px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); line-height: 1; }
-.dj-desk .grp-body { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+.dj-desk .grp-body { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .dj-desk .grp-body > button, .dj-desk .grp-body > .seg { flex: 1 1 auto; }
 .dj-desk .grp-body .seg > button, .dj-desk .deck-foot button { flex: 1 1 auto; }
 .dj-desk .deck-foot button.play { flex: 0 0 auto; }
