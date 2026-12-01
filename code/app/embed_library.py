@@ -1,9 +1,10 @@
 """Place every track in a 2-D map of the library, and compute the sound vectors the Next track page matches on.
 
-Reads the analyses and writes embedding.json: {file: {"xy": [x, y], "tim": [sound vector]}}, merged into music_data.js by the
+Reads the analyses and writes embedding.json: {file: {"xy": [x, y], "xyz": [x, y, z], "tim": [sound vector]}}, merged into music_data.js by the
 export.
   xy   t-SNE of tempo, loudness, tonal balance, instruments and mode (about 40 numbers per track): tracks that sound alike land
        close together. Genre labels are deliberately not used, so the map is an independent check on them.
+  xyz  the same with 3 components, for the 3-D view of the map
   tim  the timbre part only (tonal balance, brightness, instruments), standardised, for "sounds like" matching
 
 Usage:  python embed_library.py
@@ -31,13 +32,17 @@ def main():
     pts = X[idx]
     xy = TSNE(n_components=2, perplexity=min(30, max(5, len(idx) // 4)), init='pca', learning_rate='auto', random_state=0).fit_transform(pts)
     xy = (xy - xy.mean(axis=0)) / (xy.std(axis=0) + 1e-9)
-    print('[2/3] projected to 2-D', flush=True)
+    # a second, 3-component run gives the map its depth axis; the 2-D positions above stay exactly as they were
+    xyz = TSNE(n_components=3, perplexity=min(30, max(5, len(idx) // 4)), init='pca', learning_rate='auto', random_state=0).fit_transform(pts)
+    xyz = (xyz - xyz.mean(axis=0)) / (xyz.std(axis=0) + 1e-9)
+    print('[2/3] projected to 2-D and 3-D', flush=True)
 
     # timbre: columns after tempo (0) and loudness (1): tonal 6, centroid, flatness, instruments..., stops before the mode column
     tim = pts[:, 2:-1]
     out = {}
     for n, i in enumerate(idx):
         out[rows[i]['File']] = {'xy': [round(float(xy[n, 0]), 3), round(float(xy[n, 1]), 3)],
+                                'xyz': [round(float(v), 3) for v in xyz[n]],
                                 'tim': [round(float(v), 2) for v in tim[n]]}
     tmp = OUT_PATH + '.%d.tmp' % os.getpid()
     with open(tmp, 'w', encoding='utf-8') as f:

@@ -23,7 +23,13 @@
   .reload-fab { position: fixed !important; right: 22px; bottom: 22px; z-index: 2500; }
   .song-viz canvas { width: 100%; display: block; border-radius: 6px; background: rgba(0,0,0,.35); }
   .song-viz .viz-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 8px 0 3px; }
-  .map-box { position: relative; height: 62vh; min-height: 420px; }
+  .map-box { position: relative; height: 62vh; min-height: 420px; margin-top: 8px; }
+  .map-box canvas { width: 100%; height: 100%; display: block; }
+  .map-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
+  .map-range { padding: 0 4px; }
+  .map-tip { position: absolute; pointer-events: none; z-index: 5; background: rgba(10,10,20,.92); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 5px 8px; font-size: 12px; max-width: 320px; }
+  .map-legend { position: absolute; left: 8px; bottom: 6px; right: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; pointer-events: none; }
+  .map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
   .match-bars { display: flex; gap: 2px; height: 6px; }
   .match-bars span { flex: 1; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; position: relative; }
   .match-bars span i { position: absolute; left: 0; bottom: 0; top: 0; }
@@ -711,11 +717,54 @@
                     Genre labels are not used, so a block of one colour means the labels agree with the sound. Click a point to open the song.
                   </div>
                 </div>
-                <v-select v-model="mapColor" :items="mapColorItems" label="Colour by" density="compact" hide-details style="max-width: 200px"></v-select>
+                <v-btn-toggle v-model="mapMode" mandatory density="compact" variant="outlined" divided color="primary">
+                  <v-btn value="3d" size="small">3D</v-btn><v-btn value="2d" size="small">2D</v-btn>
+                </v-btn-toggle>
               </div>
               <div v-if="!mapReady" class="pa-6 text-body-2">No map yet. Run <b>Library map</b> on the Analyze / Import page, or Run all analysis.</div>
-              <div v-show="mapReady" class="map-box"><canvas ref="mapCanvas"></canvas></div>
-              <div v-if="mapReady" class="text-caption mt-2">Squares are the tracks on your decks. The white ring is the selected song.</div>
+              <div v-if="mapReady" class="map-controls">
+                <v-select v-model="mapColor" :items="mapColorItems" label="Colour by" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.x" :items="mapAxisItems" label="X axis" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.y" :items="mapAxisItems" label="Y axis" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.z" :items="mapAxisItems" label="Z axis (depth)" density="compact" hide-details :disabled="mapMode === '2d'"></v-select>
+                <v-select v-model="mapFamilies" :items="mapFamilyItems" label="Show genre families" density="compact" hide-details multiple chips closable-chips clearable
+                          placeholder="All families"></v-select>
+                <div class="map-range">
+                  <div class="text-caption">BPM {{ mapBpm[0] }} to {{ mapBpm[1] }}</div>
+                  <v-range-slider v-model="mapBpm" :min="mapBpmBounds[0]" :max="mapBpmBounds[1]" :step="1" density="compact" hide-details color="primary"></v-range-slider>
+                </div>
+                <div class="map-range">
+                  <div class="text-caption">Point size {{ mapSize }}</div>
+                  <v-slider v-model="mapSize" :min="1.5" :max="9" :step="0.5" density="compact" hide-details color="primary"></v-slider>
+                </div>
+              </div>
+              <div v-if="mapReady" class="d-flex align-center flex-wrap ga-2 mt-2">
+                <v-btn size="small" variant="tonal" prepend-icon="mdi-restore" @click="mapView('home')">Reset view</v-btn>
+                <template v-if="mapMode === '3d'">
+                  <v-btn size="small" variant="text" @click="mapView('front')">Front</v-btn>
+                  <v-btn size="small" variant="text" @click="mapView('side')">Side</v-btn>
+                  <v-btn size="small" variant="text" @click="mapView('top')">Top</v-btn>
+                  <v-switch v-model="mapSpin" label="Auto-rotate" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                </template>
+                <v-switch v-model="mapBox" label="Axes box" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                <v-switch v-model="mapHide" label="Hide filtered (else dim)" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                <v-spacer></v-spacer>
+                <span class="text-caption">{{ mapShown }} of {{ mapTotal }} tracks shown</span>
+              </div>
+              <div v-show="mapReady" class="map-box">
+                <canvas ref="mapCanvas"></canvas>
+                <div v-if="mapTip" class="map-tip" :style="{ left: mapTip.x + 14 + 'px', top: mapTip.y + 14 + 'px' }">
+                  <b>{{ mapTip.t.artist }} – {{ mapTip.t.track }}</b><br>{{ mapTip.t.family }} · {{ mapTip.t.bpm }} BPM · {{ mapTip.t.camelot || '' }}
+                </div>
+                <div v-if="mapReady && mapColor === 'family'" class="map-legend">
+                  <span v-for="f in mapLegend" :key="f"><i :style="{ background: familyColor(f) }"></i>{{ f }}</span>
+                </div>
+              </div>
+              <div v-if="mapReady" class="text-caption mt-2">
+                <template v-if="mapMode === '3d'">Drag to rotate, right-drag or Shift-drag to pan, scroll to zoom, double-click to reset. </template>
+                <template v-else>Drag to pan, scroll to zoom, double-click to reset. </template>
+                Squares are the tracks on your decks. The white ring is the selected song.
+              </div>
             </v-card>
           </v-window-item>
 
@@ -877,6 +926,7 @@
 <script src="dj_controls.js"></script>
 <script src="dj_engine.js"></script>
 <script src="dj_midi.js"></script>
+<script src="map3d.js"></script>
 <script src="dj_mapping_panel.js"></script>
 <script src="leap_gestures.js"></script>
 <script src="leap_control.js"></script>
@@ -2428,48 +2478,79 @@ createApp({
       return out.sort((a, b) => b.score - a.score).slice(0, 6);
     });
 
-    // ================= library map =================
+    // ================= library map (3-D, see map3d.js) =================
     const mapCanvas = ref(null), mapColor = ref('family');
     const mapColorItems = [{ title: 'Genre family', value: 'family' }, { title: 'BPM', value: 'bpm' }, { title: 'Loudness', value: 'loudness' }, { title: 'Has lyrics', value: 'lyrics' }];
     const mapReady = computed(() => data.tracks.some(t => t.xy));
+    const mapHas3d = data.tracks.some(t => t.xyz);
+    const mapMode = ref(loadJSON('mapMode', '3d'));
+    const mapAxes = reactive(Object.assign({ x: 'mx', y: 'my', z: mapHas3d ? 'mz' : 'loudness' }, loadJSON('mapAxes', {})));
+    const mapAxisItems = [{ title: 'Map X (sound)', value: 'mx' }, { title: 'Map Y (sound)', value: 'my' }, ...(mapHas3d ? [{ title: 'Map Z (sound)', value: 'mz' }] : []),
+      { title: 'BPM', value: 'bpm' }, { title: 'Loudness', value: 'loudness' }, { title: 'Duration (min)', value: 'duration' },
+      { title: 'Bass', value: 'bass' }, { title: 'Air (highs)', value: 'air' }, { title: 'Release year', value: 'releaseYear' }];
+    if (!mapAxisItems.some(i => i.value === mapAxes.z)) mapAxes.z = mapHas3d ? 'mz' : 'loudness';
+    const mapSize = ref(3.4), mapSpin = ref(false), mapBox = ref(true), mapHide = ref(false), mapFamilies = ref([]), mapTip = ref(null);
+    const mapBpmBounds = (() => {
+      const v = data.tracks.filter(t => t.xy && typeof t.bpm === 'number').map(t => t.bpm);
+      return v.length ? [Math.floor(Math.min(...v)), Math.ceil(Math.max(...v))] : [60, 200];
+    })();
+    const mapBpm = ref([...mapBpmBounds]);
+    const mapFamilyItems = computed(() => familyCounts.value.map(f => f.name));
+    const mapLegend = computed(() => {
+      const c = {}; data.tracks.forEach(t => { if (t.xy) c[t.family] = (c[t.family] || 0) + 1; });
+      return Object.entries(c).sort((a, b) => b[1] - a[1]).map(e => e[0]).slice(0, 14);
+    });
+    const mapShown = ref(0), mapTotal = computed(() => data.tracks.filter(t => t.xy).length);
+    let map3d = null;
+    const mapView = name => { if (map3d) map3d.setView(name); };
+    function mapAxisValue(t, key, flat) {
+      const p = flat || !t.xyz ? t.xy : t.xyz;
+      if (key === 'mx') return p[0];
+      if (key === 'my') return p[1];
+      if (key === 'mz') return t.xyz ? t.xyz[2] : 0;
+      return fieldVal(t, key);
+    }
+    const mapAxisTitle = k => (mapAxisItems.find(i => i.value === k) || { title: k }).title.replace(/ \(.*\)/, '');
     function drawMap() {
-      destroyChart('map');
       if (!mapCanvas.value || !mapReady.value) return;
-      const pts = data.tracks.filter(t => t.xy);
-      const pt = t => ({ x: t.xy[0], y: t.xy[1], t });
-      let datasets;
-      if (mapColor.value === 'family') {
-        const groups = {};
-        pts.forEach(t => (groups[t.family] = groups[t.family] || []).push(t));
-        datasets = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([f, list]) => ({
-          label: f, data: list.map(pt), backgroundColor: familyColor(f) + 'cc', pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }));
-      } else {
+      const flat = mapMode.value === '2d';
+      if (!map3d) map3d = Map3D.create(mapCanvas.value, {
+        onPick: p => { if (p.t) openTrack(p.t); },
+        onHover: (p, x, y) => { mapTip.value = p && p.t ? { t: p.t, x, y } : null; },
+      });
+      const all = data.tracks.filter(t => t.xy);
+      const keys = [mapAxes.x, mapAxes.y, mapAxes.z];
+      const scale = keys.map(k => Map3D.axisScaler(all.map(t => mapAxisValue(t, k, flat))));
+      const xyz = t => ({ x: scale[0](mapAxisValue(t, keys[0], flat)), y: scale[1](mapAxisValue(t, keys[1], flat)), z: flat ? 0 : scale[2](mapAxisValue(t, keys[2], flat)) });
+      const fams = new Set(mapFamilies.value);
+      const [bLo, bHi] = mapBpm.value, fullBpm = bLo <= mapBpmBounds[0] && bHi >= mapBpmBounds[1];
+      const passes = t => (!fams.size || fams.has(t.family)) && (fullBpm || (typeof t.bpm === 'number' && t.bpm >= bLo && t.bpm <= bHi));
+      let color;
+      if (mapColor.value === 'family') color = t => familyColor(t.family);
+      else {
         const val = mapColor.value === 'bpm' ? (t => t.bpm) : mapColor.value === 'loudness' ? (t => t.loudness) : (t => (t.lyricsState === 'text' ? 1 : 0));
-        const vs = pts.map(val).filter(v => v != null).sort((a, b) => a - b);
+        const vs = all.map(val).filter(v => v != null).sort((a, b) => a - b);
         const lo = vs[Math.floor(vs.length * 0.02)] ?? 0, hi = vs[Math.floor(vs.length * 0.98)] ?? 1;
-        const color = t => {
+        color = t => {
           const v = val(t);
           if (v == null) return '#777';
-          if (mapColor.value === 'lyrics') return v ? '#39ff88cc' : '#ff2e8899';
+          if (mapColor.value === 'lyrics') return v ? '#39ff88' : '#ff2e88';
           return `hsl(${240 - clampN((v - lo) / (hi - lo || 1), 0, 1) * 240}, 80%, 55%)`;
         };
-        datasets = [{ label: mapColor.value, data: pts.map(pt), backgroundColor: pts.map(color), pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }];
       }
-      const onDecks = deckInfo.value.filter(d => d.visible && d.file).map(d => trackMap.get(d.file)).filter(t => t && t.xy);
-      if (onDecks.length) datasets.push({ label: 'On decks', data: onDecks.map(pt), pointStyle: 'rect', pointRadius: 9, pointHitRadius: 10, backgroundColor: 'rgba(255,255,255,.18)', borderColor: '#fff', borderWidth: 2 });
-      if (selected.value && selected.value.xy) datasets.push({ label: 'Selected', data: [pt(selected.value)], pointRadius: 12, pointHitRadius: 12, backgroundColor: 'transparent', borderColor: '#fff', borderWidth: 2 });
-      charts.map = new Chart(mapCanvas.value, {
-        type: 'scatter', data: { datasets },
-        options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: true },
-          scales: { x: { display: false }, y: { display: false } },
-          plugins: { legend: { display: mapColor.value === 'family', position: 'bottom', labels: { boxWidth: 10, filter: it => it.text !== 'On decks' && it.text !== 'Selected' } },
-            tooltip: { callbacks: { label: c => (c.raw.t ? `${c.raw.t.artist} – ${c.raw.t.track}` : ''),
-                                    afterLabel: c => (c.raw.t ? `${c.raw.t.family} · ${c.raw.t.bpm} BPM · ${c.raw.t.camelot || ''}` : '') } } },
-          onClick: (e, els) => { if (els.length) { const raw = charts.map.data.datasets[els[0].datasetIndex].data[els[0].index]; if (raw.t) openTrack(raw.t); } },
-          onHover: (e, els) => { if (e.native && e.native.target) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; } },
-      });
+      let pts = all.map(t => Object.assign(xyz(t), { color: color(t), dim: !passes(t), t }));
+      if (mapHide.value) pts = pts.filter(p => !p.dim);
+      mapShown.value = pts.filter(p => !p.dim).length;
+      const overlays = [];
+      deckInfo.value.filter(d => d.visible && d.file).map(d => trackMap.get(d.file)).filter(t => t && t.xy).forEach(t => overlays.push(Object.assign(xyz(t), { kind: 'deck' })));
+      if (selected.value && selected.value.xy) overlays.push(Object.assign(xyz(selected.value), { kind: 'sel' }));
+      map3d.set({ flat, pointSize: mapSize.value, showBox: mapBox.value, autoRotate: mapSpin.value && tab.value === 'map' });
+      map3d.setData(pts, overlays, flat ? [mapAxisTitle(keys[0]), mapAxisTitle(keys[1]), ''] : keys.map(mapAxisTitle));
     }
-    watch(mapColor, () => { if (tab.value === 'map') drawMap(); });
+    watch([mapColor, mapMode, () => mapAxes.x, () => mapAxes.y, () => mapAxes.z, mapFamilies, mapBpm, mapSize, mapBox, mapHide, mapSpin], () => {
+      saveJSON('mapMode', mapMode.value); saveJSON('mapAxes', { x: mapAxes.x, y: mapAxes.y, z: mapAxes.z });
+      if (tab.value === 'map') drawMap();
+    });
     watch(() => deckInfo.value.map(d => d.file).join('|'), () => { if (tab.value === 'map') drawMap(); });
 
     // ================= next track: rank every track against the current one =================
@@ -2580,7 +2661,7 @@ createApp({
     watch(tab, async t => {
       await nextTick();
       if (pageScroll.value && t !== 'song') pageScroll.value.scrollTop = 0;
-      if (t === 'map') drawMap();
+      if (t === 'map') drawMap(); else if (map3d) map3d.set({ autoRotate: false });
       if (t === 'song') { if (selected.value) { scheduleSong(); drawSongRadar(); } }
       if (t === 'next') drawNextRadar();
       if (t === 'genres') drawGenreRadar();
@@ -2594,7 +2675,7 @@ createApp({
              navItems, pageScroll, deckInfo, visibleDecks, loadedDecks, loadToDeck, loadFree, addToPlaylist, addToNewPlaylist, ensureActive,
              songState, songError, songCursorLabel, songLyrics, songWrap, songEnergyCv, songWaveCv, songSpecCv, songRadar, songMove, songLeave,
              lyricNeighbours, suggestFrom, searchLyrics,
-             mapCanvas, mapColor, mapColorItems, mapReady,
+             mapCanvas, mapColor, mapColorItems, mapReady, mapMode, mapAxes, mapAxisItems, mapSize, mapSpin, mapBox, mapHide, mapFamilies, mapFamilyItems, mapBpm, mapBpmBounds, mapLegend, mapShown, mapTotal, mapTip, mapView,
              nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
              lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
              dl, dlForm, dlBusy, dlDirty, saveDownload, runDownload,
