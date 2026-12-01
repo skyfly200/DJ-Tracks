@@ -1,0 +1,31 @@
+/* Record loader: a small vinyl record that plays while the page loads.
+   Markup and behaviour live in record_loader.js. Colours follow favicon.svg. */
+.record-loader {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(900px 400px at 10% -20%, rgba(255,46,136,.22), transparent 60%),
+              radial-gradient(800px 400px at 110% -10%, rgba(0,229,255,.16), transparent 55%), #07070d;
+  color: #9a9ab8; font: 500 12px Orbitron, Inter, system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase;
+  transition: opacity .35s ease, visibility 0s linear .35s;
+}
+.record-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.record-loader svg { width: 120px; height: 120px; overflow: visible; filter: drop-shadow(0 6px 18px rgba(255,46,136,.18)); }
+
+/* the disc spins at 33⅓ rpm feel, a touch faster so it reads as "playing" */
+.record-loader .rl-disc { transform-origin: 32px 32px; animation: rl-spin 1.2s linear infinite; }
+/* the tonearm swings onto the record, then rides it with a small wobble */
+.record-loader .rl-arm { transform-origin: 58px 6px; animation: rl-arm-in .7s cubic-bezier(.3,1.4,.5,1) both, rl-arm-ride 2.4s ease-in-out .7s infinite; }
+.record-loader .rl-dots i { animation: rl-dot 1.2s ease-in-out infinite; font-style: normal; }
+.record-loader .rl-dots i:nth-child(2) { animation-delay: .2s; }
+.record-loader .rl-dots i:nth-child(3) { animation-delay: .4s; }
+
+@keyframes rl-spin { to { transform: rotate(360deg); } }
+@keyframes rl-arm-in { from { transform: rotate(-28deg); } to { transform: rotate(0deg); } }
+@keyframes rl-arm-ride { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes rl-dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+/* no spinning or swinging for people who ask for less motion: a still record and a plain label */
+@media (prefers-reduced-motion: reduce) {
+  .record-loader, .record-loader .rl-disc, .record-loader .rl-arm, .record-loader .rl-dots i { animation: none; transition: none; }
+  .record-loader .rl-dots i { opacity: 1; }
+}

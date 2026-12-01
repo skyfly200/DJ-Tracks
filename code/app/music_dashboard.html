@@ -31,7 +31,6 @@
   .lyrics-text { white-space: pre-wrap; max-height: 360px; overflow: auto; font-size: 13px; line-height: 1.55; }
   /* hide the raw {{ templates }} and unstyled v- tags until Vue has mounted */
   [v-cloak] { display: none !important; }
-  body:has(#app[v-cloak])::before { content: 'Loading DJ Library…'; display: block; padding: 24px; color: #9aa; font: 14px Inter, system-ui, sans-serif; letter-spacing: .08em; }
   :root { color-scheme: light dark; }
   body { margin: 0; }
   .chart-box { position: relative; height: 340px; }
@@ -137,6 +136,8 @@
   .player-bar { background: linear-gradient(180deg, #111124 0%, #07070d 100%) !important; }
   .v-footer.player-bar { left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100% !important; padding-left: 24px !important; padding-right: 24px !important; }
 </style>
+<link href="record_loader.css" rel="stylesheet">
+<script src="record_loader.js" data-ready="#app:not([v-cloak])" data-label="Loading DJ Library"></script>
 </head>
 <body>
 <div id="app" v-cloak>
