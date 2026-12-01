@@ -53,6 +53,12 @@
   // display text for each control
   const FMT = {
     rate: v => ((v - 1) * 100).toFixed(1) + '%',
+    // tempo shift from the original BPM: "+4.2% · +5.4 BPM" (BPM part is "--" with no track BPM)
+    shift: (bpm, v) => {
+      const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1);
+      const pct = (v - 1) * 100;
+      return sg(Number(pct.toFixed(1))) + '% · ' + (bpm ? sg(Number((bpm * (v - 1)).toFixed(1))) : '--') + ' BPM';
+    },
     low: v => v.toFixed(1) + ' dB', mid: v => v.toFixed(1) + ' dB', high: v => v.toFixed(1) + ' dB',
     vol: v => Math.round(v * 100) + '%',
     gain: db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
@@ -172,6 +178,8 @@
   function updateBpm(deck) {
     const b = effBpm(deck);
     deck.root.querySelector('[data-f=bpm]').textContent = b ? b.toFixed(1) : '--.-';
+    const sh = deck.root.querySelector('[data-f=shift]');
+    if (sh) sh.textContent = FMT.shift(deck.track && deck.track.bpm, deck.audio.playbackRate);
   }
 
   // set tempo and keep the tempo fader, readout and BPM in step
