@@ -23,10 +23,9 @@
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
-              <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button>
-              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
-              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -40,18 +39,37 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-          <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
-          <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output">🎧</button>
-          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
-          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
-          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
-          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
-          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
-          <button data-act="loopHalve" title="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop">×2</button>
-          <button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)">4▶▶</button>
-          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
-          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+          <div class="ctl-group grp-transport" role="group" aria-label="Transport">
+            <div class="grp-label">Transport</div>
+            <div class="grp-body">
+              <button class="play" data-act="play" title="Play or pause this deck">▶</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
+            </div>
+          </div>
+          <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
+            <div class="grp-label">Nudge</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
+              <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-loop" role="group" aria-label="Loop">
+            <div class="grp-label">Loop</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
+              <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
+              <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
+            <div class="grp-label">Stems</div>
+            <div class="grp-body">
+              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+            </div>
+          </div>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
@@ -161,10 +179,10 @@
           </div>
         </div>
         <div class="xf-row">
-          <span class="small">A</span>
+          <span class="xf-end xf-a">A</span>
           <div class="sqfader hfader" data-for="xfader"><div class="sqtrack"></div><div class="sqh"></div></div>
           <input type="range" hidden min="0" max="1" step="0.001" value="0.5" data-role="xfader">
-          <span class="small">B</span>
+          <span class="xf-end xf-b">B</span>
         </div>
       </div>
       <dialog class="dj-settings" data-role="settingsModal">
@@ -246,10 +264,9 @@
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
-              <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button>
-              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
-              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -263,18 +280,37 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-          <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
-          <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output">🎧</button>
-          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
-          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
-          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
-          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
-          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
-          <button data-act="loopHalve" title="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop">×2</button>
-          <button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)">4▶▶</button>
-          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
-          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+          <div class="ctl-group grp-transport" role="group" aria-label="Transport">
+            <div class="grp-label">Transport</div>
+            <div class="grp-body">
+              <button class="play" data-act="play" title="Play or pause this deck">▶</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
+            </div>
+          </div>
+          <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
+            <div class="grp-label">Nudge</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
+              <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-loop" role="group" aria-label="Loop">
+            <div class="grp-label">Loop</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
+              <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
+              <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
+            <div class="grp-label">Stems</div>
+            <div class="grp-body">
+              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+            </div>
+          </div>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
@@ -303,10 +339,9 @@
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
-              <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button>
-              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
-              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -320,18 +355,37 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-          <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
-          <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output">🎧</button>
-          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
-          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
-          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
-          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
-          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
-          <button data-act="loopHalve" title="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop">×2</button>
-          <button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)">4▶▶</button>
-          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
-          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+          <div class="ctl-group grp-transport" role="group" aria-label="Transport">
+            <div class="grp-label">Transport</div>
+            <div class="grp-body">
+              <button class="play" data-act="play" title="Play or pause this deck">▶</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
+            </div>
+          </div>
+          <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
+            <div class="grp-label">Nudge</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
+              <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-loop" role="group" aria-label="Loop">
+            <div class="grp-label">Loop</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
+              <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
+              <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
+            <div class="grp-label">Stems</div>
+            <div class="grp-body">
+              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+            </div>
+          </div>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>
@@ -360,10 +414,9 @@
           </div>
           <div class="jog-col">
             <div class="tempo-btns">
-              <button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button>
-              <button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button>
-              <button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
-              <button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
+              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
@@ -377,18 +430,37 @@
           </div>
         </div>
         <div class="deck-foot">
-          <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-          <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
-          <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output">🎧</button>
-          <button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats">▶</button>
-          <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">hold</button>
-          <button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button>
-          <button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button>
-          <button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button>
-          <button data-act="loopHalve" title="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop">×2</button>
-          <button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)">4▶▶</button>
-          <button data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button>
-          <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+          <div class="ctl-group grp-transport" role="group" aria-label="Transport">
+            <div class="grp-label">Transport</div>
+            <div class="grp-body">
+              <button class="play" data-act="play" title="Play or pause this deck">▶</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
+            </div>
+          </div>
+          <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
+            <div class="grp-label">Nudge</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
+              <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-loop" role="group" aria-label="Loop">
+            <div class="grp-label">Loop</div>
+            <div class="grp-body">
+              <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
+              <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
+              <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
+            </div>
+          </div>
+          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
+            <div class="grp-label">Stems</div>
+            <div class="grp-body">
+              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
+            </div>
+          </div>
         </div>
         <div class="pads"></div>
         <div class="stem-row" data-f="stemRow" hidden>

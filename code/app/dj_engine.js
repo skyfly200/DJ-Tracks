@@ -1249,7 +1249,10 @@
         syncStems(deck);
         deck.root.querySelector('[data-f=time]').textContent = fmt(deck.audio.currentTime) + ' / ' + fmt(deck.audio.duration);
         const showPaused = deck.scratching ? !deck.scratchWasPlaying : deck.audio.paused;
-        deck.root.querySelector('[data-act=play]').textContent = showPaused ? '▶' : '❚❚';
+        const playBtn = deck.root.querySelector('[data-act=play]');
+        playBtn.textContent = showPaused ? '▶' : '❚❚';
+        playBtn.classList.toggle('is-playing', !showPaused);
+        deck.root.classList.toggle('is-playing', !showPaused);
         spinJog(deck);
         drawOverview(deck);
         drawWave(deck);
