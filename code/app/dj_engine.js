@@ -11,7 +11,15 @@
     return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   }
   function readCues() { try { return JSON.parse(localStorage.getItem('cues') || '{}'); } catch (e) { return {}; } }
-  function cuesFor(file) { return readCues()[file] || {}; }
+  // pad cues: the user's own pads win; empty pads fall back to the track's rekordbox hot cues A-D
+  function cuesFor(file) {
+    const own = readCues()[file] || {};
+    const t = lib && lib.get(file);
+    if (!t || !t.rbCues || !t.rbCues.length) return own;
+    const out = {};
+    t.rbCues.forEach(c => { if (c.kind === 'hot' && c.hotCue >= 1 && c.hotCue <= 4) out[c.hotCue] = c.start; });
+    return Object.assign(out, own);
+  }
   function saveCue(file, n, sec) {
     const all = readCues();
     all[file] = Object.assign({}, all[file] || {});
@@ -155,11 +163,18 @@
   // waveform peaks, bands and the beat grid live in tracks_data/<no>.json and are fetched when a track is first used
   function loadTrackData(t) {
     if (!t) return null;
+    // tracks imported from a rekordbox USB read their ANLZ analysis (beat grid, cues, waveform) instead
+    if (t.enrich) {
+      if (!t._td) t._td = t.enrich(t).catch(e => { console.warn('rekordbox analysis', e); }).then(() => t);
+      return t._td;
+    }
+    if (t.no == null) return Promise.resolve(t);
     if (!t._td) {
       t._td = fetch('tracks_data/' + t.no + '.json', { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
         .then(d => {
-          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; t.beats = d.beats || []; }
+          // a rekordbox beat grid (usually hand-checked) wins over the library's own estimate
+          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; if (!t.rbGrid) t.beats = d.beats || []; }
           return t;
         })
         .catch(() => t);
@@ -249,9 +264,10 @@
     if (deck.stemOn) disableStems(deck);
     deck.view = { start: 0, zoom: 1 };
     deck.track = t;
-    loadTrackData(t);
+    const td = loadTrackData(t);
+    if (t.enrich && td) td.then(() => { if (deck.track === t) { refreshPads(deck); updateBpm(deck); } });
     deck.loop = { inT: null, outT: null, on: false };
-    deck.audio.src = encodeURIComponent(file);
+    deck.audio.src = t.url || encodeURIComponent(file);   // imported tracks bring a blob: URL
     deck.audio.load();
     const root = deck.root;
     root.querySelector('[data-f=name]').textContent = (t.artist || '') + ' – ' + (t.track || '');
@@ -415,6 +431,20 @@
         }
       });
     }
+    (t.phrases || []).forEach(ph => {
+      if (ph.time == null) return;
+      const x = xOf(ph.time / dur);
+      if (x < 0 || x > w) return;
+      g.fillStyle = 'rgba(57,255,136,.55)'; g.fillRect(x, h - 12, 1, 12);
+      g.font = '10px sans-serif'; g.fillText(ph.label, x + 3, h - 3);
+    });
+    (t.rbCues || []).forEach(c => {
+      if (c.kind !== 'memory') return;
+      const x = xOf(c.start / dur);
+      if (x < -6 || x > w + 6) return;
+      g.fillStyle = c.color || '#ff9f1c';
+      g.beginPath(); g.moveTo(x - 5, 0); g.lineTo(x + 5, 0); g.lineTo(x, 7); g.fill();
+    });
     Object.entries(cuesFor(t.file)).forEach(([n, sec]) => {
       const x = xOf(sec / dur);
       if (x < 0 || x > w) return;
@@ -646,6 +676,16 @@
     xfade.b.gain.value = right; xfade.d.gain.value = right;
   }
 
+  const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function fillTrackPickers(root) {
+    (root || document).querySelectorAll('select.trackpick').forEach(sel => {
+      const keep = sel.value;
+      sel.innerHTML = '<option value="">Nothing loaded</option>' + [...lib.values()].map(t =>
+        `<option value="${escAttr(t.file)}">${escAttr((t.artist || '') + ' – ' + (t.track || ''))}</option>`).join('');
+      sel.value = keep;
+    });
+  }
+
   function initDjDesk(container) {
     if (!container || booted) return;
     const root = container.querySelector('#djRoot') || container;
@@ -699,10 +739,9 @@
       });
     });
 
+    fillTrackPickers(root);
     root.querySelectorAll('select.trackpick').forEach(sel => {
-      sel.innerHTML = '<option value="">Nothing loaded</option>' + tracks.map(t =>
-        `<option value="${t.file.replace(/"/g, '&quot;')}">${(t.artist || '') + ' – ' + (t.track || '')}</option>`).join('');
-      sel.addEventListener('change', () => { if (sel.value) load(byFile, decks[sel.dataset.deck], sel.value); });
+      sel.addEventListener('change', () => { if (sel.value) load(lib, decks[sel.dataset.deck], sel.value); });
     });
 
     // collapse / expand the whole desk, if the header button is present
@@ -983,6 +1022,9 @@
     }
     requestAnimationFrame(frame);
 
+    // optional rekordbox import panel (rekordbox.js + rekordbox_import.js)
+    if (window.RekordboxPanel) window.RekordboxPanel.mount(root);
+
     setInterval(() => {
       DECK_IDS.forEach(id => {
         const deck = decks[id];
@@ -999,6 +1041,25 @@
   }
 
   window.initDjDesk = initDjDesk;
+
+  // Add tracks from another source (e.g. a rekordbox import). A track whose `file` is already in the library
+  // is merged: it gains the rekordbox cues, phrases and beat grid, and the rekordbox waveform where it has none.
+  window.djAddTracks = function (list) {
+    if (!lib) return 0;
+    let added = 0;
+    (list || []).forEach(t => {
+      const have = lib.get(t.file);
+      if (!have) { lib.set(t.file, t); added++; return; }
+      have.rbCues = t.rbCues; have.phrases = t.phrases; have.rekordbox = t.rekordbox;
+      if (t.beats && t.beats.length) { have.beats = t.beats; have.rbGrid = true; }
+      if (!have.wave && t.wave) have.wave = t.wave;
+      if (!have.bpm && t.bpm) have.bpm = t.bpm;
+    });
+    fillTrackPickers();
+    DECK_IDS.forEach(id => { if (decks[id].track) refreshPads(decks[id]); });
+    return added;
+  };
+  window.djHasTrack = file => !!(lib && lib.get(file));
 
   // For the dashboard: what each deck holds, and loading a track into a deck
   window.djDecks = function () {
