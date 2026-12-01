@@ -752,7 +752,7 @@
         const r = await fetch(q, { method: 'POST' });
         if (!r.ok) { setStemStatus(deck, 'Stem separation needs the local server (dashboard_server.py).'); return; }
       }
-      setStemStatus(deck, 'Separating stems… this can take several minutes on CPU.');
+      setStemStatus(deck, 'Separating stems…');
       pollStems(deck, file);
     } catch (e) {
       setStemStatus(deck, 'Stem separation needs the local server (dashboard_server.py).');
@@ -766,9 +766,19 @@
         const st = await (await fetch('/api/stems?file=' + encodeURIComponent(file), { cache: 'no-store' })).json();
         if (st.status === 'ready') { enableStems(deck, st.stems); return; }
         if (st.status === 'none') { setStemStatus(deck, 'Separation did not start. Check stems/logs.'); return; }
+        setStemStatus(deck, stemProgressText(st));
       } catch (e) { setStemStatus(deck, 'Server not reachable.'); return; }
       pollStems(deck, file);
-    }, 4000);
+    }, 2000);
+  }
+
+  // e.g. "Separating stems on NVIDIA GeForce RTX 3070 (CUDA)… 45%"
+  function stemProgressText(st) {
+    if (!st.device || st.device === 'detecting') return 'Separating stems…';
+    const pct = st.total ? ' ' + Math.round(100 * (st.done || 0) / st.total) + '%' : '';
+    const stage = st.stage === 'saving' ? ' saving…' : st.stage === 'loading' ? ' loading…' : pct;
+    const cpuHint = st.deviceKey === 'cpu' ? ' No GPU found, so this takes a few minutes (see documentation/STEMS.md).' : '';
+    return 'Separating stems on ' + st.device + '…' + stage + cpuHint;
   }
 
   function enableStems(deck, urls) {

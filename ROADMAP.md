@@ -66,7 +66,7 @@ why it matters. Nothing here is committed to; it is a menu. The downloader and R
   engine. (L)
 - **Loops and cues**: save them with the track (they are stored per browser now) and export them to Rekordbox. (M)
 - **Mixer**: a per-channel filter knob, headphone cue mix, and recording the master output. (M)
-- **Stems**: Demucs separation works on demand. Cache the results and show progress. (S)
+- **Stems**: Demucs separation works on demand, on the GPU when available, with progress on the deck (documentation/STEMS.md). Cache the results. (S)
 
 ## Pipeline and reliability
 
