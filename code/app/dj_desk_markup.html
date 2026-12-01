@@ -1,4 +1,5 @@
 <div class="dj-desk" id="djRoot">
+  <button type="button" class="ghost midi-fab" data-role="openMapping" title="MIDI controllers and control mapping">MIDI</button>
   <button type="button" class="ghost icon-btn settings-fab" data-role="openSettings" title="Settings" aria-label="Open settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   <div class="desk-body">
     <div class="desk">
@@ -31,8 +32,10 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateA"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateA">
+            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateA">
             <div class="fv" data-f="rateVal">0%</div>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
         </div>
         <div class="deck-foot">
@@ -40,7 +43,8 @@
             <div class="grp-label">Transport</div>
             <div class="grp-body">
               <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-              <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
             </div>
           </div>
           <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
@@ -48,6 +52,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
               <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
             </div>
           </div>
           <div class="ctl-group grp-loop" role="group" aria-label="Loop">
@@ -55,6 +60,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
               <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
@@ -83,6 +89,9 @@
               <div class="knob" data-fx="a" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="a" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
             </div>
+            <div class="eq filterrow">
+              <div class="knob" data-fx="a" data-p="filter" data-min="-1" data-max="1" data-def="0" title="Filter: left = low-pass, right = high-pass, double-click = off"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Filter</div><div class="kv">Off</div></div>
+            </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="volA"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volA"><div class="sqtrack"></div><div class="sqh"></div></div>
@@ -98,6 +107,9 @@
               <div class="knob" data-fx="c" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="c" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="c" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="eq filterrow">
+              <div class="knob" data-fx="c" data-p="filter" data-min="-1" data-max="1" data-def="0" title="Filter: left = low-pass, right = high-pass, double-click = off"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Filter</div><div class="kv">Off</div></div>
             </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="volC"><div class="vu-fill"></div></div>
@@ -115,6 +127,10 @@
                 <svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg>
                 <div class="kl">Monitor</div><div class="kv">70%</div>
               </div>
+              <div class="knob monitor-knob" data-p="cueMix" data-min="0" data-max="1" data-def="0" title="Headphone mix: left = cued decks only, right = master only">
+                <svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg>
+                <div class="kl">Cue mix</div><div class="kv">Cue</div>
+              </div>
             </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="master"><div class="vu-fill"></div></div>
@@ -131,6 +147,9 @@
               <div class="knob" data-fx="b" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="b" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
             </div>
+            <div class="eq filterrow">
+              <div class="knob" data-fx="b" data-p="filter" data-min="-1" data-max="1" data-def="0" title="Filter: left = low-pass, right = high-pass, double-click = off"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Filter</div><div class="kv">Off</div></div>
+            </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="volB"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volB"><div class="sqtrack"></div><div class="sqh"></div></div>
@@ -146,6 +165,9 @@
               <div class="knob" data-fx="d" data-p="high" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">High</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="d" data-p="mid" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Mid</div><div class="kv">0.0 dB</div></div>
               <div class="knob" data-fx="d" data-p="low" data-min="-12" data-max="12" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Low</div><div class="kv">0.0 dB</div></div>
+            </div>
+            <div class="eq filterrow">
+              <div class="knob" data-fx="d" data-p="filter" data-min="-1" data-max="1" data-def="0" title="Filter: left = low-pass, right = high-pass, double-click = off"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Filter</div><div class="kv">Off</div></div>
             </div>
             <div class="fader-wrap">
               <div class="vu" data-vu="volD"><div class="vu-fill"></div></div>
@@ -200,6 +222,7 @@
                   <option value="cut">Sharp cut (both full until the edges)</option>
                 </select>
               </label>
+              <label class="check"><input type="checkbox" data-role="limiter" checked> Master limiter (stops clipping when channels are boosted above 0 dB)</label>
             </section>
             <section>
               <h4>Display</h4>
@@ -250,8 +273,10 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateB"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateB">
+            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateB">
             <div class="fv" data-f="rateVal">0%</div>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
         </div>
         <div class="deck-foot">
@@ -259,7 +284,8 @@
             <div class="grp-label">Transport</div>
             <div class="grp-body">
               <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-              <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
             </div>
           </div>
           <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
@@ -267,6 +293,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
               <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
             </div>
           </div>
           <div class="ctl-group grp-loop" role="group" aria-label="Loop">
@@ -274,6 +301,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
               <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
@@ -320,8 +348,10 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateC"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateC">
+            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateC">
             <div class="fv" data-f="rateVal">0%</div>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
         </div>
         <div class="deck-foot">
@@ -329,7 +359,8 @@
             <div class="grp-label">Transport</div>
             <div class="grp-body">
               <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-              <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
             </div>
           </div>
           <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
@@ -337,6 +368,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
               <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
             </div>
           </div>
           <div class="ctl-group grp-loop" role="group" aria-label="Loop">
@@ -344,6 +376,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
               <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
@@ -390,8 +423,10 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateD"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateD">
+            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateD">
             <div class="fv" data-f="rateVal">0%</div>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
         </div>
         <div class="deck-foot">
@@ -399,7 +434,8 @@
             <div class="grp-label">Transport</div>
             <div class="grp-body">
               <button class="play" data-act="play" title="Play or pause this deck">▶</button>
-              <button class="ghost" data-act="cue" title="Toggle this deck in monitor headphones">Cue</button>
+              <button class="cuebtn" data-act="cuePoint" title="Cue: while playing, return to the cue point and stop. While stopped, set the cue point, or hold to preview from it">CUE</button>
+              <button class="ghost" data-act="cue" title="Headphone cue (PFL): send this deck to the monitor output" aria-label="Headphone cue">🎧</button>
             </div>
           </div>
           <div class="ctl-group grp-nudge" role="group" aria-label="Beat matching">
@@ -407,6 +443,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="nudge" data-d="-0.03" title="Nudge the track back a touch to line up the beats" aria-label="Nudge back">◀</button><button data-act="nudge" data-d="0.03" title="Nudge the track forward a touch to line up the beats" aria-label="Nudge forward">▶</button></div>
               <button data-act="hold" title="Hold down to speed the track up slightly (pitch bend), release to return to tempo">Hold</button>
+              <div class="seg"><button data-act="beatJump" data-beats="-4" title="Jump back 4 beats (an active loop moves too)" aria-label="Jump back 4 beats">◀◀4</button><button data-act="beatJump" data-beats="4" title="Jump forward 4 beats (an active loop moves too)" aria-label="Jump forward 4 beats">4▶▶</button></div>
             </div>
           </div>
           <div class="ctl-group grp-loop" role="group" aria-label="Loop">
@@ -414,6 +451,7 @@
             <div class="grp-body">
               <div class="seg"><button data-act="loopIn" title="Set the loop start at the playhead">In</button><button data-act="loopOut" title="Set the loop end at the playhead">Out</button></div>
               <div class="seg"><button data-act="loopBeat" data-beats="1" title="Loop the next 1 beat from the playhead">1</button><button data-act="loopBeat" data-beats="2" title="Loop the next 2 beats from the playhead">2</button><button data-act="loopBeat" data-beats="4" title="Loop the next 4 beats from the playhead">4</button><button data-act="loopBeat" data-beats="8" title="Loop the next 8 beats from the playhead">8</button></div>
+              <div class="seg"><button data-act="loopHalve" title="Halve the loop" aria-label="Halve the loop">½</button><button data-act="loopDouble" title="Double the loop" aria-label="Double the loop">×2</button></div>
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
