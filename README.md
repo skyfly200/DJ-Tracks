@@ -45,7 +45,7 @@ Run from the repo root with `npm run <script>`.
 | `analyze:advanced` | Tonal balance, structure |
 | `analyze:beats` | Beat grids for the DJ Desk waveforms |
 | `analyze:instruments` | Instrument tagging (YAMNet) |
-| `analyze:metadata` | MusicBrainz metadata |
+| `analyze:metadata` | Fill release date, country, genres and influences from MusicBrainz (only empty fields; `-- --dry-run`, `-- --write-tags` available) |
 | `analyze:waveform` | Waveform and spectrum |
 | `analyze:lyrics` | Fetch lyrics (tags first, then LRCLIB, a free service; only artist and title are sent) |
 | `lyrics:index` | Build the lyric search file, topic vectors and keywords |

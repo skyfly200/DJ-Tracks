@@ -28,6 +28,7 @@
     "lyrics:index": "python -X utf8 code/app/lyrics_index.py",
     "embed": "python -X utf8 code/app/embed_library.py",
     "stems:check": "python -X utf8 code/app/separate_stems.py --check",
+    "test:metadata": "python -X utf8 code/tests/test_analyze_metadata.py",
     "test:stems": "python -X utf8 code/tests/test_separate_stems.py"
   }
 }

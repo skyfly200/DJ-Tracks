@@ -102,6 +102,7 @@ for r in rows:
         'releaseDate': m.get('release_date'),
         'artistCountry': ar.get('country'), 'artistArea': ar.get('area'),
         'influences': ar.get('influences') or [],
+        'mbGenres': m.get('genres') or ar.get('genres') or [], 'countrySource': ar.get('country_source'),
         'family': family_of(r['Subgenre']), 'style': main_style(r['Subgenre']),
         'duration': duration_of(os.path.join(MUSIC_DIR, f)),
         'fields': track_meta.get(f),
