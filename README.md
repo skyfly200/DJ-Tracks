@@ -19,7 +19,7 @@ CLAUDE.md       short notes for Claude Code working in this repo
 ## Requirements
 
 - Windows, Node.js (npm scripts and yt-dlp's JS runtime) and FFmpeg on `PATH`
-- Python 3 with `librosa`, `numpy`, `scikit-learn`, `mutagen`, `faiss`, `tensorflow` and `tensorflow_hub` (and `demucs` for stem separation)
+- Python 3 with `librosa`, `numpy`, `scikit-learn`, `mutagen`, `faiss`, `tensorflow` and `tensorflow_hub` (and `demucs` for stem separation; see [documentation/STEMS.md](documentation/STEMS.md) to run it on the GPU)
 - A browser signed in to YouTube if you want yt-dlp to borrow its cookies (choose which in the download settings, or none)
 - Internet for the download, lyrics (LRCLIB) and MusicBrainz steps
 
