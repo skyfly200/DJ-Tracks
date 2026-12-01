@@ -38,8 +38,8 @@
     'deck.{deck}.loop.beat.8': { label: 'Loop 8 beats', kind: 'trigger' },
     'deck.{deck}.loop.toggle': { label: 'Loop on / off', kind: 'trigger' },
     'deck.{deck}.loop.clear': { label: 'Clear loop', kind: 'trigger' },
-    'deck.{deck}.bend.down': { label: 'Nudge back', kind: 'trigger' },
-    'deck.{deck}.bend.up': { label: 'Nudge forward', kind: 'trigger' },
+    'deck.{deck}.nudge.back': { label: 'Nudge back', kind: 'trigger' },
+    'deck.{deck}.nudge.fwd': { label: 'Nudge forward', kind: 'trigger' },
   };
 
   const DEFAULT_CONFIG = {
@@ -51,8 +51,8 @@
       pinchHorizontal: 'deck.{deck}.eq.low',
       grabTwist: 'deck.{deck}.fx.amount',
       grabTap: 'deck.{deck}.play',
-      swipeLeft: 'deck.{deck}.bend.down',
-      swipeRight: 'deck.{deck}.bend.up',
+      swipeLeft: 'deck.{deck}.nudge.back',
+      swipeRight: 'deck.{deck}.nudge.fwd',
       swipeDown: 'deck.{deck}.loop.beat.4',
       swipeUp: 'deck.{deck}.loop.clear',
       twoHandPinch: 'mixer.crossfader',
@@ -100,8 +100,8 @@
         case 'sync': return btn('[data-act=sync]');
         case 'loop.toggle': return btn('[data-act=loopToggle]');
         case 'loop.clear': return btn('[data-act=loopClear]');
-        case 'bend.down': return btn('[data-act=nudge][data-d^="-"]');
-        case 'bend.up': return btn('[data-act=nudge]:not([data-d^="-"])');
+        case 'nudge.back': case 'bend.down': return btn('[data-act=nudge][data-d^="-"]');
+        case 'nudge.fwd': case 'bend.up': return btn('[data-act=nudge]:not([data-d^="-"])');
         case 'vol': return { type: 'range', el: root.querySelector(`[data-role=vol${U}]`) };
         case 'tempo': return { type: 'range', el: root.querySelector(`[data-role=rate${U}]`) };
         case 'fx.amount': return knob('fx');

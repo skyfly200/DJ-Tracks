@@ -5,13 +5,24 @@
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
+  let limiter = null, postMaster = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
+  const TEMPO_RANGES = [0.08, 0.16, 0.5];        // tempo fader range: ±8%, ±16%, ±50%
+  const BEATJUMP_BEATS = 4;
 
   function fmt(s) {
     if (!s || !isFinite(s)) return '0:00';
     return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   }
   function readCues() { try { return JSON.parse(localStorage.getItem('cues') || '{}'); } catch (e) { return {}; } }
-  function cuesFor(file) { return readCues()[file] || {}; }
+  // pad cues: the user's own pads win; empty pads fall back to the track's rekordbox hot cues A-D
+  function cuesFor(file) {
+    const own = readCues()[file] || {};
+    const t = lib && lib.get(file);
+    if (!t || !t.rbCues || !t.rbCues.length) return own;
+    const out = {};
+    t.rbCues.forEach(c => { if (c.kind === 'hot' && c.hotCue >= 1 && c.hotCue <= 4) out[c.hotCue] = c.start; });
+    return Object.assign(out, own);
+  }
   function saveCue(file, n, sec) {
     const all = readCues();
     all[file] = Object.assign({}, all[file] || {});
@@ -24,6 +35,21 @@
   const DB_MIN = -40, DB_MAX = 12;   // fader and meter scale
   const dbToGain = db => db <= DB_MIN ? 0 : Math.pow(10, db / 20);
 
+  // ---- loudness color scale, shared by the waveforms and the VU meters: quiet = green, loud = red ----
+  const LEVEL_STOPS = [[0, '#1fbf75'], [0.5, '#39ff88'], [0.72, '#e6f23a'], [0.86, '#ffb020'], [1, '#ff3030']];
+  // the meters run from DB_MIN to DB_MAX: the scale spans DB_MIN..0 dB (full scale = red, as on the waveform), and above 0 stays red
+  function vuGradient() {
+    const at0 = -DB_MIN / (DB_MAX - DB_MIN);
+    return 'linear-gradient(to top, ' + LEVEL_STOPS.map(([at, c]) => c + ' ' + (at * at0 * 100).toFixed(1) + '%').join(', ') + ', ' + LEVEL_STOPS[LEVEL_STOPS.length - 1][1] + ' 100%)';
+  }
+  // vertical gradient for a waveform canvas: green at the center line, red at the top and bottom edges,
+  // so the louder a bar is, the further its tips reach into red (the same scale the VU meters climb)
+  function levelFill(g, h) {
+    const grad = g.createLinearGradient(0, 0, 0, h);
+    LEVEL_STOPS.forEach(([at, c]) => { grad.addColorStop(0.5 - at / 2, c); grad.addColorStop(0.5 + at / 2, c); });
+    return grad;
+  }
+
   // display text for each control
   const FMT = {
     rate: v => ((v - 1) * 100).toFixed(1) + '%',
@@ -31,6 +57,8 @@
     vol: v => Math.round(v * 100) + '%',
     gain: db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
     fader: db => db <= DB_MIN ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
+    filter: v => Math.abs(v) < 0.02 ? 'Off' : (v < 0 ? 'LP ' : 'HP ') + Math.round(Math.abs(v) * 100) + '%',
+    cueMix: v => v < 0.02 ? 'Cue' : v > 0.98 ? 'Master' : Math.round((1 - v) * 100) + '/' + Math.round(v * 100),
   };
 
   // ---- FX: one selectable effect per deck, driven by one amount knob ----
@@ -91,18 +119,24 @@
     const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 250;
     const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.8;
     const high = ctx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 4000;
+    // channel filter: one knob, left sweeps a low-pass down, right sweeps a high-pass up, centre is off
+    const lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 22000; lpf.Q.value = 0.9;
+    const hpf = ctx.createBiquadFilter(); hpf.type = 'highpass'; hpf.frequency.value = 10; hpf.Q.value = 0.9;
     const fxIn = ctx.createGain();
     const dryG = ctx.createGain(); dryG.gain.value = 1;
     const out = ctx.createGain();
     const cue = ctx.createGain(); cue.gain.value = 0;
     const trim = ctx.createGain();
-    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(fxIn);
-    fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(monitorGain);
+    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(lpf); lpf.connect(hpf); hpf.connect(fxIn);
+    fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(cueBus);
     const meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter);   // per-channel VU source
     const fx = {};
     FX_TYPES.forEach(t => { fx[t] = buildEffect(t, fxIn, out); });
-    const deck = { id, root, audio, src, low, cue, cueOn: false, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
-                   stemOn: false, stemEls: null, stemGains: null, view: { start: 0, zoom: 1 }, panState: null,
+    audio.preservesPitch = true;
+    const bands = { low, mid, high };
+    const deck = { id, root, audio, src, trim, low, cue, cueOn: false, keylock: true, tempoRange: 0.16, cuePt: 0, cuePreview: false,
+                   eq: { low: 0, mid: 0, high: 0 }, kill: { low: false, mid: false, high: false }, filterVal: 0, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
+                   stemOn: false, stemEls: null, stemGains: null, view: { start: 0, zoom: 1 }, panState: null, env: null, envToken: null, quant: 0, hoverX: null,
                    fxType: 'Filter', fxAmount: 0, fx, fxDry: dryG, meter };
     function applyFx() {
       FX_TYPES.forEach(t => { if (t !== deck.fxType) fx[t].wet.gain.value = 0; });
@@ -110,11 +144,22 @@
     }
     deck.setFx = v => { deck.fxAmount = v; applyFx(); };
     deck.setFxType = t => { if (fx[t]) { deck.fxType = t; applyFx(); } };
+    // a killed band drops to -40 dB whatever its knob says
+    deck.applyEq = band => { bands[band].gain.setTargetAtTime(deck.kill[band] ? -40 : deck.eq[band], ctx.currentTime, 0.01); };
+    deck.setKill = (band, on) => { deck.kill[band] = !!on; deck.applyEq(band); };
+    deck.setFilter = v => {
+      deck.filterVal = v;
+      const t = ctx.currentTime;
+      if (v < -0.02) { lpf.frequency.setTargetAtTime(20000 * Math.pow(150 / 20000, -v), t, 0.01); hpf.frequency.setTargetAtTime(10, t, 0.01); }
+      else if (v > 0.02) { hpf.frequency.setTargetAtTime(20 * Math.pow(9000 / 20, v), t, 0.01); lpf.frequency.setTargetAtTime(22000, t, 0.01); }
+      else { lpf.frequency.setTargetAtTime(22000, t, 0.01); hpf.frequency.setTargetAtTime(10, t, 0.01); }
+      const q = 0.9 + Math.abs(v) * 2.5;        // a little resonance as the sweep goes further
+      lpf.Q.value = q; hpf.Q.value = q;
+    };
     deck.set = (name, v) => {
       if (name === 'gain') trim.gain.value = v;   // linear gain
-      if (name === 'low') low.gain.value = v;
-      if (name === 'mid') mid.gain.value = v;
-      if (name === 'high') high.gain.value = v;
+      if (name in bands) { deck.eq[name] = v; deck.applyEq(name); }
+      if (name === 'filter') deck.setFilter(v);
       if (name === 'fx') deck.setFx(v);
       if (name === 'vol') out.gain.value = v;
       if (name === 'rate') audio.playbackRate = v;
@@ -131,13 +176,52 @@
 
   // set tempo and keep the tempo fader, readout and BPM in step
   function setRate(deck, rate) {
-    rate = clamp(rate, 0.85, 1.15);
+    rate = clamp(rate, 1 - deck.tempoRange, 1 + deck.tempoRange);
     deck.audio.playbackRate = rate;
     const slider = deck.root.querySelector('input[data-p=rate]');
+    slider.min = 1 - deck.tempoRange; slider.max = 1 + deck.tempoRange;
     slider.value = rate;
     if (slider._place) slider._place();
     deck.root.querySelector('[data-f=rateVal]').textContent = FMT.rate(rate);
     updateBpm(deck);
+  }
+
+  // cycle the tempo fader range (±8, ±16, ±50%); the current tempo is kept if it fits
+  function setTempoRange(deck, range) {
+    deck.tempoRange = range;
+    const btn = deck.root.querySelector('[data-act=tempoRange]');
+    if (btn) btn.textContent = '±' + Math.round(range * 100) + '%';
+    setRate(deck, deck.audio.playbackRate);
+  }
+  function cycleTempoRange(deck) {
+    const i = TEMPO_RANGES.indexOf(deck.tempoRange);
+    setTempoRange(deck, TEMPO_RANGES[(i + 1) % TEMPO_RANGES.length]);
+  }
+
+  // key lock: keep the musical key when the tempo changes (off = vinyl-style pitch follows tempo)
+  function setKeylock(deck, on) {
+    deck.keylock = !!on;
+    deck.audio.preservesPitch = deck.keylock;
+    Object.values(deck.stemEls || {}).forEach(el => { el.preservesPitch = deck.keylock; });
+    const btn = deck.root.querySelector('[data-act=keylock]');
+    if (btn) btn.classList.toggle('on', deck.keylock);
+  }
+
+  // temporary pitch bend for hold buttons and MIDI jog wheels; release returns to the fader tempo
+  function bendStart(deck, factor) {
+    if (deck.holdBase == null) deck.holdBase = deck.audio.playbackRate;
+    deck.audio.playbackRate = deck.holdBase * factor;
+  }
+  function bendEnd(deck) {
+    if (deck.holdBase != null) { deck.audio.playbackRate = deck.holdBase; deck.holdBase = null; updateBpm(deck); }
+  }
+  // a jog wheel on a controller: scrubs while paused, bends the tempo while playing
+  function jogTurn(deck, delta) {
+    if (!deck.track || !deck.audio.duration) return;
+    if (deck.audio.paused) { nudge(deck, delta * 0.01); return; }
+    bendStart(deck, 1 + clamp(delta * 0.004, -0.25, 0.25));
+    clearTimeout(deck.jogTimer);
+    deck.jogTimer = setTimeout(() => bendEnd(deck), 90);
   }
 
   function bpmAdjust(deck, delta) {
@@ -155,11 +239,18 @@
   // waveform peaks, bands and the beat grid live in tracks_data/<no>.json and are fetched when a track is first used
   function loadTrackData(t) {
     if (!t) return null;
+    // tracks imported from a rekordbox USB read their ANLZ analysis (beat grid, cues, waveform) instead
+    if (t.enrich) {
+      if (!t._td) t._td = t.enrich(t).catch(e => { console.warn('rekordbox analysis', e); }).then(() => t);
+      return t._td;
+    }
+    if (t.no == null) return Promise.resolve(t);
     if (!t._td) {
       t._td = fetch('tracks_data/' + t.no + '.json', { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
         .then(d => {
-          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; t.beats = d.beats || []; }
+          // a rekordbox beat grid (usually hand-checked) wins over the library's own estimate
+          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; if (!t.rbGrid) t.beats = d.beats || []; }
           return t;
         })
         .catch(() => t);
@@ -208,7 +299,7 @@
       if (!drag) return;
       clearTimeout(drag.timer);
       el.playbackRate = drag.rate;
-      el.preservesPitch = drag.pitch !== undefined ? drag.pitch : true;
+      el.preservesPitch = deck.keylock;
       deck.scratching = false;
       jog.classList.remove('grab');
       if (drag.wasPlaying) el.play().catch(() => {}); else el.pause();
@@ -249,10 +340,13 @@
     if (deck.stemOn) disableStems(deck);
     deck.view = { start: 0, zoom: 1 };
     deck.track = t;
-    loadTrackData(t);
+    const td = loadTrackData(t);
+    if (t.enrich && td) td.then(() => { if (deck.track === t) { refreshPads(deck); updateBpm(deck); } });
     deck.loop = { inT: null, outT: null, on: false };
-    deck.audio.src = encodeURIComponent(file);
+    deck.cuePt = 0; deck.cuePreview = false;
+    deck.audio.src = t.url || encodeURIComponent(file);   // imported tracks bring a blob: URL
     deck.audio.load();
+    loadEnvelope(deck, deck.audio.src);
     const root = deck.root;
     root.querySelector('[data-f=name]').textContent = (t.artist || '') + ' – ' + (t.track || '');
     const pick = root.querySelector('select.trackpick'); if (pick) pick.value = file;   // the picker shows the loaded track
@@ -285,13 +379,39 @@
     if (!deck.track) return;
     const c = cuesFor(deck.track.file);
     if (c[n] !== undefined) deck.audio.currentTime = c[n];
-    else { saveCue(deck.track.file, n, +deck.audio.currentTime.toFixed(2)); refreshPads(deck); }
+    else { saveCue(deck.track.file, n, +snapTime(deck, deck.audio.currentTime).toFixed(3)); refreshPads(deck); }
   }
 
   function togglePlay(deck) {
     if (!deck.track) return;
     if (ctx.state === 'suspended') ctx.resume();
+    if (deck.cuePreview) { deck.cuePreview = false; return; }   // play during a cue preview keeps it playing
     deck.audio.paused ? deck.audio.play() : deck.audio.pause();
+  }
+
+  // CUE (CDJ style): while playing, jump back to the cue point and stop. While stopped on the cue point,
+  // hold to preview from it. While stopped anywhere else, set the cue point there.
+  function cueDown(deck) {
+    if (!deck.track) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const el = deck.audio;
+    if (!el.paused) { el.pause(); el.currentTime = deck.cuePt; return; }
+    if (Math.abs(el.currentTime - deck.cuePt) < 0.05) { deck.cuePreview = true; el.play(); return; }
+    deck.cuePt = snapToBeat(deck, el.currentTime);
+    el.currentTime = deck.cuePt;
+  }
+  function cueUp(deck) {
+    if (!deck.cuePreview) return;
+    deck.cuePreview = false;
+    deck.audio.pause();
+    deck.audio.currentTime = deck.cuePt;
+  }
+  // snap to a beat-grid line if one is within 60 ms
+  function snapToBeat(deck, sec) {
+    const beats = (deck.track && deck.track.beats) || [];
+    let best = sec, dist = 0.06;
+    for (const b of beats) { const d = Math.abs(b - sec); if (d < dist) { dist = d; best = b; } }
+    return +best.toFixed(3);
   }
   function toggleMonitorCue(deck) {
     deck.cueOn = !deck.cueOn;
@@ -306,23 +426,28 @@
   }
   function loopIn(deck) {
     if (!deck.track) return;
-    deck.loop.inT = +deck.audio.currentTime.toFixed(3);
+    deck.loop.inT = +snapTime(deck, deck.audio.currentTime).toFixed(3);
     if (deck.loop.outT != null && deck.loop.outT <= deck.loop.inT) deck.loop.outT = null;
     refreshLoop(deck);
   }
   function loopOut(deck) {
     const L = deck.loop;
     if (!deck.track || L.inT == null) return;
-    const t = +deck.audio.currentTime.toFixed(3);
+    const t = +snapTime(deck, deck.audio.currentTime).toFixed(3);
     if (t > L.inT) { L.outT = t; L.on = true; }
     refreshLoop(deck);
   }
+  // seconds of track time per beat. Uses the track's own BPM, not the played tempo:
+  // currentTime is track time, so the loop length must not shrink when the deck is sped up
+  function beatSec(deck) { return deck.track && deck.track.bpm ? 60 / deck.track.bpm : null; }
   function loopBeats(deck, beats) {
-    const b = effBpm(deck);
-    if (!deck.track || !b) return;
+    const spb = beatSec(deck);
+    if (!deck.track || !spb) return;
     const L = deck.loop;
-    L.inT = +deck.audio.currentTime.toFixed(3);
-    L.outT = +(L.inT + beats * 60 / b).toFixed(3);
+    L.inT = +snapTime(deck, deck.audio.currentTime).toFixed(3);
+    // with quantize on, the loop end follows the detected beats; otherwise it is the BPM length
+    const grid = deck.quant && deck.track.beats && deck.track.beats.length > 1 ? deck.track.beats : null;
+    L.outT = +(grid ? beatTime(grid, beatPos(grid, L.inT) + beats) : L.inT + beats * spb).toFixed(3);
     L.on = true;
     refreshLoop(deck);
   }
@@ -331,6 +456,24 @@
     if (L.inT == null || L.outT == null) return;
     L.on = !L.on;
     refreshLoop(deck);
+  }
+  function loopResize(deck, factor) {
+    const L = deck.loop;
+    if (L.inT == null || L.outT == null) return;
+    const len = (L.outT - L.inT) * factor;
+    if (len < 0.03 || len > 120) return;
+    L.outT = +(L.inT + len).toFixed(3);
+    if (L.on && deck.audio.currentTime > L.outT) deck.audio.currentTime = L.inT;
+    refreshLoop(deck);
+  }
+  // jump by whole beats; an active loop moves with the playhead
+  function beatJump(deck, beats) {
+    const spb = beatSec(deck), el = deck.audio;
+    if (!spb || !el.duration) return;
+    const d = beats * spb, L = deck.loop;
+    const target = clamp(el.currentTime + d, 0, el.duration);
+    if (L.on && L.inT != null && L.outT != null) { L.inT = +(L.inT + d).toFixed(3); L.outT = +(L.outT + d).toFixed(3); }
+    el.currentTime = target;
   }
   function loopClear(deck) {
     deck.loop = { inT: null, outT: null, on: false };
@@ -343,24 +486,174 @@
     }
   }
 
+  // ---- waveform data: the precomputed peaks show at once, then the decoded audio replaces them with a fine envelope ----
+  const ENV_BIN = 64;          // samples per finest envelope bin (about 1.5 ms at 44.1 kHz)
+  const MAX_ZOOM_FINE = 512, MAX_ZOOM_COARSE = 32;
+
+  // min / max / rms per bin, plus coarser levels (each halves the previous) so any zoom draws from a few bins per pixel
+  async function makeEnvelope(ab) {
+    const n = ab.length, chs = [];
+    for (let c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c));
+    const bins = Math.ceil(n / ENV_BIN);
+    const mx = new Float32Array(bins), mn = new Float32Array(bins), ms = new Float32Array(bins);
+    let top = 1e-9;
+    for (let b = 0; b < bins; b++) {
+      const s0 = b * ENV_BIN, s1 = Math.min(n, s0 + ENV_BIN);
+      let hi = -1, lo = 1, sq = 0;
+      for (let c = 0; c < chs.length; c++) {
+        const d = chs[c];
+        for (let i = s0; i < s1; i++) { const v = d[i]; if (v > hi) hi = v; if (v < lo) lo = v; sq += v * v; }
+      }
+      mx[b] = hi; mn[b] = lo; ms[b] = sq / ((s1 - s0) * chs.length);
+      if (hi > top) top = hi; if (-lo > top) top = -lo;
+      if ((b & 0x3fff) === 0x3fff) await new Promise(r => setTimeout(r));   // let the UI breathe on long tracks
+    }
+    for (let b = 0; b < bins; b++) { mx[b] /= top; mn[b] /= top; ms[b] /= top * top; }
+    const levels = [{ mx, mn, ms }];
+    while (levels[levels.length - 1].mx.length > 256) {
+      const p = levels[levels.length - 1], m = Math.ceil(p.mx.length / 2);
+      const L = { mx: new Float32Array(m), mn: new Float32Array(m), ms: new Float32Array(m) };
+      for (let i = 0; i < m; i++) {
+        const a = 2 * i, b = Math.min(p.mx.length - 1, a + 1);
+        L.mx[i] = Math.max(p.mx[a], p.mx[b]); L.mn[i] = Math.min(p.mn[a], p.mn[b]); L.ms[i] = (p.ms[a] + p.ms[b]) / 2;
+      }
+      levels.push(L);
+    }
+    return { levels, bins };
+  }
+  async function loadEnvelope(deck, src) {
+    const token = deck.envToken = {};
+    deck.env = null;
+    try {
+      const data = await (await fetch(src)).arrayBuffer();
+      if (deck.envToken !== token) return;
+      const ab = await ctx.decodeAudioData(data);
+      if (deck.envToken !== token) return;
+      const env = await makeEnvelope(ab);
+      if (deck.envToken === token) deck.env = env;
+    } catch (e) { /* keep the precomputed peaks */ }
+  }
+
+  // draw the slice f0..f1 (fractions of the track) across the canvas; the part before `pos` is played (bright)
+  function drawBody(g, deck, w, h, f0, f1, pos, pad) {
+    const mid = h / 2, amp = h / 2 - pad, env = deck.env;
+    const dpr = window.devicePixelRatio || 1, cols = Math.max(1, Math.round(w * dpr)), cw = w / cols;
+    const playedX = (pos - f0) / (f1 - f0) * w;
+    g.fillStyle = levelFill(g, h);
+    if (!env) {
+      // fallback until the audio is decoded: the coarse precomputed peaks, as a filled outline
+      const peaks = deck.track.wave.peaks, n = peaks.length;
+      for (let x = 0; x < cols; x++) {
+        const f = f0 + (x + 0.5) / cols * (f1 - f0), k = clamp(f * n - 0.5, 0, n - 1), i = Math.floor(k), t = k - i;
+        const p = peaks[i] * (1 - t) + peaks[Math.min(n - 1, i + 1)] * t;
+        g.globalAlpha = x * cw < playedX ? 1 : 0.35;
+        g.fillRect(x * cw, mid - p * amp, cw, Math.max(1, 2 * p * amp));
+      }
+      g.globalAlpha = 1;
+      return;
+    }
+    const binsPerCol = (f1 - f0) * env.bins / cols;
+    const li = clamp(Math.floor(Math.log2(Math.max(1, binsPerCol))), 0, env.levels.length - 1);
+    const L = env.levels[li], nb = L.mx.length, scale = env.bins / (1 << li);
+    const rms = new Float32Array(cols);
+    let alpha = -1;
+    for (let x = 0; x < cols; x++) {
+      const a = Math.floor((f0 + x / cols * (f1 - f0)) * scale);
+      const b = Math.max(a + 1, Math.ceil((f0 + (x + 1) / cols * (f1 - f0)) * scale));
+      let hi = -1, lo = 1, sq = 0, cnt = 0;
+      for (let i = Math.max(0, a); i < Math.min(nb, b); i++) { if (L.mx[i] > hi) hi = L.mx[i]; if (L.mn[i] < lo) lo = L.mn[i]; sq += L.ms[i]; cnt++; }
+      if (!cnt) continue;
+      const al = x * cw < playedX ? 1 : 0.35;
+      if (al !== alpha) { g.globalAlpha = alpha = al; }
+      const y0 = mid - hi * amp, y1 = mid - lo * amp;
+      g.fillRect(x * cw, y0, cw, Math.max(1 / dpr, y1 - y0));
+      rms[x] = Math.sqrt(sq / cnt);
+    }
+    // the RMS body as a lighter core, the way DAWs show average loudness inside the peaks
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255,255,255,.22)';
+    for (let x = 0; x < cols; x++) {
+      const r = rms[x] * amp;
+      if (r > 0) g.fillRect(x * cw, mid - r, cw, 2 * r);
+    }
+  }
+
+  // ---- beat grid helpers (beat 0 is taken as the first downbeat; 4 beats a bar) ----
+  const GRID = [1, 4, 16, 64];   // beat, bar, phrase (4 bars), section (16 bars)
+  function beatPos(beats, sec) {   // fractional beat index of a time, extrapolating past the ends
+    const n = beats.length;
+    if (n < 2) return null;
+    if (sec <= beats[0]) return (sec - beats[0]) / (beats[1] - beats[0]);
+    if (sec >= beats[n - 1]) return n - 1 + (sec - beats[n - 1]) / (beats[n - 1] - beats[n - 2]);
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (beats[m] <= sec) lo = m; else hi = m; }
+    return lo + (sec - beats[lo]) / (beats[lo + 1] - beats[lo]);
+  }
+  function beatTime(beats, b) {   // inverse of beatPos
+    const n = beats.length;
+    if (b <= 0) return beats[0] + b * (beats[1] - beats[0]);
+    if (b >= n - 1) return beats[n - 1] + (b - n + 1) * (beats[n - 1] - beats[n - 2]);
+    const i = Math.floor(b);
+    return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
+  }
+
+  // quantize: snap a time to the deck's grid (0 = off; otherwise a step in beats)
+  function snapTime(deck, sec) {
+    const q = deck.quant, beats = deck.track && deck.track.beats;
+    if (!q || !beats || beats.length < 2) return sec;
+    const b = beatPos(beats, sec);
+    return Math.max(0, beatTime(beats, Math.round(b / q) * q));
+  }
+
+  // ruler-style grid: longer, brighter ticks for bars, phrases and sections; finer levels drop out as they crowd
+  function drawGrid(g, t, dur, xOf, w, h, zoom) {
+    const beats = t.beats || [];
+    if (beats.length < 2) return;
+    const beatPx = (beats[beats.length - 1] - beats[0]) / (beats.length - 1) / dur * zoom * w;
+    const minSp = beatDensity === 'low' ? 30 : beatDensity === 'medium' ? 18 : beatDensity === 'high' ? 8 : 14;
+    let lo = 0;
+    while (lo < GRID.length - 1 && beatPx * GRID[lo] < minSp) lo++;
+    const TICK = [0.1, 0.2, 0.32, 0.5];
+    const INK = ['rgba(255,255,255,.35)', 'rgba(255,255,255,.7)', 'rgba(255,190,90,.9)', '#ff9f1c'];
+    const LINE = [0, 0.07, 0.14, 0.28];
+    const labelEvery = GRID.find(s => s >= 4 && beatPx * s >= 34) || 64;
+    const k0 = Math.max(0, Math.floor(beatPos(beats, V0(xOf, w, dur, 0)) - 1));
+    g.font = '9px Consolas, monospace';
+    for (let k = k0; k < beats.length; k++) {
+      const x = xOf(beats[k] / dur);
+      if (x > w + 1) break;
+      if (x < -1) continue;
+      let lvl = 0;
+      while (lvl < GRID.length - 1 && k % GRID[lvl + 1] === 0) lvl++;
+      if (lvl < lo) continue;
+      const lw = lvl >= 2 ? 1.5 : 1;
+      if (LINE[lvl]) { g.fillStyle = 'rgba(255,255,255,' + LINE[lvl] + ')'; g.fillRect(x, 0, 1, h); }
+      g.fillStyle = INK[lvl];
+      g.fillRect(x, 0, lw, h * TICK[lvl]);
+      g.fillRect(x, h - h * TICK[lvl], lw, h * TICK[lvl]);
+      if (k % labelEvery === 0) { g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(String(k / 4 + 1), x + 3, h - 3); }
+    }
+  }
+  // the track time at canvas x (inverse of xOf), used to find the first visible beat
+  function V0(xOf, w, dur, x) { const a = xOf(0), b = xOf(1); return (x - a) / (b - a) * dur; }
+
   // ---- waveforms: overview (whole track) and zoomed view with beat grid, loop, cues, playhead ----
   function drawOverview(deck) {
     const c = deck.root.querySelector('canvas.overview');
     if (!c) return;
     const { g, w, h } = fit(c);
     const t = deck.track, dur = deck.audio.duration || 0;
-    if (!t || !t.wave || !t.wave.peaks || !dur) return;
-    const peaks = t.wave.peaks, pos = deck.audio.currentTime / dur, bw = w / peaks.length;
+    if (!t || !dur || (!deck.env && !(t.wave && t.wave.peaks))) return;
+    const pos = deck.audio.currentTime / dur;
     const L = deck.loop;
     if (L.inT != null && L.outT != null) {
       g.fillStyle = 'rgba(255,159,28,.25)';
       g.fillRect((L.inT / dur) * w, 0, ((L.outT - L.inT) / dur) * w, h);
     }
-    peaks.forEach((p, i) => {
-      const bh = Math.max(1, p * (h - 4));
-      g.fillStyle = (i / peaks.length) < pos ? '#8fd0ff' : 'rgba(143,208,255,.28)';
-      g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 1), bh);
-    });
+    drawBody(g, deck, w, h, 0, 1, pos, 2);
+    // the zoomed window, outlined
+    const V = deck.view;
+    if (V.zoom > 1) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.strokeRect(V.start * w + 0.5, 0.5, w / V.zoom - 1, h - 1); }
     g.fillStyle = '#ffffff'; g.fillRect(pos * w - 0.75, 0, 1.5, h);
   }
 
@@ -368,9 +661,10 @@
     const c = deck.root.querySelector('canvas.wave');
     const { g, w, h } = fit(c);
     const t = deck.track, dur = deck.audio.duration || 0;
-    if (!t || !t.wave || !t.wave.peaks || !dur) return;
-    const peaks = t.wave.peaks, pos = deck.audio.currentTime / dur;
+    if (!t || !dur || (!deck.env && !(t.wave && t.wave.peaks))) return;
+    const pos = deck.audio.currentTime / dur;
     const V = deck.view;
+    if (V.zoom > maxZoom(deck)) { V.zoom = maxZoom(deck); clampView(deck); }
     const span = 1 / V.zoom;
     // follow the playhead while playing zoomed in (not while the user is panning)
     if (!deck.audio.paused && !deck.panState && V.zoom > 1 && (pos < V.start || pos > V.start + span)) {
@@ -383,51 +677,53 @@
       g.fillStyle = L.on ? 'rgba(255,159,28,.22)' : 'rgba(255,159,28,.08)';
       g.fillRect(xOf(L.inT / dur), 0, (L.outT - L.inT) / dur * V.zoom * w, h);
     }
-    const i0 = Math.floor(V.start * peaks.length), i1 = Math.min(peaks.length, Math.ceil((V.start + span) * peaks.length));
-    const bw = w / Math.max(1, i1 - i0);
-    for (let i = i0; i < i1; i++) {
-      const bh = Math.max(1, peaks[i] * (h - 6));
-      g.fillStyle = (i / peaks.length) < pos ? '#8fd0ff' : 'rgba(143,208,255,.3)';
-      g.fillRect((i - i0) * bw, (h - bh) / 2, Math.max(1, bw - 1), bh);
-    }
-    // Beat markers thin out as you zoom out: first every beat, then every 4th, 8th, 16th, 32nd. The beats that are about
-    // to be dropped fade to grey before they disappear, so the grid never turns into a wall of lines.
-    const beats = t.beats || [];
-    if (beats.length > 1) {
-      const beatSec = (beats[beats.length - 1] - beats[0]) / (beats.length - 1);
-      const pxPerBeat = w * beatSec / (dur / V.zoom);
-      const minGap = beatDensity === 'low' ? 30 : beatDensity === 'medium' ? 18 : beatDensity === 'high' ? 8 : 14;
-      const LEVELS = [1, 4, 8, 16, 32];
-      let li = 0;
-      while (li < LEVELS.length - 1 && pxPerBeat * LEVELS[li] < minGap) li++;
-      const step = LEVELS[li], prev = li > 0 ? LEVELS[li - 1] : 0;
-      const ghost = prev ? clamp((pxPerBeat * prev - minGap * 0.4) / (minGap * 0.6), 0, 1) : 0;
-      beats.forEach((sec, k) => {
-        const x = xOf(sec / dur);
-        if (x < 0 || x > w) return;
-        if (k % step === 0) {
-          const bar = step > 1 || k % 4 === 0;
-          g.fillStyle = bar ? 'rgba(255,255,255,.7)' : 'rgba(255,159,28,.4)';
-          g.fillRect(x, 0, bar ? 1.5 : 1, bar ? h : h * 0.3);
-        } else if (ghost > 0.02 && k % prev === 0) {
-          g.fillStyle = 'rgba(150,150,160,' + (0.4 * ghost).toFixed(2) + ')';
-          g.fillRect(x, 0, 1, h * 0.3);
-        }
-      });
-    }
+    drawGrid(g, t, dur, xOf, w, h, V.zoom);
+    drawBody(g, deck, w, h, V.start, V.start + span, pos, 4);
+    (t.phrases || []).forEach(ph => {
+      if (ph.time == null) return;
+      const x = xOf(ph.time / dur);
+      if (x < 0 || x > w) return;
+      g.fillStyle = 'rgba(57,255,136,.55)'; g.fillRect(x, h - 12, 1, 12);
+      g.font = '10px sans-serif'; g.fillText(ph.label, x + 3, h - 3);
+    });
+    (t.rbCues || []).forEach(c => {
+      if (c.kind !== 'memory') return;
+      const x = xOf(c.start / dur);
+      if (x < -6 || x > w + 6) return;
+      g.fillStyle = c.color || '#ff9f1c';
+      g.beginPath(); g.moveTo(x - 5, 0); g.lineTo(x + 5, 0); g.lineTo(x, 7); g.fill();
+    });
     Object.entries(cuesFor(t.file)).forEach(([n, sec]) => {
       const x = xOf(sec / dur);
       if (x < 0 || x > w) return;
       g.fillStyle = CUE_COLORS[(Number(n) - 1) % 4]; g.fillRect(x, 0, 2, h);
       g.font = 'bold 11px sans-serif'; g.fillText(n, x + 3, 11);
     });
+    // with quantize on, show where a click would land
+    if (deck.quant && deck.hoverX != null && !deck.panState) {
+      const x = xOf(snapTime(deck, (V.start + deck.hoverX / V.zoom) * dur) / dur);
+      g.fillStyle = 'rgba(0,229,255,.8)';
+      for (let y = 0; y < h; y += 6) g.fillRect(x - 0.5, y, 1, 3);
+    }
+    const cx = xOf(deck.cuePt / dur);
+    if (cx >= 0 && cx <= w) {
+      g.fillStyle = '#ffb020';
+      g.beginPath(); g.moveTo(cx - 5, h); g.lineTo(cx + 5, h); g.lineTo(cx, h - 8); g.closePath(); g.fill();
+    }
     const px = xOf(pos);
     if (px >= 0 && px <= w) {
       g.fillStyle = '#ffffff'; g.fillRect(px, 0, 1.5, h);
       g.beginPath(); g.arc(px, 6, 4, 0, Math.PI * 2); g.fill();
     }
-    if (V.zoom > 1) { g.fillStyle = '#ff9f1c'; g.font = 'bold 11px sans-serif'; g.fillText(V.zoom.toFixed(1) + 'x', w - 36, h - 4); }
+    g.font = 'bold 11px sans-serif';
+    const tags = [V.zoom > 1 ? (V.zoom < 10 ? V.zoom.toFixed(1) : Math.round(V.zoom)) + 'x' : '', deck.quant ? 'Q ' + QUANT_LABEL[deck.quant] : ''].filter(Boolean).join('  ');
+    if (tags) {   // bottom-right, clear of the zoom buttons in the top corner
+      const tw = g.measureText(tags).width;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(w - tw - 10, h - 18, tw + 8, 15);
+      g.fillStyle = '#ff9f1c'; g.fillText(tags, w - tw - 6, h - 6);
+    }
   }
+  const QUANT_LABEL = { 0.25: '1/4', 0.5: '1/2', 1: 'beat', 4: 'bar' };
 
   // ---- rotary knobs: drag up/down, wheel, double-click resets ----
   function setupKnobs(root, applyParam) {
@@ -486,7 +782,7 @@
         const r = await fetch(q, { method: 'POST' });
         if (!r.ok) { setStemStatus(deck, 'Stem separation needs the local server (dashboard_server.py).'); return; }
       }
-      setStemStatus(deck, 'Separating stems… this can take several minutes on CPU.');
+      setStemStatus(deck, 'Separating stems…');
       pollStems(deck, file);
     } catch (e) {
       setStemStatus(deck, 'Stem separation needs the local server (dashboard_server.py).');
@@ -500,9 +796,19 @@
         const st = await (await fetch('/api/stems?file=' + encodeURIComponent(file), { cache: 'no-store' })).json();
         if (st.status === 'ready') { enableStems(deck, st.stems); return; }
         if (st.status === 'none') { setStemStatus(deck, 'Separation did not start. Check stems/logs.'); return; }
+        setStemStatus(deck, stemProgressText(st));
       } catch (e) { setStemStatus(deck, 'Server not reachable.'); return; }
       pollStems(deck, file);
-    }, 4000);
+    }, 2000);
+  }
+
+  // e.g. "Separating stems on NVIDIA GeForce RTX 3070 (CUDA)… 45%"
+  function stemProgressText(st) {
+    if (!st.device || st.device === 'detecting') return 'Separating stems…';
+    const pct = st.total ? ' ' + Math.round(100 * (st.done || 0) / st.total) + '%' : '';
+    const stage = st.stage === 'saving' ? ' saving…' : st.stage === 'loading' ? ' loading…' : pct;
+    const cpuHint = st.deviceKey === 'cpu' ? ' No GPU found, so this takes a few minutes (see documentation/STEMS.md).' : '';
+    return 'Separating stems on ' + st.device + '…' + stage + cpuHint;
   }
 
   function enableStems(deck, urls) {
@@ -512,10 +818,11 @@
       const el = new Audio(urls[name]); el.preload = 'auto';
       const g = ctx.createGain(); g.gain.value = 1;
       ctx.createMediaElementSource(el).connect(g);
-      g.connect(deck.low);
+      el.preservesPitch = deck.keylock;
+      g.connect(deck.trim);
       deck.stemEls[name] = el; deck.stemGains[name] = g;
     });
-    deck.src.disconnect(deck.low);             // the stems replace the full mix at the EQ input
+    deck.src.disconnect(deck.trim);            // the stems replace the full mix at the gain/EQ input
     deck.stemOn = true;
     deck.root.querySelector('[data-act=stems]').classList.add('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = false;
@@ -526,7 +833,7 @@
   function disableStems(deck) {
     Object.values(deck.stemEls || {}).forEach(el => el.pause());
     Object.values(deck.stemGains || {}).forEach(g => g.disconnect());
-    deck.src.connect(deck.low);
+    deck.src.connect(deck.trim);
     deck.stemEls = null; deck.stemGains = null; deck.stemOn = false;
     deck.root.querySelector('[data-act=stems]').classList.remove('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = true;
@@ -550,10 +857,12 @@
     const V = deck.view, span = 1 / V.zoom;
     V.start = clamp(V.start, 0, 1 - span);
   }
+  // the decoded envelope holds detail down to a few milliseconds, so it can zoom much further than the precomputed peaks
+  function maxZoom(deck) { return deck.env ? MAX_ZOOM_FINE : MAX_ZOOM_COARSE; }
   function zoomDeck(deck, factor, anchor) {
     const V = deck.view, a = anchor == null ? 0.5 : anchor;
     const pivot = V.start + a / V.zoom;          // keep the point under the cursor fixed
-    V.zoom = clamp(V.zoom * factor, 1, 32);
+    V.zoom = clamp(V.zoom * factor, 1, maxZoom(deck));
     V.start = pivot - a / V.zoom;
     clampView(deck);
   }
@@ -568,6 +877,7 @@
       c.setPointerCapture(e.pointerId);
     });
     c.addEventListener('pointermove', e => {
+      deck.hoverX = fracAt(deck, e);
       const p = deck.panState;
       if (!p) return;
       const dx = e.clientX - p.x0;
@@ -582,10 +892,11 @@
       const p = deck.panState;
       deck.panState = null;
       if (p && !p.moved && deck.audio.duration) {               // a plain click seeks
-        deck.audio.currentTime = (deck.view.start + fracAt(deck, e) / deck.view.zoom) * deck.audio.duration;
+        deck.audio.currentTime = snapTime(deck, (deck.view.start + fracAt(deck, e) / deck.view.zoom) * deck.audio.duration);
       }
     });
     c.addEventListener('pointercancel', () => { deck.panState = null; });
+    c.addEventListener('pointerleave', () => { deck.hoverX = null; });
     c.addEventListener('wheel', e => { e.preventDefault(); zoomDeck(deck, e.deltaY < 0 ? 1.25 : 0.8, fracAt(deck, e)); }, { passive: false });
     c.addEventListener('dblclick', () => { deck.view = { start: 0, zoom: 1 }; });
     const bIn = deck.root.querySelector('[data-act=zoomIn]');
@@ -594,6 +905,15 @@
     if (bIn) bIn.addEventListener('click', () => zoomDeck(deck, 1.5));
     if (bOut) bOut.addEventListener('click', () => zoomDeck(deck, 1 / 1.5));
     if (bFit) bFit.addEventListener('click', () => { deck.view = { start: 0, zoom: 1 }; });
+    // quantize: snaps click-to-seek, hot cues and loop points to the beat grid
+    const qSel = deck.root.querySelector('[data-role=quant]');
+    if (qSel) {
+      const key = 'djQuant_' + deck.id;
+      try { const v = localStorage.getItem(key); if (v != null && qSel.querySelector('option[value="' + v + '"]')) qSel.value = v; } catch (e) {}
+      const apply = () => { deck.quant = Number(qSel.value) || 0; qSel.classList.toggle('on', !!deck.quant); };
+      qSel.addEventListener('change', () => { apply(); try { localStorage.setItem(key, qSel.value); } catch (e) {} });
+      apply();
+    }
   }
 
   // overview bar: click or drag anywhere on the whole track to jump
@@ -623,9 +943,8 @@
   }
   function paintVu(el, level) {
     if (!el) return;
-    const fill = el.querySelector('.vu-fill');
-    fill.style.height = (level * 100).toFixed(1) + '%';
-    fill.style.background = level > (0 - DB_MIN) / (DB_MAX - DB_MIN) ? '#ff2e88' : level > (-12 - DB_MIN) / (DB_MAX - DB_MIN) ? '#ffb020' : '#39ff88';
+    // the fill spans the whole meter with the loudness gradient; clipping from the top reveals it up to the level
+    el.querySelector('.vu-fill').style.clipPath = 'inset(' + ((1 - level) * 100).toFixed(1) + '% 0 0 0)';
   }
 
   function fit(c) {
@@ -640,12 +959,110 @@
   // crossfader: A and C play on the left side, B and D on the right. Curve is a setting.
   let xfCurve = 'smooth';
   function applyCrossfader(x) {
+    xfPos = x;
     let left, right;
     if (xfCurve === 'linear') { left = 1 - x; right = x; }
     else if (xfCurve === 'cut') { left = x < 0.95 ? 1 : (1 - x) / 0.05; right = x > 0.05 ? 1 : x / 0.05; }
     else { left = Math.cos(x * Math.PI / 2); right = Math.sin(x * Math.PI / 2); }
     xfade.a.gain.value = left; xfade.c.gain.value = left;
     xfade.b.gain.value = right; xfade.d.gain.value = right;
+  }
+
+  const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  function fillTrackPickers(root) {
+    (root || document).querySelectorAll('select.trackpick').forEach(sel => {
+      const keep = sel.value;
+      sel.innerHTML = '<option value="">Nothing loaded</option>' + [...lib.values()].map(t =>
+        `<option value="${escAttr(t.file)}">${escAttr((t.artist || '') + ' – ' + (t.track || ''))}</option>`).join('');
+      sel.value = keep;
+    });
+  }
+
+  // ---- control registry: every deck and mixer control under a stable id, for MIDI, gestures and code ----
+  // Each control calls the same functions as the on-screen control and moves the on-screen control with it.
+  function registerControls(root, C) {
+    const fader = role => root.querySelector(`[data-role=${role}]`);
+    const setFader = (role, v) => { const inp = fader(role); if (inp) { inp.value = v; inp.dispatchEvent(new Event('input')); } };
+    const knob = (fx, p) => root.querySelector(fx ? `.mix-grid .knob[data-fx="${fx}"][data-p="${p}"]` : `.mix-grid .knob[data-p="${p}"]:not([data-fx])`);
+    const knobRange = (id, label, group, el, fallback) => C.define({
+      id, label, group, kind: 'range', min: el ? Number(el.dataset.min) : fallback.min, max: el ? Number(el.dataset.max) : fallback.max,
+      def: el ? Number(el.dataset.def) : fallback.def,
+      get: () => (el && el._get ? el._get() : fallback.get()),
+      set: v => (el && el._set ? el._set(v) : fallback.set(v)),
+    });
+
+    DECK_IDS.forEach(id => {
+      const deck = decks[id], r = deck.root, U = id.toUpperCase(), g = 'Deck ' + U, P = 'deck.' + id + '.';
+      const btn = (key, label, press, release) => C.define({ id: P + key, label: g + ' · ' + label, group: g, kind: 'button', press, release });
+      const tog = (key, label, get, set) => C.define({ id: P + key, label: g + ' · ' + label, group: g, kind: 'toggle', get, set });
+
+      C.define({ id: P + 'play', label: g + ' · Play / pause', group: g, kind: 'button', press: () => togglePlay(deck), get: () => !deck.audio.paused });
+      btn('cuePoint', 'Cue (CDJ style)', () => cueDown(deck), () => cueUp(deck));
+      tog('pfl', 'Headphone cue (PFL)', () => deck.cueOn, v => {
+        if (v !== deck.cueOn) toggleMonitorCue(deck);
+        const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
+      });
+      btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
+      tog('keylock', 'Key lock', () => deck.keylock, v => setKeylock(deck, v));
+      C.define({ id: P + 'tempo', label: g + ' · Tempo fader', group: g, kind: 'range', min: -1, max: 1, def: 0,
+                 get: () => (deck.audio.playbackRate - 1) / deck.tempoRange, set: v => setRate(deck, 1 + v * deck.tempoRange) });
+      btn('tempoRange', 'Tempo range (cycle)', () => cycleTempoRange(deck));
+      C.define({ id: P + 'jog', label: g + ' · Jog wheel', group: g, kind: 'encoder', turn: d => jogTurn(deck, d) });
+      btn('bend.up', 'Pitch bend up (hold)', () => bendStart(deck, 1.04), () => bendEnd(deck));
+      btn('bend.down', 'Pitch bend down (hold)', () => bendStart(deck, 0.96), () => bendEnd(deck));
+      btn('nudge.back', 'Nudge back', () => nudge(deck, -0.03));
+      btn('nudge.fwd', 'Nudge forward', () => nudge(deck, 0.03));
+      [1, 2, 3, 4].forEach(n => {
+        btn('hotcue.' + n, 'Hot cue ' + n, () => padClick(deck, n));
+        btn('hotcue.' + n + '.clear', 'Clear hot cue ' + n, () => { if (deck.track) { saveCue(deck.track.file, n, null); refreshPads(deck); } });
+      });
+      btn('loop.in', 'Loop in', () => loopIn(deck));
+      btn('loop.out', 'Loop out', () => loopOut(deck));
+      btn('loop.toggle', 'Loop on / off', () => loopToggle(deck));
+      btn('loop.clear', 'Loop clear', () => loopClear(deck));
+      btn('loop.halve', 'Loop halve', () => loopResize(deck, 0.5));
+      btn('loop.double', 'Loop double', () => loopResize(deck, 2));
+      [1, 2, 4, 8, 16].forEach(n => btn('loop.beat.' + n, n + '-beat loop', () => loopBeats(deck, n)));
+      btn('beatjump.back', 'Beat jump back', () => beatJump(deck, -BEATJUMP_BEATS));
+      btn('beatjump.fwd', 'Beat jump forward', () => beatJump(deck, BEATJUMP_BEATS));
+
+      knobRange(P + 'trim', g + ' · Gain (trim)', g, knob(id, 'gain'), { min: -12, max: 12, def: 0, get: () => 0, set: v => deck.set('gain', Math.pow(10, v / 20)) });
+      ['high', 'mid', 'low'].forEach(band => {
+        const el = knob(id, band), name = band[0].toUpperCase() + band.slice(1);
+        knobRange(P + 'eq.' + band, g + ' · EQ ' + name, g, el, { min: -12, max: 12, def: 0, get: () => deck.eq[band], set: v => deck.set(band, v) });
+        tog('eq.' + band + '.kill', 'EQ ' + name + ' kill', () => deck.kill[band], v => { deck.setKill(band, v); if (el) el.classList.toggle('killed', !!v); });
+      });
+      knobRange(P + 'filter', g + ' · Filter (LP ← → HP)', g, knob(id, 'filter'), { min: -1, max: 1, def: 0, get: () => deck.filterVal, set: v => deck.setFilter(v) });
+      knobRange(P + 'fx.amount', g + ' · FX amount', g, knob(id, 'fx'), { min: 0, max: 1, def: 0, get: () => deck.fxAmount, set: v => deck.setFx(v) });
+      btn('fx.next', 'FX type (next)', () => {
+        const b = root.querySelector(`.fxcycle[data-fx="${id}"]`);
+        if (b) b.click(); else deck.setFxType(FX_TYPES[(FX_TYPES.indexOf(deck.fxType) + 1) % FX_TYPES.length]);
+      });
+      C.define({ id: P + 'vol', label: g + ' · Channel fader (dB)', group: g, kind: 'range', min: DB_MIN, max: DB_MAX, def: 0,
+                 get: () => Number(fader('vol' + U).value), set: v => setFader('vol' + U, v) });
+      btn('stems', 'Stems on / off', () => { const b = r.querySelector('[data-act=stems]'); if (b) b.click(); });
+      STEM_NAMES.forEach(name => tog('stem.' + name, 'Stem ' + name, () => !!(deck.stemGains && deck.stemGains[name].gain.value > 0), v => {
+        if (!deck.stemGains) return;
+        deck.stemGains[name].gain.value = v ? 1 : 0;
+        const b = r.querySelector(`[data-stem=${name}]`); if (b) b.classList.toggle('on', !!v);
+      }));
+    });
+
+    const M = 'Mixer';
+    C.define({ id: 'mixer.crossfader', label: 'Crossfader', group: M, kind: 'range', min: 0, max: 1, def: 0.5, get: () => xfPos, set: v => setFader('xfader', v) });
+    C.define({ id: 'mixer.master', label: 'Master volume (dB)', group: M, kind: 'range', min: DB_MIN, max: DB_MAX, def: 0, get: () => Number(fader('master').value), set: v => setFader('master', v) });
+    knobRange('mixer.monitor', 'Headphone volume', M, knob(null, 'monitor'), { min: 0, max: 1, def: 0.7, get: () => monitorGain.gain.value, set: v => { monitorGain.gain.value = v; } });
+    knobRange('mixer.cueMix', 'Headphone cue / master mix', M, knob(null, 'cueMix'), { min: 0, max: 1, def: 0, get: () => 0, set: setCueMix });
+    C.define({ id: 'mixer.shift', label: 'Shift (modifier for mappings)', group: M, kind: 'button' });
+  }
+
+  function routeLimiter() {
+    try { master.disconnect(); } catch (e) {}
+    master.connect(limiterOn ? limiter : postMaster);
+  }
+  function setCueMix(v) {
+    cueBus.gain.setTargetAtTime(Math.cos(v * Math.PI / 2), ctx.currentTime, 0.01);
+    masterToMonitor.gain.setTargetAtTime(Math.sin(v * Math.PI / 2), ctx.currentTime, 0.01);
   }
 
   function initDjDesk(container) {
@@ -660,6 +1077,13 @@
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     xfade = { a: ctx.createGain(), b: ctx.createGain(), c: ctx.createGain(), d: ctx.createGain() };
     monitorGain = ctx.createGain(); monitorGain.gain.value = 0.7;
+    cueBus = ctx.createGain(); cueBus.gain.value = 1;              // PFL channels into the headphones
+    masterToMonitor = ctx.createGain(); masterToMonitor.gain.value = 0;   // cue mix: how much master is blended in
+    cueBus.connect(monitorGain); masterToMonitor.connect(monitorGain);
+    // limiter on the master so boosted channels (faders and gain go above 0 dB) do not clip the output
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
+    postMaster = ctx.createGain();
     monitorDestination = ctx.createMediaStreamDestination();
     monitorGain.connect(monitorDestination);
     monitorElement = document.createElement('audio');
@@ -668,7 +1092,11 @@
     monitorElement.style.display = 'none';
     root.appendChild(monitorElement);
     DECK_IDS.forEach(id => xfade[id].connect(master));
-    master.connect(analyser); analyser.connect(ctx.destination);
+    try { limiterOn = localStorage.getItem('djLimiter') !== 'off'; } catch (e) {}
+    limiter.connect(postMaster);
+    routeLimiter();
+    postMaster.connect(analyser); analyser.connect(ctx.destination);
+    postMaster.connect(masterToMonitor);
 
     // all four decks exist; the deck-count dropdown decides how many are shown
     decks = {};
@@ -701,10 +1129,9 @@
       });
     });
 
+    fillTrackPickers(root);
     root.querySelectorAll('select.trackpick').forEach(sel => {
-      sel.innerHTML = '<option value="">Nothing loaded</option>' + tracks.map(t =>
-        `<option value="${t.file.replace(/"/g, '&quot;')}">${(t.artist || '') + ' – ' + (t.track || '')}</option>`).join('');
-      sel.addEventListener('change', () => { if (sel.value) load(byFile, decks[sel.dataset.deck], sel.value); });
+      sel.addEventListener('change', () => { if (sel.value) load(lib, decks[sel.dataset.deck], sel.value); });
     });
 
     // collapse / expand the whole desk, if the header button is present
@@ -738,9 +1165,24 @@
       r.querySelectorAll('[data-act=nudge]').forEach(b => b.addEventListener('click', () => nudge(deck, Number(b.dataset.d))));
       // hold to speed up (a quick pitch-preserving push), release to return
       const hold = r.querySelector('[data-act=hold]');
-      hold.addEventListener('pointerdown', () => { deck.holdBase = deck.audio.playbackRate; deck.audio.playbackRate = deck.holdBase * 1.06; });
-      const release = () => { if (deck.holdBase != null) { deck.audio.playbackRate = deck.holdBase; deck.holdBase = null; updateBpm(deck); } };
+      hold.addEventListener('pointerdown', () => bendStart(deck, 1.06));
+      const release = () => bendEnd(deck);
       hold.addEventListener('pointerup', release); hold.addEventListener('pointerleave', release);
+
+      const cuePtBtn = r.querySelector('[data-act=cuePoint]');
+      if (cuePtBtn) {
+        cuePtBtn.addEventListener('pointerdown', e => { cuePtBtn.setPointerCapture(e.pointerId); cueDown(deck); });
+        cuePtBtn.addEventListener('pointerup', () => cueUp(deck));
+        cuePtBtn.addEventListener('pointercancel', () => cueUp(deck));
+      }
+      const keyBtn = r.querySelector('[data-act=keylock]');
+      if (keyBtn) keyBtn.addEventListener('click', () => setKeylock(deck, !deck.keylock));
+      setKeylock(deck, true);
+      const rangeBtn = r.querySelector('[data-act=tempoRange]');
+      if (rangeBtn) rangeBtn.addEventListener('click', () => cycleTempoRange(deck));
+      r.querySelectorAll('[data-act=loopHalve]').forEach(b => b.addEventListener('click', () => loopResize(deck, 0.5)));
+      r.querySelectorAll('[data-act=loopDouble]').forEach(b => b.addEventListener('click', () => loopResize(deck, 2)));
+      r.querySelectorAll('[data-act=beatJump]').forEach(b => b.addEventListener('click', () => beatJump(deck, Number(b.dataset.beats))));
 
       r.querySelector('[data-act=loopIn]').addEventListener('click', () => loopIn(deck));
       r.querySelector('[data-act=loopOut]').addEventListener('click', () => loopOut(deck));
@@ -759,7 +1201,10 @@
       const inp = root.querySelector(`[data-role=${sf.dataset.for}]`);
       if (!inp) return;
       const h = sf.querySelector('.sqh');
-      const min = Number(inp.min) || 0, max = Number(inp.max) || 1;
+      // read the range live: the tempo fader's range changes with the ±8/16/50% button
+      let min, max;
+      const range = () => { min = Number(inp.min) || 0; max = Number(inp.max) || 1; };
+      range();
       const horizontal = sf.classList.contains('hfader');   // the crossfader moves left to right
       if (horizontal && sf.dataset.for === 'xfader') {   // crossfader markers: ticks every quarter, the centre one is highlighted
         [0, 0.25, 0.5, 0.75, 1].forEach(f => {
@@ -772,11 +1217,13 @@
         });
       }
       const place = () => {
+        range();
         const frac = (Number(inp.value) - min) / (max - min);
         if (horizontal) h.style.left = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
         else h.style.bottom = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
       };
       const setFromPointer = e => {
+        range();
         const r = sf.getBoundingClientRect();
         const frac = horizontal
           ? clamp((e.clientX - r.left) / r.width, 0, 1)
@@ -802,6 +1249,9 @@
       place();
     });
 
+    // VU meters use the same loudness gradient as the waveforms
+    root.style.setProperty('--level-gradient', vuGradient());
+
     // dB graduations along every VU meter: the same scale as the faders beside them
     root.querySelectorAll('.vu').forEach(vu => {
       [12, 6, 0, -6, -12, -24, -36].forEach(db => {
@@ -815,10 +1265,10 @@
 
     // channel strips: EQ knobs (high/mid/low) and the effect amount, each knob tagged with its channel
     setupKnobs(root.querySelector('.mix-grid'), (knob, name, v) => {
-      if (name === 'monitor') {
-        monitorGain.gain.value = v;
+      if (name === 'monitor' || name === 'cueMix') {
+        if (name === 'monitor') monitorGain.gain.value = v; else setCueMix(v);
         const kv = knob.querySelector('.kv');
-        if (kv) kv.textContent = FMT.vol(v);
+        if (kv) kv.textContent = FMT[name === 'monitor' ? 'vol' : 'cueMix'](v);
         return;
       }
       const deck = decks[knob.dataset.fx];
@@ -828,6 +1278,16 @@
       else deck.set(name, v);
       const kv = knob.querySelector('.kv');
       if (kv) kv.textContent = FMT[name] ? FMT[name](v) : Math.round(v * 100) + '%';
+    });
+    // right-click an EQ knob to kill (or bring back) that band
+    root.querySelectorAll('.mix-grid .knob[data-fx]').forEach(k => {
+      if (!['low', 'mid', 'high'].includes(k.dataset.p)) return;
+      k.title = 'Drag or scroll to turn · double-click resets · right-click kills the band';
+      k.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        const deck = decks[k.dataset.fx];
+        if (deck) { deck.setKill(k.dataset.p, !deck.kill[k.dataset.p]); k.classList.toggle('killed', deck.kill[k.dataset.p]); }
+      });
     });
     root.querySelectorAll('.fxcycle').forEach(btn => {
       const deck = decks[btn.dataset.fx];
@@ -895,6 +1355,14 @@
       });
       applyCrossfader(Number(xf.value));
     }
+    const limiterBox = root.querySelector('[data-role=limiter]');
+    if (limiterBox) {
+      limiterBox.checked = limiterOn;
+      limiterBox.addEventListener('change', () => {
+        limiterOn = limiterBox.checked; routeLimiter();
+        try { localStorage.setItem('djLimiter', limiterOn ? 'on' : 'off'); } catch (e) {}
+      });
+    }
     const showDb = root.querySelector('[data-role=showDb]');
     if (showDb) {
       try { showDb.checked = localStorage.getItem('djShowDb') === '1'; } catch (err) {}
@@ -907,12 +1375,13 @@
     }
     const resetBtn = root.querySelector('[data-role=resetSettings]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb', 'djLimiter'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
         const el = root.querySelector(sel);
         if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
       });
       if (showDb) { showDb.checked = false; showDb.dispatchEvent(new Event('change')); }
+      if (limiterBox) { limiterBox.checked = true; limiterBox.dispatchEvent(new Event('change')); }
     });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
@@ -985,6 +1454,12 @@
     }
     requestAnimationFrame(frame);
 
+    // optional rekordbox import panel (rekordbox.js + rekordbox_import.js)
+    if (window.RekordboxPanel) window.RekordboxPanel.mount(root);
+    if (window.DJControls) registerControls(root, window.DJControls);
+    // lets add-ons (mapping panel, gesture input) hook in once the desk is live
+    document.dispatchEvent(new CustomEvent('djdesk:ready', { detail: { root, controls: window.DJControls || null } }));
+
     setInterval(() => {
       DECK_IDS.forEach(id => {
         const deck = decks[id];
@@ -992,7 +1467,10 @@
         syncStems(deck);
         deck.root.querySelector('[data-f=time]').textContent = fmt(deck.audio.currentTime) + ' / ' + fmt(deck.audio.duration);
         const showPaused = deck.scratching ? !deck.scratchWasPlaying : deck.audio.paused;
-        deck.root.querySelector('[data-act=play]').textContent = showPaused ? '▶' : '❚❚';
+        const playBtn = deck.root.querySelector('[data-act=play]');
+        playBtn.textContent = showPaused ? '▶' : '❚❚';
+        playBtn.classList.toggle('is-playing', !showPaused);
+        deck.root.classList.toggle('is-playing', !showPaused);
         spinJog(deck);
         drawOverview(deck);
         drawWave(deck);
@@ -1001,6 +1479,25 @@
   }
 
   window.initDjDesk = initDjDesk;
+
+  // Add tracks from another source (e.g. a rekordbox import). A track whose `file` is already in the library
+  // is merged: it gains the rekordbox cues, phrases and beat grid, and the rekordbox waveform where it has none.
+  window.djAddTracks = function (list) {
+    if (!lib) return 0;
+    let added = 0;
+    (list || []).forEach(t => {
+      const have = lib.get(t.file);
+      if (!have) { lib.set(t.file, t); added++; return; }
+      have.rbCues = t.rbCues; have.phrases = t.phrases; have.rekordbox = t.rekordbox;
+      if (t.beats && t.beats.length) { have.beats = t.beats; have.rbGrid = true; }
+      if (!have.wave && t.wave) have.wave = t.wave;
+      if (!have.bpm && t.bpm) have.bpm = t.bpm;
+    });
+    fillTrackPickers();
+    DECK_IDS.forEach(id => { if (decks[id].track) refreshPads(decks[id]); });
+    return added;
+  };
+  window.djHasTrack = file => !!(lib && lib.get(file));
 
   // For the dashboard: what each deck holds, and loading a track into a deck
   window.djDecks = function () {
