@@ -6,19 +6,31 @@ Tools for building and browsing a DJ music library: download a YouTube playlist 
 
 ```
 code/
-  downloader/   yt-dlp playlist downloader, archive.txt (downloaded video IDs)
+  downloader/   yt-dlp, archive.txt (the downloaded video IDs), the original download .bat
   app/          analysis scripts, dashboard server, dashboard + DJ Desk UI
-documentation/  downloader design notes (README.md) and ROADMAP.md
+documentation/  downloader design notes (README.md) and its own ROADMAP.md
 DJ Tracks/      the music and generated data (git-ignored, not in the repo)
+ROADMAP.md      improvement options for the whole project
+CLAUDE.md       short notes for Claude Code working in this repo
 ```
 
-`DJ Tracks/` holds the mp3s, cover art, `.info.json` sidecars and generated files such as `analysis*.json` and `music_data.js`. None of it is committed. `yt-dlp.exe` is also git-ignored; download it from <https://github.com/yt-dlp/yt-dlp/releases> into `code/downloader/`.
+`DJ Tracks/` holds the mp3s, cover art, `.info.json` sidecars and generated files such as `analysis*.json`, `music_data.js`, `embedding.json`, `lyrics_data.js`, `tracks_data/` and `tracks_detail/`. None of it is committed. `yt-dlp.exe` is also git-ignored; download it from <https://github.com/yt-dlp/yt-dlp/releases> into `code/downloader/`.
 
 ## Requirements
 
 - Windows, Node.js (npm scripts and yt-dlp's JS runtime) and FFmpeg on `PATH`
-- Python 3 with `librosa`, `numpy`, `mutagen`, `faiss`, `tensorflow_hub` (and `demucs` for stem separation)
-- Brave, closed during downloads (the downloader reads its cookies)
+- Python 3 with `librosa`, `numpy`, `scikit-learn`, `mutagen`, `faiss`, `tensorflow` and `tensorflow_hub` (and `demucs` for stem separation)
+- A browser signed in to YouTube if you want yt-dlp to borrow its cookies (choose which in the download settings, or none)
+- Internet for the download, lyrics (LRCLIB) and MusicBrainz steps
+
+## Getting started
+
+1. `npm run dashboard`, then open <http://127.0.0.1:8765/music_dashboard.html>.
+2. On the **Analyze / Import** page set the playlist link on the Download card, tick **Download new tracks first** and press
+   **Run all analysis**. Or from a terminal: `npm run update`.
+3. Browse with the left menu. The DJ Desk stays pinned at the top.
+
+The server listens on `127.0.0.1` only. Its endpoints have no authentication (see the Security section of [ROADMAP.md](ROADMAP.md)).
 
 ## npm scripts
 
@@ -26,7 +38,7 @@ Run from the repo root with `npm run <script>`.
 
 | Script | Does |
 |---|---|
-| `download` | Download new tracks from the playlist (yt-dlp, MP3, metadata and thumbnail embedded) |
+| `download` | Run the original downloader `.bat` (it ends with a `pause`). The dashboard's Download card does the same job without it |
 | `dashboard` | Start the server at <http://127.0.0.1:8765/music_dashboard.html> |
 | `analyze` | Run the basic, beats, advanced, instruments and waveform analyses in order |
 | `analyze:basic` | BPM, key, loudness |
@@ -35,22 +47,37 @@ Run from the repo root with `npm run <script>`.
 | `analyze:instruments` | Instrument tagging (YAMNet) |
 | `analyze:metadata` | MusicBrainz metadata |
 | `analyze:waveform` | Waveform and spectrum |
+| `analyze:lyrics` | Fetch lyrics (tags first, then LRCLIB, a free service; only artist and title are sent) |
+| `lyrics:index` | Build the lyric search file, topic vectors and keywords |
 | `tag` | Label and tag new files with subgenre, mood and descriptors |
 | `infer` | Label tracks the tagger left Unclassified, from the same artist and from similar-sounding tracks |
 | `bpm` | Re-fit every track's BPM to the chosen BPM range (no audio re-analysis) |
-| `analyze:lyrics` | Fetch lyrics (tags first, then LRCLIB, a free service; only artist and title are sent) |
-| `lyrics:index` | Build the lyric search file, topic vectors and keywords |
 | `embed` | Place every track on the 2-D library map and compute sound vectors |
 | `similar` | Build the similar-songs index |
 | `export` | Rebuild `music_data.js` for the dashboard |
-| `update` | `download`, `tag`, `analyze`, `infer`, `analyze:metadata`, `similar`, `export` in sequence |
+| `update` | `download`, `tag`, `analyze`, `analyze:lyrics`, `infer`, `bpm`, `embed`, `lyrics:index`, `analyze:metadata`, `similar`, `export` in sequence |
 
-`download` ends with a `pause`, so `update` waits for a keypress after the download step.
+On the dashboard, **Run all analysis** runs the same steps (tag, analyses, lyrics, genre inference, BPM fit, map, lyric index,
+metadata, similar songs, tags, export), optionally starting with the download. A step that fails is recorded and the run carries on.
+The app data is exported automatically whenever a job finishes, and a **Reload to update** button floats over the bottom right when
+new results are ready.
+
+## Download
+
+The Download card on the Analyze / Import page holds the playlist link and which browser's cookies yt-dlp should use (close that
+browser first, or choose *none*). It builds the yt-dlp command itself: MP3 with tags and cover art, files named
+`Artist - Title [id].mp3`, written into `DJ Tracks/`.
+
+Videos already in your library are never downloaded again. Before each run the job adds the ids of everything in `DJ Tracks/` (from file
+names and `.info.json` files) to `code/downloader/archive.txt`. When a download finishes, run the analysis to label and analyse the new
+tracks. An explicit `download_command` in `DJ Tracks/jobs_config.json` still overrides all of this.
 
 ## Pages
 
 The dashboard keeps the DJ Desk pinned at the top, a menu on the left, and the selected page on the right; only the page scrolls.
 
+- **Overview, Tracks, Genres, Graphs, Playlists:** browse and edit the library. Tonal balance is shown as a radar chart on the
+  Overview, Genres and Song pages.
 - **Song:** opens from any track. Energy (a fine curve), waveform and a spectrogram "waterfall" share one time axis, with a tonal-balance
   radar, tags, similar songs and lyrics. Buttons load it into a deck, add it to a playlist or ask for the next track. The fine energy curve and
   waterfall are computed the first time you open a track (a few seconds) and then saved in `DJ Tracks/tracks_detail/`.
@@ -58,9 +85,12 @@ The dashboard keeps the DJ Desk pinned at the top, a menu on the left, and the s
   or whether it has lyrics. Click a point to open the song.
 - **Next track:** suggests what to play after a track (a deck, or any track), ranked on six layers you weight with sliders: genre, tempo, key,
   sound, energy and lyrics. Presets: Same vibe, Smooth mix, Change it up.
-- **Lyrics search:** whole-word search across all lyrics, with matching phrases ranked first. Lyrics come from `analyze:lyrics`.
-- On the decks, **Master** makes one deck the sync master: the other decks' Sync buttons match its tempo. With no master chosen, Sync follows
-  the other playing deck.
+- **Lyrics search:** whole-word search across all lyrics, with matching phrases ranked first. Lyrics come from `analyze:lyrics`; tracks with
+  none (about 40%) are mostly instrumentals or missing from LRCLIB.
+- **Analyze / Import:** run any analysis or all of them, with progress, cache status, refresh and clear buttons, the BPM range and the download settings.
+
+On the decks, **Master** makes one deck the sync master: the other decks' Sync buttons match its tempo. With no master chosen, Sync follows
+the other playing deck.
 
 ## Caches, retries and refresh
 
@@ -90,12 +120,8 @@ take effect. `npm run infer` then labels what is left from the same artist's tra
 rows show confidence **Inferred** and are never allowed to overwrite a real label. `python code/app/infer_genres.py
 --validate` reports how accurate this is on tracks that already have labels.
 
-## Typical workflow
-
-1. `npm run update` to fetch and process new tracks.
-2. `npm run dashboard`, then open the dashboard to browse, edit tags and use the DJ Desk. The dashboard can also start the analysis jobs itself.
-
 ## More
 
+- [ROADMAP.md](ROADMAP.md): improvement options for the whole project
 - [documentation/README.md](documentation/README.md): downloader design decisions
-- [documentation/ROADMAP.md](documentation/ROADMAP.md): planned improvements
+- [documentation/ROADMAP.md](documentation/ROADMAP.md): downloader and Rekordbox metadata plan
