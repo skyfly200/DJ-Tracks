@@ -446,6 +446,8 @@
         if (notify) applyParam(k, name, value);
       }
       show();
+      k._set = v => set(v, true);   // lets MIDI / gesture input set a knob directly
+      k._get = () => value;
       let drag = null;
       k.addEventListener('pointerdown', e => { drag = { y: e.clientY, v: value }; k.setPointerCapture(e.pointerId); });
       k.addEventListener('pointermove', e => { if (drag) set(drag.v + (drag.y - e.clientY) * (max - min) / 160, true); });
