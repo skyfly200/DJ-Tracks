@@ -349,6 +349,8 @@
     loadEnvelope(deck, deck.audio.src);
     const root = deck.root;
     root.querySelector('[data-f=name]').textContent = (t.artist || '') + ' – ' + (t.track || '');
+    const artEl = root.querySelector('[data-f=art]');
+    if (artEl) { if (t.art) { artEl.src = t.art; artEl.title = t.artKind === 'thumbnail' ? 'Video thumbnail' : 'Album cover'; artEl.hidden = false; } else { artEl.removeAttribute('src'); artEl.hidden = true; } }
     const pick = root.querySelector('select.trackpick'); if (pick) pick.value = file;   // the picker shows the loaded track
     const mix = t.camelot ? ' · Camelot ' + t.camelot + ' · mixes with ' + (t.compatible || []).slice(1).join(', ') : '';
     root.querySelector('[data-f=sub]').textContent = [t.family, t.style, t.key].filter(Boolean).join(' · ') + mix;

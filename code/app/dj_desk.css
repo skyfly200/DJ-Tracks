@@ -444,3 +444,5 @@
 .dj-desk .xf-row { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 8px; }
 .dj-desk .xf-end { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; font-weight: 700; font-size: 11px;
   color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.dj-desk .deck-art { width: 34px; height: 34px; object-fit: cover; border-radius: 3px; align-self: center; flex: none; box-shadow: 0 1px 6px rgba(0,0,0,.6); }

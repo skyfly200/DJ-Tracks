@@ -101,6 +101,9 @@
   .v-field--variant-outlined .v-field__outline__notch::after { border-color: rgba(0,229,255,.35) !important; }
   .v-field--focused .v-field__outline__start { border-color: #ff2e88 !important; }
   .v-data-table { background: transparent !important; }
+  .art-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; display: block; background: rgba(255,255,255,.06); }
+  .art-empty { border: 1px dashed rgba(255,255,255,.18); background: none; }
+  .song-art { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; flex: none; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
   .v-data-table thead th { font-family: 'Orbitron', sans-serif; font-size: .66rem !important; letter-spacing: .12em; color: #00e5ff !important; }
   .v-data-table tbody tr:hover { background: rgba(255,46,136,.08) !important; }
   .v-list-item--active { background: linear-gradient(90deg, rgba(255,46,136,.22), rgba(0,229,255,.06)) !important; }
@@ -409,6 +412,15 @@
                     </template>
                     <template v-else>empty, so every track will be processed</template>
                   </div>
+                  <div v-if="j.name === 'analyze_art' && artCfg" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
+                    <div class="text-subtitle-2">Cover art</div>
+                    <div class="text-caption">
+                      Covers already in your files are never touched. Downloads come with a video frame as their picture; those count as "no cover" only if you turn this on.
+                      The old picture is saved to art_backup/ first and <code>npm run analyze:art -- --restore</code> puts them back.
+                    </div>
+                    <v-checkbox :model-value="artCfg.replaceThumbnails" label="Replace YouTube video thumbnails with album covers" density="compact" hide-details
+                                :disabled="!serverOnline || pipeline.running || j.running" @update:model-value="saveArt"></v-checkbox>
+                  </div>
                   <div v-if="j.name === 'analyze_basic' && bpm" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
                     <div class="text-subtitle-2">BPM range</div>
                     <div class="text-caption mb-2">
@@ -514,6 +526,7 @@
                         <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click.stop="addTrack(item)"></v-btn>
                       </div>
                     </td>
+                    <td class="art-cell"><img v-if="item.art" :src="item.art" class="art-thumb" loading="lazy" alt="" :title="item.artKind === 'thumbnail' ? 'Video thumbnail (no album cover yet)' : 'Album cover'"><span v-else class="art-thumb art-empty" title="No cover art yet"></span></td>
                     <td>{{ item.no }}</td>
                     <td>{{ item.artist }}</td>
                     <td>{{ item.track }}</td>
@@ -549,6 +562,7 @@
             <div v-if="!selected" class="pa-8 text-body-1">Pick a track on the Tracks, Genres or Library map page to see its details here.</div>
             <div v-else>
               <div class="d-flex flex-wrap align-center ga-3 mb-3">
+                <img v-if="selected.art" :src="selected.art" class="song-art" alt="Cover art">
                 <div class="flex-grow-1" style="min-width: 260px">
                   <div class="text-h5">{{ selected.track }}</div>
                   <div class="text-subtitle-1">{{ selected.artist }}</div>
@@ -980,6 +994,7 @@ createApp({
 
     const headers = [
       { title: '', key: 'play', sortable: false, width: 50 },
+      { title: '', key: 'art', sortable: false, width: 52 },
       { title: '#', key: 'no', width: 70 },
       { title: 'Artist', key: 'artist' },
       { title: 'Track', key: 'track' },
@@ -1886,6 +1901,7 @@ createApp({
         }
         if (j.bpm) {
           bpm.value = j.bpm;
+          artCfg.value = j.art || null;
           if (!bpmFormInit) { bpmForm.min = j.bpm.min; bpmForm.max = j.bpm.max; bpmForm.genre = j.bpm.genre_windows; bpmFormInit = true; }
         }
         dataMtime.value = j.dataMtime;
@@ -1919,6 +1935,12 @@ createApp({
     }
 
     // BPM range (the Basic analysis card)
+    const artCfg = ref(null);
+    async function saveArt(v) {
+      const res = await post(`/api/art-settings?replaceThumbnails=${v ? 1 : 0}`);
+      if (!res.ok) notify(res.body.error || 'Could not save', 'error', 6000);
+      await fetchJobs();
+    }
     const bpm = ref(null);
     const bpmForm = reactive({ min: 70, max: 180, genre: true });
     const bpmBusy = ref(false);
@@ -2597,7 +2619,7 @@ createApp({
              nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
              lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
              dl, dlForm, dlBusy, dlDirty, saveDownload, runDownload,
-             jobs, serverOnline, startJob, stopJob, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
+             jobs, serverOnline, startJob, stopJob, artCfg, saveArt, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,

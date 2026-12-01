@@ -47,6 +47,11 @@ def ok_lyrics(v):
     return _dict_ok(v) and (bool((v.get('text') or '').strip()) or bool(v.get('instrumental')))
 
 
+def ok_art(v):
+    # a picture is embedded (or a video thumbnail was deliberately kept). 'none' stays incomplete so it is retried a few times.
+    return _dict_ok(v) and v.get('art') in ('cover', 'thumbnail')
+
+
 # cache file -> (entries live at this key or at the top level, validator)
 VALIDATORS = {
     'analysis.json': (None, ok_basic),
@@ -55,6 +60,7 @@ VALIDATORS = {
     'analysis_waveform.json': (None, ok_waveform),
     'analysis_beats.json': (None, ok_beats),
     'analysis_lyrics.json': (None, ok_lyrics),
+    'analysis_art.json': (None, ok_art),
     'analysis_metadata.json': ('tracks', ok_metadata),
 }
 
