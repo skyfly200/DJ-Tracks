@@ -406,7 +406,8 @@
                     <b>Cache:</b>&nbsp;
                     <template v-if="j.cache.exists">
                       {{ j.cache.complete }} of {{ j.cache.entries + j.cache.missing }} tracks complete
-                      <span v-if="j.cache.incomplete" class="text-warning"> · {{ j.cache.incomplete }} incomplete, retried on the next run<span v-if="j.cache.gaveUp"> ({{ j.cache.gaveUp }} gave up after 3 tries)</span></span>
+                      <span v-if="j.cache.incomplete - j.cache.gaveUp > 0" class="text-warning"> · {{ j.cache.incomplete - j.cache.gaveUp }} incomplete, retried on the next run</span>
+                      <span v-if="j.cache.gaveUp"> · {{ j.cache.gaveUp }} gave up after 3 tries<template v-if="j.name === 'analyze_lyrics'"> (mostly instrumentals LRCLIB has no entry for)</template>, skipped until a refresh</span>
                       <span v-if="j.cache.missing" class="text-warning"> · {{ j.cache.missing }} not processed yet</span>
                       · {{ (j.cache.size / 1048576).toFixed(1) }} MB · updated {{ j.cache.modified }}
                     </template>
