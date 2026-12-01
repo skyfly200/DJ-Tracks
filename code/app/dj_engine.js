@@ -5,6 +5,9 @@
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
+  let limiter = null, postMaster = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
+  const TEMPO_RANGES = [0.08, 0.16, 0.5];        // tempo fader range: ±8%, ±16%, ±50%
+  const BEATJUMP_BEATS = 4;
 
   function fmt(s) {
     if (!s || !isFinite(s)) return '0:00';
@@ -46,6 +49,8 @@
     vol: v => Math.round(v * 100) + '%',
     gain: db => (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
     fader: db => db <= DB_MIN ? '-inf dB' : (db > 0 ? '+' : '') + db.toFixed(1) + ' dB',
+    filter: v => Math.abs(v) < 0.02 ? 'Off' : (v < 0 ? 'LP ' : 'HP ') + Math.round(Math.abs(v) * 100) + '%',
+    cueMix: v => v < 0.02 ? 'Cue' : v > 0.98 ? 'Master' : Math.round((1 - v) * 100) + '/' + Math.round(v * 100),
   };
 
   // ---- FX: one selectable effect per deck, driven by one amount knob ----
@@ -106,17 +111,23 @@
     const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 250;
     const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000; mid.Q.value = 0.8;
     const high = ctx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 4000;
+    // channel filter: one knob, left sweeps a low-pass down, right sweeps a high-pass up, centre is off
+    const lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 22000; lpf.Q.value = 0.9;
+    const hpf = ctx.createBiquadFilter(); hpf.type = 'highpass'; hpf.frequency.value = 10; hpf.Q.value = 0.9;
     const fxIn = ctx.createGain();
     const dryG = ctx.createGain(); dryG.gain.value = 1;
     const out = ctx.createGain();
     const cue = ctx.createGain(); cue.gain.value = 0;
     const trim = ctx.createGain();
-    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(fxIn);
-    fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(monitorGain);
+    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(lpf); lpf.connect(hpf); hpf.connect(fxIn);
+    fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(cueBus);
     const meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter);   // per-channel VU source
     const fx = {};
     FX_TYPES.forEach(t => { fx[t] = buildEffect(t, fxIn, out); });
-    const deck = { id, root, audio, src, low, cue, cueOn: false, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
+    audio.preservesPitch = true;
+    const bands = { low, mid, high };
+    const deck = { id, root, audio, src, trim, low, cue, cueOn: false, keylock: true, tempoRange: 0.16, cuePt: 0, cuePreview: false,
+                   eq: { low: 0, mid: 0, high: 0 }, kill: { low: false, mid: false, high: false }, filterVal: 0, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
                    stemOn: false, stemEls: null, stemGains: null, view: { start: 0, zoom: 1 }, panState: null, env: null, envToken: null, quant: 0, hoverX: null,
                    fxType: 'Filter', fxAmount: 0, fx, fxDry: dryG, meter };
     function applyFx() {
@@ -125,11 +136,22 @@
     }
     deck.setFx = v => { deck.fxAmount = v; applyFx(); };
     deck.setFxType = t => { if (fx[t]) { deck.fxType = t; applyFx(); } };
+    // a killed band drops to -40 dB whatever its knob says
+    deck.applyEq = band => { bands[band].gain.setTargetAtTime(deck.kill[band] ? -40 : deck.eq[band], ctx.currentTime, 0.01); };
+    deck.setKill = (band, on) => { deck.kill[band] = !!on; deck.applyEq(band); };
+    deck.setFilter = v => {
+      deck.filterVal = v;
+      const t = ctx.currentTime;
+      if (v < -0.02) { lpf.frequency.setTargetAtTime(20000 * Math.pow(150 / 20000, -v), t, 0.01); hpf.frequency.setTargetAtTime(10, t, 0.01); }
+      else if (v > 0.02) { hpf.frequency.setTargetAtTime(20 * Math.pow(9000 / 20, v), t, 0.01); lpf.frequency.setTargetAtTime(22000, t, 0.01); }
+      else { lpf.frequency.setTargetAtTime(22000, t, 0.01); hpf.frequency.setTargetAtTime(10, t, 0.01); }
+      const q = 0.9 + Math.abs(v) * 2.5;        // a little resonance as the sweep goes further
+      lpf.Q.value = q; hpf.Q.value = q;
+    };
     deck.set = (name, v) => {
       if (name === 'gain') trim.gain.value = v;   // linear gain
-      if (name === 'low') low.gain.value = v;
-      if (name === 'mid') mid.gain.value = v;
-      if (name === 'high') high.gain.value = v;
+      if (name in bands) { deck.eq[name] = v; deck.applyEq(name); }
+      if (name === 'filter') deck.setFilter(v);
       if (name === 'fx') deck.setFx(v);
       if (name === 'vol') out.gain.value = v;
       if (name === 'rate') audio.playbackRate = v;
@@ -146,13 +168,52 @@
 
   // set tempo and keep the tempo fader, readout and BPM in step
   function setRate(deck, rate) {
-    rate = clamp(rate, 0.85, 1.15);
+    rate = clamp(rate, 1 - deck.tempoRange, 1 + deck.tempoRange);
     deck.audio.playbackRate = rate;
     const slider = deck.root.querySelector('input[data-p=rate]');
+    slider.min = 1 - deck.tempoRange; slider.max = 1 + deck.tempoRange;
     slider.value = rate;
     if (slider._place) slider._place();
     deck.root.querySelector('[data-f=rateVal]').textContent = FMT.rate(rate);
     updateBpm(deck);
+  }
+
+  // cycle the tempo fader range (±8, ±16, ±50%); the current tempo is kept if it fits
+  function setTempoRange(deck, range) {
+    deck.tempoRange = range;
+    const btn = deck.root.querySelector('[data-act=tempoRange]');
+    if (btn) btn.textContent = '±' + Math.round(range * 100) + '%';
+    setRate(deck, deck.audio.playbackRate);
+  }
+  function cycleTempoRange(deck) {
+    const i = TEMPO_RANGES.indexOf(deck.tempoRange);
+    setTempoRange(deck, TEMPO_RANGES[(i + 1) % TEMPO_RANGES.length]);
+  }
+
+  // key lock: keep the musical key when the tempo changes (off = vinyl-style pitch follows tempo)
+  function setKeylock(deck, on) {
+    deck.keylock = !!on;
+    deck.audio.preservesPitch = deck.keylock;
+    Object.values(deck.stemEls || {}).forEach(el => { el.preservesPitch = deck.keylock; });
+    const btn = deck.root.querySelector('[data-act=keylock]');
+    if (btn) btn.classList.toggle('on', deck.keylock);
+  }
+
+  // temporary pitch bend for hold buttons and MIDI jog wheels; release returns to the fader tempo
+  function bendStart(deck, factor) {
+    if (deck.holdBase == null) deck.holdBase = deck.audio.playbackRate;
+    deck.audio.playbackRate = deck.holdBase * factor;
+  }
+  function bendEnd(deck) {
+    if (deck.holdBase != null) { deck.audio.playbackRate = deck.holdBase; deck.holdBase = null; updateBpm(deck); }
+  }
+  // a jog wheel on a controller: scrubs while paused, bends the tempo while playing
+  function jogTurn(deck, delta) {
+    if (!deck.track || !deck.audio.duration) return;
+    if (deck.audio.paused) { nudge(deck, delta * 0.01); return; }
+    bendStart(deck, 1 + clamp(delta * 0.004, -0.25, 0.25));
+    clearTimeout(deck.jogTimer);
+    deck.jogTimer = setTimeout(() => bendEnd(deck), 90);
   }
 
   function bpmAdjust(deck, delta) {
@@ -223,7 +284,7 @@
       if (!drag) return;
       clearTimeout(drag.timer);
       el.playbackRate = drag.rate;
-      el.preservesPitch = drag.pitch !== undefined ? drag.pitch : true;
+      el.preservesPitch = deck.keylock;
       deck.scratching = false;
       jog.classList.remove('grab');
       if (drag.wasPlaying) el.play().catch(() => {}); else el.pause();
@@ -266,6 +327,7 @@
     deck.track = t;
     loadTrackData(t);
     deck.loop = { inT: null, outT: null, on: false };
+    deck.cuePt = 0; deck.cuePreview = false;
     deck.audio.src = encodeURIComponent(file);
     deck.audio.load();
     loadEnvelope(deck, file);
@@ -307,7 +369,33 @@
   function togglePlay(deck) {
     if (!deck.track) return;
     if (ctx.state === 'suspended') ctx.resume();
+    if (deck.cuePreview) { deck.cuePreview = false; return; }   // play during a cue preview keeps it playing
     deck.audio.paused ? deck.audio.play() : deck.audio.pause();
+  }
+
+  // CUE (CDJ style): while playing, jump back to the cue point and stop. While stopped on the cue point,
+  // hold to preview from it. While stopped anywhere else, set the cue point there.
+  function cueDown(deck) {
+    if (!deck.track) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const el = deck.audio;
+    if (!el.paused) { el.pause(); el.currentTime = deck.cuePt; return; }
+    if (Math.abs(el.currentTime - deck.cuePt) < 0.05) { deck.cuePreview = true; el.play(); return; }
+    deck.cuePt = snapToBeat(deck, el.currentTime);
+    el.currentTime = deck.cuePt;
+  }
+  function cueUp(deck) {
+    if (!deck.cuePreview) return;
+    deck.cuePreview = false;
+    deck.audio.pause();
+    deck.audio.currentTime = deck.cuePt;
+  }
+  // snap to a beat-grid line if one is within 60 ms
+  function snapToBeat(deck, sec) {
+    const beats = (deck.track && deck.track.beats) || [];
+    let best = sec, dist = 0.06;
+    for (const b of beats) { const d = Math.abs(b - sec); if (d < dist) { dist = d; best = b; } }
+    return +best.toFixed(3);
   }
   function toggleMonitorCue(deck) {
     deck.cueOn = !deck.cueOn;
@@ -333,14 +421,17 @@
     if (t > L.inT) { L.outT = t; L.on = true; }
     refreshLoop(deck);
   }
+  // seconds of track time per beat. Uses the track's own BPM, not the played tempo:
+  // currentTime is track time, so the loop length must not shrink when the deck is sped up
+  function beatSec(deck) { return deck.track && deck.track.bpm ? 60 / deck.track.bpm : null; }
   function loopBeats(deck, beats) {
-    const b = effBpm(deck);
-    if (!deck.track || !b) return;
+    const spb = beatSec(deck);
+    if (!deck.track || !spb) return;
     const L = deck.loop;
     L.inT = +snapTime(deck, deck.audio.currentTime).toFixed(3);
     // with quantize on, the loop end follows the detected beats; otherwise it is the BPM length
     const grid = deck.quant && deck.track.beats && deck.track.beats.length > 1 ? deck.track.beats : null;
-    L.outT = +(grid ? beatTime(grid, beatPos(grid, L.inT) + beats) : L.inT + beats * 60 / b).toFixed(3);
+    L.outT = +(grid ? beatTime(grid, beatPos(grid, L.inT) + beats) : L.inT + beats * spb).toFixed(3);
     L.on = true;
     refreshLoop(deck);
   }
@@ -349,6 +440,24 @@
     if (L.inT == null || L.outT == null) return;
     L.on = !L.on;
     refreshLoop(deck);
+  }
+  function loopResize(deck, factor) {
+    const L = deck.loop;
+    if (L.inT == null || L.outT == null) return;
+    const len = (L.outT - L.inT) * factor;
+    if (len < 0.03 || len > 120) return;
+    L.outT = +(L.inT + len).toFixed(3);
+    if (L.on && deck.audio.currentTime > L.outT) deck.audio.currentTime = L.inT;
+    refreshLoop(deck);
+  }
+  // jump by whole beats; an active loop moves with the playhead
+  function beatJump(deck, beats) {
+    const spb = beatSec(deck), el = deck.audio;
+    if (!spb || !el.duration) return;
+    const d = beats * spb, L = deck.loop;
+    const target = clamp(el.currentTime + d, 0, el.duration);
+    if (L.on && L.inT != null && L.outT != null) { L.inT = +(L.inT + d).toFixed(3); L.outT = +(L.outT + d).toFixed(3); }
+    el.currentTime = target;
   }
   function loopClear(deck) {
     deck.loop = { inT: null, outT: null, on: false };
@@ -566,6 +675,11 @@
       g.fillStyle = 'rgba(0,229,255,.8)';
       for (let y = 0; y < h; y += 6) g.fillRect(x - 0.5, y, 1, 3);
     }
+    const cx = xOf(deck.cuePt / dur);
+    if (cx >= 0 && cx <= w) {
+      g.fillStyle = '#ffb020';
+      g.beginPath(); g.moveTo(cx - 5, h); g.lineTo(cx + 5, h); g.lineTo(cx, h - 8); g.closePath(); g.fill();
+    }
     const px = xOf(pos);
     if (px >= 0 && px <= w) {
       g.fillStyle = '#ffffff'; g.fillRect(px, 0, 1.5, h);
@@ -598,6 +712,8 @@
         if (notify) applyParam(k, name, value);
       }
       show();
+      k._set = v => set(v, true);   // lets MIDI / gesture input set a knob directly
+      k._get = () => value;
       let drag = null;
       k.addEventListener('pointerdown', e => { drag = { y: e.clientY, v: value }; k.setPointerCapture(e.pointerId); });
       k.addEventListener('pointermove', e => { if (drag) set(drag.v + (drag.y - e.clientY) * (max - min) / 160, true); });
@@ -662,10 +778,11 @@
       const el = new Audio(urls[name]); el.preload = 'auto';
       const g = ctx.createGain(); g.gain.value = 1;
       ctx.createMediaElementSource(el).connect(g);
-      g.connect(deck.low);
+      el.preservesPitch = deck.keylock;
+      g.connect(deck.trim);
       deck.stemEls[name] = el; deck.stemGains[name] = g;
     });
-    deck.src.disconnect(deck.low);             // the stems replace the full mix at the EQ input
+    deck.src.disconnect(deck.trim);            // the stems replace the full mix at the gain/EQ input
     deck.stemOn = true;
     deck.root.querySelector('[data-act=stems]').classList.add('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = false;
@@ -676,7 +793,7 @@
   function disableStems(deck) {
     Object.values(deck.stemEls || {}).forEach(el => el.pause());
     Object.values(deck.stemGains || {}).forEach(g => g.disconnect());
-    deck.src.connect(deck.low);
+    deck.src.connect(deck.trim);
     deck.stemEls = null; deck.stemGains = null; deck.stemOn = false;
     deck.root.querySelector('[data-act=stems]').classList.remove('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = true;
@@ -802,12 +919,100 @@
   // crossfader: A and C play on the left side, B and D on the right. Curve is a setting.
   let xfCurve = 'smooth';
   function applyCrossfader(x) {
+    xfPos = x;
     let left, right;
     if (xfCurve === 'linear') { left = 1 - x; right = x; }
     else if (xfCurve === 'cut') { left = x < 0.95 ? 1 : (1 - x) / 0.05; right = x > 0.05 ? 1 : x / 0.05; }
     else { left = Math.cos(x * Math.PI / 2); right = Math.sin(x * Math.PI / 2); }
     xfade.a.gain.value = left; xfade.c.gain.value = left;
     xfade.b.gain.value = right; xfade.d.gain.value = right;
+  }
+
+  // ---- control registry: every deck and mixer control under a stable id, for MIDI, gestures and code ----
+  // Each control calls the same functions as the on-screen control and moves the on-screen control with it.
+  function registerControls(root, C) {
+    const fader = role => root.querySelector(`[data-role=${role}]`);
+    const setFader = (role, v) => { const inp = fader(role); if (inp) { inp.value = v; inp.dispatchEvent(new Event('input')); } };
+    const knob = (fx, p) => root.querySelector(fx ? `.mix-grid .knob[data-fx="${fx}"][data-p="${p}"]` : `.mix-grid .knob[data-p="${p}"]:not([data-fx])`);
+    const knobRange = (id, label, group, el, fallback) => C.define({
+      id, label, group, kind: 'range', min: el ? Number(el.dataset.min) : fallback.min, max: el ? Number(el.dataset.max) : fallback.max,
+      def: el ? Number(el.dataset.def) : fallback.def,
+      get: () => (el && el._get ? el._get() : fallback.get()),
+      set: v => (el && el._set ? el._set(v) : fallback.set(v)),
+    });
+
+    DECK_IDS.forEach(id => {
+      const deck = decks[id], r = deck.root, U = id.toUpperCase(), g = 'Deck ' + U, P = 'deck.' + id + '.';
+      const btn = (key, label, press, release) => C.define({ id: P + key, label: g + ' · ' + label, group: g, kind: 'button', press, release });
+      const tog = (key, label, get, set) => C.define({ id: P + key, label: g + ' · ' + label, group: g, kind: 'toggle', get, set });
+
+      C.define({ id: P + 'play', label: g + ' · Play / pause', group: g, kind: 'button', press: () => togglePlay(deck), get: () => !deck.audio.paused });
+      btn('cuePoint', 'Cue (CDJ style)', () => cueDown(deck), () => cueUp(deck));
+      tog('pfl', 'Headphone cue (PFL)', () => deck.cueOn, v => {
+        if (v !== deck.cueOn) toggleMonitorCue(deck);
+        const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
+      });
+      btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
+      tog('keylock', 'Key lock', () => deck.keylock, v => setKeylock(deck, v));
+      C.define({ id: P + 'tempo', label: g + ' · Tempo fader', group: g, kind: 'range', min: -1, max: 1, def: 0,
+                 get: () => (deck.audio.playbackRate - 1) / deck.tempoRange, set: v => setRate(deck, 1 + v * deck.tempoRange) });
+      btn('tempoRange', 'Tempo range (cycle)', () => cycleTempoRange(deck));
+      C.define({ id: P + 'jog', label: g + ' · Jog wheel', group: g, kind: 'encoder', turn: d => jogTurn(deck, d) });
+      btn('bend.up', 'Pitch bend up (hold)', () => bendStart(deck, 1.04), () => bendEnd(deck));
+      btn('bend.down', 'Pitch bend down (hold)', () => bendStart(deck, 0.96), () => bendEnd(deck));
+      btn('nudge.back', 'Nudge back', () => nudge(deck, -0.03));
+      btn('nudge.fwd', 'Nudge forward', () => nudge(deck, 0.03));
+      [1, 2, 3, 4].forEach(n => {
+        btn('hotcue.' + n, 'Hot cue ' + n, () => padClick(deck, n));
+        btn('hotcue.' + n + '.clear', 'Clear hot cue ' + n, () => { if (deck.track) { saveCue(deck.track.file, n, null); refreshPads(deck); } });
+      });
+      btn('loop.in', 'Loop in', () => loopIn(deck));
+      btn('loop.out', 'Loop out', () => loopOut(deck));
+      btn('loop.toggle', 'Loop on / off', () => loopToggle(deck));
+      btn('loop.clear', 'Loop clear', () => loopClear(deck));
+      btn('loop.halve', 'Loop halve', () => loopResize(deck, 0.5));
+      btn('loop.double', 'Loop double', () => loopResize(deck, 2));
+      [1, 2, 4, 8, 16].forEach(n => btn('loop.beat.' + n, n + '-beat loop', () => loopBeats(deck, n)));
+      btn('beatjump.back', 'Beat jump back', () => beatJump(deck, -BEATJUMP_BEATS));
+      btn('beatjump.fwd', 'Beat jump forward', () => beatJump(deck, BEATJUMP_BEATS));
+
+      knobRange(P + 'trim', g + ' · Gain (trim)', g, knob(id, 'gain'), { min: -12, max: 12, def: 0, get: () => 0, set: v => deck.set('gain', Math.pow(10, v / 20)) });
+      ['high', 'mid', 'low'].forEach(band => {
+        const el = knob(id, band), name = band[0].toUpperCase() + band.slice(1);
+        knobRange(P + 'eq.' + band, g + ' · EQ ' + name, g, el, { min: -12, max: 12, def: 0, get: () => deck.eq[band], set: v => deck.set(band, v) });
+        tog('eq.' + band + '.kill', 'EQ ' + name + ' kill', () => deck.kill[band], v => { deck.setKill(band, v); if (el) el.classList.toggle('killed', !!v); });
+      });
+      knobRange(P + 'filter', g + ' · Filter (LP ← → HP)', g, knob(id, 'filter'), { min: -1, max: 1, def: 0, get: () => deck.filterVal, set: v => deck.setFilter(v) });
+      knobRange(P + 'fx.amount', g + ' · FX amount', g, knob(id, 'fx'), { min: 0, max: 1, def: 0, get: () => deck.fxAmount, set: v => deck.setFx(v) });
+      btn('fx.next', 'FX type (next)', () => {
+        const b = root.querySelector(`.fxcycle[data-fx="${id}"]`);
+        if (b) b.click(); else deck.setFxType(FX_TYPES[(FX_TYPES.indexOf(deck.fxType) + 1) % FX_TYPES.length]);
+      });
+      C.define({ id: P + 'vol', label: g + ' · Channel fader (dB)', group: g, kind: 'range', min: DB_MIN, max: DB_MAX, def: 0,
+                 get: () => Number(fader('vol' + U).value), set: v => setFader('vol' + U, v) });
+      btn('stems', 'Stems on / off', () => { const b = r.querySelector('[data-act=stems]'); if (b) b.click(); });
+      STEM_NAMES.forEach(name => tog('stem.' + name, 'Stem ' + name, () => !!(deck.stemGains && deck.stemGains[name].gain.value > 0), v => {
+        if (!deck.stemGains) return;
+        deck.stemGains[name].gain.value = v ? 1 : 0;
+        const b = r.querySelector(`[data-stem=${name}]`); if (b) b.classList.toggle('on', !!v);
+      }));
+    });
+
+    const M = 'Mixer';
+    C.define({ id: 'mixer.crossfader', label: 'Crossfader', group: M, kind: 'range', min: 0, max: 1, def: 0.5, get: () => xfPos, set: v => setFader('xfader', v) });
+    C.define({ id: 'mixer.master', label: 'Master volume (dB)', group: M, kind: 'range', min: DB_MIN, max: DB_MAX, def: 0, get: () => Number(fader('master').value), set: v => setFader('master', v) });
+    knobRange('mixer.monitor', 'Headphone volume', M, knob(null, 'monitor'), { min: 0, max: 1, def: 0.7, get: () => monitorGain.gain.value, set: v => { monitorGain.gain.value = v; } });
+    knobRange('mixer.cueMix', 'Headphone cue / master mix', M, knob(null, 'cueMix'), { min: 0, max: 1, def: 0, get: () => 0, set: setCueMix });
+    C.define({ id: 'mixer.shift', label: 'Shift (modifier for mappings)', group: M, kind: 'button' });
+  }
+
+  function routeLimiter() {
+    try { master.disconnect(); } catch (e) {}
+    master.connect(limiterOn ? limiter : postMaster);
+  }
+  function setCueMix(v) {
+    cueBus.gain.setTargetAtTime(Math.cos(v * Math.PI / 2), ctx.currentTime, 0.01);
+    masterToMonitor.gain.setTargetAtTime(Math.sin(v * Math.PI / 2), ctx.currentTime, 0.01);
   }
 
   function initDjDesk(container) {
@@ -822,6 +1027,13 @@
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     xfade = { a: ctx.createGain(), b: ctx.createGain(), c: ctx.createGain(), d: ctx.createGain() };
     monitorGain = ctx.createGain(); monitorGain.gain.value = 0.7;
+    cueBus = ctx.createGain(); cueBus.gain.value = 1;              // PFL channels into the headphones
+    masterToMonitor = ctx.createGain(); masterToMonitor.gain.value = 0;   // cue mix: how much master is blended in
+    cueBus.connect(monitorGain); masterToMonitor.connect(monitorGain);
+    // limiter on the master so boosted channels (faders and gain go above 0 dB) do not clip the output
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
+    postMaster = ctx.createGain();
     monitorDestination = ctx.createMediaStreamDestination();
     monitorGain.connect(monitorDestination);
     monitorElement = document.createElement('audio');
@@ -830,7 +1042,11 @@
     monitorElement.style.display = 'none';
     root.appendChild(monitorElement);
     DECK_IDS.forEach(id => xfade[id].connect(master));
-    master.connect(analyser); analyser.connect(ctx.destination);
+    try { limiterOn = localStorage.getItem('djLimiter') !== 'off'; } catch (e) {}
+    limiter.connect(postMaster);
+    routeLimiter();
+    postMaster.connect(analyser); analyser.connect(ctx.destination);
+    postMaster.connect(masterToMonitor);
 
     // all four decks exist; the deck-count dropdown decides how many are shown
     decks = {};
@@ -900,9 +1116,24 @@
       r.querySelectorAll('[data-act=nudge]').forEach(b => b.addEventListener('click', () => nudge(deck, Number(b.dataset.d))));
       // hold to speed up (a quick pitch-preserving push), release to return
       const hold = r.querySelector('[data-act=hold]');
-      hold.addEventListener('pointerdown', () => { deck.holdBase = deck.audio.playbackRate; deck.audio.playbackRate = deck.holdBase * 1.06; });
-      const release = () => { if (deck.holdBase != null) { deck.audio.playbackRate = deck.holdBase; deck.holdBase = null; updateBpm(deck); } };
+      hold.addEventListener('pointerdown', () => bendStart(deck, 1.06));
+      const release = () => bendEnd(deck);
       hold.addEventListener('pointerup', release); hold.addEventListener('pointerleave', release);
+
+      const cuePtBtn = r.querySelector('[data-act=cuePoint]');
+      if (cuePtBtn) {
+        cuePtBtn.addEventListener('pointerdown', e => { cuePtBtn.setPointerCapture(e.pointerId); cueDown(deck); });
+        cuePtBtn.addEventListener('pointerup', () => cueUp(deck));
+        cuePtBtn.addEventListener('pointercancel', () => cueUp(deck));
+      }
+      const keyBtn = r.querySelector('[data-act=keylock]');
+      if (keyBtn) keyBtn.addEventListener('click', () => setKeylock(deck, !deck.keylock));
+      setKeylock(deck, true);
+      const rangeBtn = r.querySelector('[data-act=tempoRange]');
+      if (rangeBtn) rangeBtn.addEventListener('click', () => cycleTempoRange(deck));
+      r.querySelectorAll('[data-act=loopHalve]').forEach(b => b.addEventListener('click', () => loopResize(deck, 0.5)));
+      r.querySelectorAll('[data-act=loopDouble]').forEach(b => b.addEventListener('click', () => loopResize(deck, 2)));
+      r.querySelectorAll('[data-act=beatJump]').forEach(b => b.addEventListener('click', () => beatJump(deck, Number(b.dataset.beats))));
 
       r.querySelector('[data-act=loopIn]').addEventListener('click', () => loopIn(deck));
       r.querySelector('[data-act=loopOut]').addEventListener('click', () => loopOut(deck));
@@ -921,7 +1152,10 @@
       const inp = root.querySelector(`[data-role=${sf.dataset.for}]`);
       if (!inp) return;
       const h = sf.querySelector('.sqh');
-      const min = Number(inp.min) || 0, max = Number(inp.max) || 1;
+      // read the range live: the tempo fader's range changes with the ±8/16/50% button
+      let min, max;
+      const range = () => { min = Number(inp.min) || 0; max = Number(inp.max) || 1; };
+      range();
       const horizontal = sf.classList.contains('hfader');   // the crossfader moves left to right
       if (horizontal && sf.dataset.for === 'xfader') {   // crossfader markers: ticks every quarter, the centre one is highlighted
         [0, 0.25, 0.5, 0.75, 1].forEach(f => {
@@ -934,11 +1168,13 @@
         });
       }
       const place = () => {
+        range();
         const frac = (Number(inp.value) - min) / (max - min);
         if (horizontal) h.style.left = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
         else h.style.bottom = `calc(${(frac * 100).toFixed(2)}% - 7px)`;
       };
       const setFromPointer = e => {
+        range();
         const r = sf.getBoundingClientRect();
         const frac = horizontal
           ? clamp((e.clientX - r.left) / r.width, 0, 1)
@@ -980,10 +1216,10 @@
 
     // channel strips: EQ knobs (high/mid/low) and the effect amount, each knob tagged with its channel
     setupKnobs(root.querySelector('.mix-grid'), (knob, name, v) => {
-      if (name === 'monitor') {
-        monitorGain.gain.value = v;
+      if (name === 'monitor' || name === 'cueMix') {
+        if (name === 'monitor') monitorGain.gain.value = v; else setCueMix(v);
         const kv = knob.querySelector('.kv');
-        if (kv) kv.textContent = FMT.vol(v);
+        if (kv) kv.textContent = FMT[name === 'monitor' ? 'vol' : 'cueMix'](v);
         return;
       }
       const deck = decks[knob.dataset.fx];
@@ -993,6 +1229,16 @@
       else deck.set(name, v);
       const kv = knob.querySelector('.kv');
       if (kv) kv.textContent = FMT[name] ? FMT[name](v) : Math.round(v * 100) + '%';
+    });
+    // right-click an EQ knob to kill (or bring back) that band
+    root.querySelectorAll('.mix-grid .knob[data-fx]').forEach(k => {
+      if (!['low', 'mid', 'high'].includes(k.dataset.p)) return;
+      k.title = 'Drag or scroll to turn · double-click resets · right-click kills the band';
+      k.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        const deck = decks[k.dataset.fx];
+        if (deck) { deck.setKill(k.dataset.p, !deck.kill[k.dataset.p]); k.classList.toggle('killed', deck.kill[k.dataset.p]); }
+      });
     });
     root.querySelectorAll('.fxcycle').forEach(btn => {
       const deck = decks[btn.dataset.fx];
@@ -1060,6 +1306,14 @@
       });
       applyCrossfader(Number(xf.value));
     }
+    const limiterBox = root.querySelector('[data-role=limiter]');
+    if (limiterBox) {
+      limiterBox.checked = limiterOn;
+      limiterBox.addEventListener('change', () => {
+        limiterOn = limiterBox.checked; routeLimiter();
+        try { localStorage.setItem('djLimiter', limiterOn ? 'on' : 'off'); } catch (e) {}
+      });
+    }
     const showDb = root.querySelector('[data-role=showDb]');
     if (showDb) {
       try { showDb.checked = localStorage.getItem('djShowDb') === '1'; } catch (err) {}
@@ -1072,12 +1326,13 @@
     }
     const resetBtn = root.querySelector('[data-role=resetSettings]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb', 'djLimiter'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
         const el = root.querySelector(sel);
         if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
       });
       if (showDb) { showDb.checked = false; showDb.dispatchEvent(new Event('change')); }
+      if (limiterBox) { limiterBox.checked = true; limiterBox.dispatchEvent(new Event('change')); }
     });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
@@ -1150,6 +1405,10 @@
     }
     requestAnimationFrame(frame);
 
+    if (window.DJControls) registerControls(root, window.DJControls);
+    // lets add-ons (mapping panel, gesture input) hook in once the desk is live
+    document.dispatchEvent(new CustomEvent('djdesk:ready', { detail: { root, controls: window.DJControls || null } }));
+
     setInterval(() => {
       DECK_IDS.forEach(id => {
         const deck = decks[id];
@@ -1157,7 +1416,10 @@
         syncStems(deck);
         deck.root.querySelector('[data-f=time]').textContent = fmt(deck.audio.currentTime) + ' / ' + fmt(deck.audio.duration);
         const showPaused = deck.scratching ? !deck.scratchWasPlaying : deck.audio.paused;
-        deck.root.querySelector('[data-act=play]').textContent = showPaused ? '▶' : '❚❚';
+        const playBtn = deck.root.querySelector('[data-act=play]');
+        playBtn.textContent = showPaused ? '▶' : '❚❚';
+        playBtn.classList.toggle('is-playing', !showPaused);
+        deck.root.classList.toggle('is-playing', !showPaused);
         spinJog(deck);
         drawOverview(deck);
         drawWave(deck);
