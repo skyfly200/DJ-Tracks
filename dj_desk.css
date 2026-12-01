@@ -163,3 +163,36 @@
 .dj-desk .sqfader.hfader .sqtrack::before, .dj-desk .sqfader.hfader .sqtrack::after { display: none; }
 .dj-desk .sqfader.hfader .sqh { top: 50%; bottom: auto; left: 0; width: 14px; height: 24px; transform: translateY(-50%); }
 .dj-desk .sqfader.hfader .sqh::after { left: 50%; right: auto; top: 3px; bottom: 3px; width: 2px; height: auto; margin: 0; }
+
+/* ---- audio controls: trim / filter rows, EQ kill, tempo range, key lock, CDJ cue ---- */
+.dj-desk .eq.gainrow .knob, .dj-desk .eq.filterrow .knob { flex: 0 0 auto; }
+.dj-desk .eq.filterrow .needle line { stroke: #00e5ff; }
+.dj-desk .knob.killed circle { stroke: #ff2e88; fill: #2a0b17; }
+.dj-desk .knob.killed .kv { color: #ff2e88; }
+.dj-desk .knob.killed .kv::after { content: ' kill'; }
+.dj-desk .tempo-col button.mini { width: 100%; padding: 2px 0; font-size: 10px; }
+.dj-desk button.cuebtn { height: 32px; min-width: 42px; font-weight: 700; color: #ffb020; border-color: #6b4a00; background: linear-gradient(#3a3020, #241c10); }
+.dj-desk button.cuebtn:active { background: linear-gradient(#ffb020, #c98400); color: #140a00; }
+.dj-desk .dj-settings label.check { flex-direction: row; align-items: center; gap: 8px; }
+
+/* ---- controllers & mapping panel ---- */
+.dj-desk .dj-mapping { width: 640px; }
+.dj-desk .dj-mapping .map-sec { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid #2c2c35; }
+.dj-desk .dj-mapping .map-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dj-desk .dj-mapping .map-status { flex: 1; }
+.dj-desk .dj-mapping .map-last { color: #8d8d99; }
+.dj-desk .dj-mapping .chip { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border: 1px solid #454550; border-radius: 10px; color: #bfe9ff; }
+.dj-desk .dj-mapping select { background: #111115; color: #e8e8f5; border: 1px solid #454550; border-radius: 4px; padding: 3px; font: inherit; }
+.dj-desk .dj-mapping .map-table-wrap { max-height: 280px; overflow: auto; border: 1px solid #2c2c35; border-radius: 4px; }
+.dj-desk .dj-mapping .map-table { width: 100%; border-collapse: collapse; }
+.dj-desk .dj-mapping .map-table th { position: sticky; top: 0; background: #17171c; text-align: left; font-weight: 500; color: #8d8d99; padding: 4px 6px; }
+.dj-desk .dj-mapping .map-table td { padding: 3px 6px; border-top: 1px solid #26262d; vertical-align: middle; }
+.dj-desk .dj-mapping .map-table td select { max-width: 150px; }
+.dj-desk .dj-mapping .file-btn { display: inline-block; flex-direction: row; cursor: pointer; padding: 4px 9px; border-radius: 3px; border: 1px solid #14202c; color: #bfe9ff; background: linear-gradient(#2b3440, #1e2630); }
+.dj-desk .learn-btn { color: #140a00; background: linear-gradient(#ffb020, #d97706); border-color: #7a3e00; }
+.dj-desk .learn-banner { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; max-width: calc(100vw - 32px);
+                         padding: 8px 12px; border-radius: 6px; background: #241c10; border: 1px solid #ffb020; color: #f2f2f5; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.dj-desk .learn-banner .ok { color: #39ff88; }
+.dj-desk .learn-banner[hidden] { display: none; }
+.dj-desk.learning .knob, .dj-desk.learning .sqfader, .dj-desk.learning .deck button, .dj-desk.learning select.fxType { outline: 1px dashed rgba(255,176,32,.55); outline-offset: 1px; cursor: crosshair; }
+.dj-desk.learning .learn-target { outline: 2px solid #ffb020 !important; box-shadow: 0 0 12px rgba(255,176,32,.6); }
