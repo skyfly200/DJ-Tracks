@@ -218,18 +218,8 @@ DL_SETTINGS = os.path.join(LIB, 'download_settings.json')
 BROWSERS = ['brave', 'chrome', 'edge', 'firefox', 'none']
 
 
-def _default_playlist():
-    """The playlist the original .bat file pointed at."""
-    try:
-        with open(os.path.join(DOWNLOADER, 'download-DJ-playlist.bat'), encoding='utf-8', errors='replace') as f:
-            m = re.search(r'set\s+"?URL=([^"\s]+)', f.read(), re.I)
-            return m.group(1) if m else ''
-    except OSError:
-        return ''
-
-
 def dl_settings():
-    st = {'url': _default_playlist(), 'browser': 'brave'}
+    st = {'url': '', 'browser': 'brave'}   # the link is entered on the Download card and kept in download_settings.json
     saved = load_json(DL_SETTINGS, {})
     for k in st:
         if isinstance(saved.get(k), str) and saved[k].strip():

@@ -38,7 +38,7 @@ Run from the repo root with `npm run <script>`.
 
 | Script | Does |
 |---|---|
-| `download` | Run the original downloader `.bat` (it ends with a `pause`). The dashboard's Download card does the same job without it |
+| `download` | Run the original downloader `.bat`; it asks for the playlist link (or pass it as an argument) and ends with a `pause`. The dashboard's Download card does the same job without either |
 | `dashboard` | Start the server at <http://127.0.0.1:8765/music_dashboard.html> |
 | `analyze` | Run the basic, beats, advanced, instruments and waveform analyses in order |
 | `analyze:basic` | BPM, key, loudness |
@@ -65,7 +65,8 @@ new results are ready.
 ## Download
 
 The Download card on the Analyze / Import page holds the playlist link and which browser's cookies yt-dlp should use (close that
-browser first, or choose *none*). It builds the yt-dlp command itself: MP3 with tags and cover art, files named
+browser first, or choose *none*). The link and browser are saved in `DJ Tracks/download_settings.json`, which is git-ignored, so your
+playlist link never goes into the repo. It builds the yt-dlp command itself: MP3 with tags and cover art, files named
 `Artist - Title [id].mp3`, written into `DJ Tracks/`.
 
 Videos already in your library are never downloaded again. Before each run the job adds the ids of everything in `DJ Tracks/` (from file

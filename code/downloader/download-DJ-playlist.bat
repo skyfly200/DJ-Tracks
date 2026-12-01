@@ -4,7 +4,10 @@ REM === CONFIG ===
 REM Paths are based on this script's folder so the playlist setup can be moved together.
 set "DOWNLOAD_PATH=%~dp0..\..\DJ Tracks"
 set "ARCHIVE_FILE=%~dp0archive.txt"
-set URL=https://www.youtube.com/playlist?list=YOUR_PLAYLIST_ID
+REM The playlist link is not stored here. Pass it as the first argument, or type it when asked.
+REM (The dashboard keeps it in DJ Tracks\download_settings.json instead.)
+set "URL=%~1"
+if "%URL%"=="" set /p "URL=Playlist link: "
 
 REM === RUN yt-dlp ===
 REM Uses yt-dlp with Node.js for YouTube JavaScript challenges; see documentation\README.md.
