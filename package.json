@@ -7,7 +7,7 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "test": "node --test \"tests/**/*.test.js\"",
+    "test": "node --test \"tests/**/*.test.js\" \"code/app/tests/**/*.test.js\"",
     "download": "code\\downloader\\download-DJ-playlist.bat",
     "dashboard": "python -X utf8 code/app/dashboard_server.py",
     "analyze": "npm run analyze:basic && npm run analyze:beats && npm run analyze:advanced && npm run analyze:instruments && npm run analyze:waveform",
