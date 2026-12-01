@@ -250,8 +250,6 @@
 .dj-desk .sqfader.hfader.monitor-fader { flex: none; width: 100%; }
 
 /* ---- round 3: dB labels optional, fader spacing, wheel column, no strip labels ---- */
-.dj-desk:not(.show-db) .vu-tick span { display: none; }
-.dj-desk:not(.show-db) .fader-wrap .vu { margin-left: 0; }
 .dj-desk .fader-wrap { margin-top: 16px; }
 .dj-desk .chan > .fl { display: none; }
 .dj-desk .dj-settings label.check { flex-direction: row; align-items: center; gap: 8px; }
@@ -301,22 +299,19 @@
 .dj-desk .mixer { flex: 1; min-height: 0; }
 .dj-desk .mix-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 .dj-desk .chan { justify-content: flex-start; }
-.dj-desk .chan > .eq, .dj-desk .chan > .monitor-strip { flex: none; height: 62px; }
+.dj-desk .chan > .eq, .dj-desk .chan > .monitor-strip { flex: none; height: 62px; box-sizing: border-box; }
 .dj-desk .monitor-strip { justify-content: center; align-items: center; border-bottom: 0; margin: 0; padding: 0; }
 .dj-desk .chan .fader-wrap { flex: 1 1 auto; min-height: 120px; margin-top: 8px; margin-bottom: 4px; }
-.dj-desk.show-db .chan .fader-wrap { margin-top: 16px; }
 .dj-desk .chan .fader-wrap .vu, .dj-desk .chan .fader-wrap .sqfader, .dj-desk .master .sqfader { height: auto; align-self: stretch; }
 .dj-desk .fx-col { justify-content: space-between; }
 
-/* no dB or percent numbers in the mixer unless asked for in settings */
+/* the dB scale beside every meter is always shown; the numeric readouts are optional (settings) */
 .dj-desk:not(.show-db) .chan .fv, .dj-desk:not(.show-db) .chan .knob .kv { display: none; }
 /* sync master */
 .dj-desk .tempo-btns button[data-act=sync] { grid-column: auto; }
 .dj-desk .tempo-btns button[data-act=master].on { background: linear-gradient(#ff9f1c, #d97706); color: #140a00; border-color: #7a3e00; }
 
 /* ---- audio controls: filter row, EQ kill, tempo range, key lock, CDJ cue ---- */
-.dj-desk .eq.filterrow .knob { flex: 0 0 auto; }
-.dj-desk .eq.filterrow .needle line { stroke: #00e5ff; }
 .dj-desk .knob.killed circle { stroke: #ff2e88; fill: #2a0b17; }
 .dj-desk .knob.killed .kv { color: #ff2e88; }
 .dj-desk .knob.killed .kv::after { content: ' kill'; }
@@ -444,3 +439,8 @@
 .dj-desk .xf-row { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 8px; }
 .dj-desk .xf-end { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; font-weight: 700; font-size: 11px;
   color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* with value readouts on, the top boxes grow so the master's monitor and cue-mix readouts fit; all strips stay the same height */
+.dj-desk.show-db .chan > .eq, .dj-desk.show-db .chan > .monitor-strip { height: 84px; }
+.dj-desk.show-db .monitor-knob svg { width: 22px; height: 22px; }
+.dj-desk.show-db .monitor-knob .kl, .dj-desk.show-db .monitor-knob .kv { line-height: 1.05; }
