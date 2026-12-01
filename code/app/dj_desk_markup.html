@@ -1,17 +1,15 @@
 <div class="dj-desk" id="djRoot">
+  <button type="button" class="ghost icon-btn settings-fab" data-role="openSettings" title="Settings" aria-label="Open settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   <div class="desk-body">
     <div class="desk">
 
       <!-- DECK A -->
       <div class="panel deck deck-a" id="deckA" data-deck-id="a">
-        <div class="deck-head">
-          <select class="trackpick" data-deck="a"></select>
-          <div class="readout" data-f="bpm">--.-</div>
-        </div>
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
-              <span class="track-name" data-f="name">Nothing loaded</span>
+              <select class="trackpick" data-deck="a" title="Click to choose a track for this deck"></select>
+              <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
@@ -30,6 +28,7 @@
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
+            <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateA"><div class="sqtrack"></div><div class="sqh"></div></div>
             <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateA">
@@ -57,12 +56,6 @@
 
       <!-- MIXER -->
       <div class="panel mixer">
-        <div class="mixer-top">
-          <span class="deck-title">Mixer</span>
-          <button type="button" class="ghost icon-btn" data-role="openSettings" title="Settings" aria-label="Open settings">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-          </button>
-        </div>
         <div class="mix-grid">
           <div class="chan chan-a">
             <div class="fl">A</div>
@@ -191,7 +184,7 @@
             </section>
             <section>
               <h4>Display</h4>
-              <label class="check"><input type="checkbox" data-role="showDb"> Show dB labels beside the faders</label>
+              <label class="check"><input type="checkbox" data-role="showDb"> Show dB labels and value readouts</label>
               <label>
                 Beat grid density
                 <select data-role="beatDensity">
@@ -212,14 +205,11 @@
 
       <!-- DECK B -->
       <div class="panel deck deck-b" id="deckB" data-deck-id="b">
-        <div class="deck-head">
-          <select class="trackpick" data-deck="b"></select>
-          <div class="readout" data-f="bpm">--.-</div>
-        </div>
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
-              <span class="track-name" data-f="name">Nothing loaded</span>
+              <select class="trackpick" data-deck="b" title="Click to choose a track for this deck"></select>
+              <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
@@ -238,6 +228,7 @@
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
+            <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateB"><div class="sqtrack"></div><div class="sqh"></div></div>
             <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateB">
@@ -265,14 +256,11 @@
 
       <!-- DECK C -->
       <div class="panel deck deck-c" id="deckC" data-deck-id="c">
-        <div class="deck-head">
-          <select class="trackpick" data-deck="c"></select>
-          <div class="readout" data-f="bpm">--.-</div>
-        </div>
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
-              <span class="track-name" data-f="name">Nothing loaded</span>
+              <select class="trackpick" data-deck="c" title="Click to choose a track for this deck"></select>
+              <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
@@ -291,6 +279,7 @@
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
+            <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateC"><div class="sqtrack"></div><div class="sqh"></div></div>
             <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateC">
@@ -318,14 +307,11 @@
 
       <!-- DECK D -->
       <div class="panel deck deck-d" id="deckD" data-deck-id="d">
-        <div class="deck-head">
-          <select class="trackpick" data-deck="d"></select>
-          <div class="readout" data-f="bpm">--.-</div>
-        </div>
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
-              <span class="track-name" data-f="name">Nothing loaded</span>
+              <select class="trackpick" data-deck="d" title="Click to choose a track for this deck"></select>
+              <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
@@ -344,6 +330,7 @@
             </div>
             <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
           <div class="tempo-col">
+            <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateD"><div class="sqtrack"></div><div class="sqh"></div></div>
             <input type="range" hidden min="0.85" max="1.15" step="0.001" value="1" data-p="rate" data-role="rateD">

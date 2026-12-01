@@ -234,6 +234,7 @@
     deck.audio.load();
     const root = deck.root;
     root.querySelector('[data-f=name]').textContent = (t.artist || '') + ' – ' + (t.track || '');
+    const pick = root.querySelector('select.trackpick'); if (pick) pick.value = file;   // the picker shows the loaded track
     const mix = t.camelot ? ' · Camelot ' + t.camelot + ' · mixes with ' + (t.compatible || []).slice(1).join(', ') : '';
     root.querySelector('[data-f=sub]').textContent = [t.family, t.style, t.key].filter(Boolean).join(' · ') + mix;
     const pads = root.querySelector('.pads'); pads.innerHTML = '';
@@ -368,19 +369,31 @@
       g.fillStyle = (i / peaks.length) < pos ? '#8fd0ff' : 'rgba(143,208,255,.3)';
       g.fillRect((i - i0) * bw, (h - bh) / 2, Math.max(1, bw - 1), bh);
     }
-    let lastBeatX = -Infinity;
-    const minBeatSpacing = beatDensity === 'low' ? 32
-      : beatDensity === 'medium' ? 16
-      : beatDensity === 'high' ? 6
-      : clamp(24 / Math.sqrt(V.zoom), 6, 24);
-    (t.beats || []).forEach((sec, k) => {
-      const x = xOf(sec / dur), down = k % 4 === 0;
-      if (x < 0 || x > w) return;
-      if (!down && x - lastBeatX < minBeatSpacing) return;
-      g.fillStyle = down ? 'rgba(255,255,255,.7)' : 'rgba(255,159,28,.35)';
-      g.fillRect(x, 0, down ? 1.5 : 1, down ? h : h * 0.3);
-      lastBeatX = x;
-    });
+    // Beat markers thin out as you zoom out: first every beat, then every 4th, 8th, 16th, 32nd. The beats that are about
+    // to be dropped fade to grey before they disappear, so the grid never turns into a wall of lines.
+    const beats = t.beats || [];
+    if (beats.length > 1) {
+      const beatSec = (beats[beats.length - 1] - beats[0]) / (beats.length - 1);
+      const pxPerBeat = w * beatSec / (dur / V.zoom);
+      const minGap = beatDensity === 'low' ? 30 : beatDensity === 'medium' ? 18 : beatDensity === 'high' ? 8 : 14;
+      const LEVELS = [1, 4, 8, 16, 32];
+      let li = 0;
+      while (li < LEVELS.length - 1 && pxPerBeat * LEVELS[li] < minGap) li++;
+      const step = LEVELS[li], prev = li > 0 ? LEVELS[li - 1] : 0;
+      const ghost = prev ? clamp((pxPerBeat * prev - minGap * 0.4) / (minGap * 0.6), 0, 1) : 0;
+      beats.forEach((sec, k) => {
+        const x = xOf(sec / dur);
+        if (x < 0 || x > w) return;
+        if (k % step === 0) {
+          const bar = step > 1 || k % 4 === 0;
+          g.fillStyle = bar ? 'rgba(255,255,255,.7)' : 'rgba(255,159,28,.4)';
+          g.fillRect(x, 0, bar ? 1.5 : 1, bar ? h : h * 0.3);
+        } else if (ghost > 0.02 && k % prev === 0) {
+          g.fillStyle = 'rgba(150,150,160,' + (0.4 * ghost).toFixed(2) + ')';
+          g.fillRect(x, 0, 1, h * 0.3);
+        }
+      });
+    }
     Object.entries(cuesFor(t.file)).forEach(([n, sec]) => {
       const x = xOf(sec / dur);
       if (x < 0 || x > w) return;
@@ -666,7 +679,7 @@
     });
 
     root.querySelectorAll('select.trackpick').forEach(sel => {
-      sel.innerHTML = '<option value="">— load a track —</option>' + tracks.map(t =>
+      sel.innerHTML = '<option value="">Nothing loaded</option>' + tracks.map(t =>
         `<option value="${t.file.replace(/"/g, '&quot;')}">${(t.artist || '') + ' – ' + (t.track || '')}</option>`).join('');
       sel.addEventListener('change', () => { if (sel.value) load(byFile, decks[sel.dataset.deck], sel.value); });
     });

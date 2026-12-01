@@ -253,7 +253,7 @@
 
 /* scratch wheel: its own full-height column between the waveform and the tempo controls */
 .dj-desk { --jog: 120px; }
-.dj-desk.fill { --jog: clamp(130px, 24vh, 240px); }
+.dj-desk.fill { --jog: clamp(130px, 28vh, 260px); }
 .dj-desk.fill.four { --jog: clamp(110px, 12vh, 170px); }
 .dj-desk .deck-main { grid-template-columns: minmax(0, 1fr) var(--jog) 64px; }
 .dj-desk .jog-col { display: flex; align-items: center; justify-content: center; min-width: 0; }
@@ -264,3 +264,44 @@
 .dj-desk .jog-col .tempo-btns { gap: 3px; }
 .dj-desk .jog-col .tempo-btns button { padding: 4px 0; font-size: 11px; }
 .dj-desk.fill .jog-col .tempo-btns button { padding: 8px 0; font-size: 13px; }
+
+/* ---- round 4: leaner decks, aligned stretchy faders, no dB numbers by default, floating settings button ---- */
+.dj-desk { position: relative; }
+.dj-desk .deck-head, .dj-desk .mixer-top { display: none; }
+
+/* the track picker is the deck title */
+.dj-desk .trackpick { flex: 0 1 auto; max-width: 62%; min-width: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+  font-size: 16px; font-weight: 600; color: #f2f2f5; border: 0; border-radius: 3px; padding: 0 18px 0 0; text-overflow: ellipsis;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%238d8d99' d='M0 0h10L5 6z'/%3E%3C/svg%3E") no-repeat right 3px center / 9px; }
+.dj-desk .trackpick:hover, .dj-desk .trackpick:focus { color: #ffffff; outline: 1px dotted #6a6a76; outline-offset: 2px; }
+.dj-desk .trackpick option { background: #1f1f25; color: #e8e8f5; font-size: 13px; font-weight: 400; }
+
+/* BPM above the tempo slider */
+.dj-desk .deck-main { grid-template-columns: minmax(0, 1fr) var(--jog) 76px; }
+.dj-desk .tempo-col .readout { width: 100%; min-width: 0; font-size: 17px; padding: 2px 2px; text-align: center; margin-bottom: 3px; }
+
+/* settings: a floating button in the corner, clear of the last row of the right-hand deck */
+.dj-desk .settings-fab { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0,0,0,.65); }
+.dj-desk:not(.four) .deck-b .deck-foot, .dj-desk:not(.four) .deck-b .pads, .dj-desk:not(.four) .deck-b .stem-row,
+.dj-desk.four .deck-d .deck-foot, .dj-desk.four .deck-d .pads, .dj-desk.four .deck-d .stem-row { padding-right: 48px; }
+
+/* footer buttons share the row instead of leaving a gap */
+.dj-desk .deck-foot { gap: 4px; }
+.dj-desk .deck-foot button { flex: 1 1 auto; }
+.dj-desk .deck-foot button.play { flex: 0 0 auto; }
+.dj-desk:not(.fill) canvas.wave { height: 150px; }
+
+/* mixer: every strip uses the same rows, so all faders start and end at the same height, and they stretch to fill */
+.dj-desk .mixer { flex: 1; min-height: 0; }
+.dj-desk .mix-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.dj-desk .chan { justify-content: flex-start; }
+.dj-desk .chan > .eq, .dj-desk .chan > .monitor-strip { flex: none; height: 62px; }
+.dj-desk .monitor-strip { justify-content: center; align-items: center; border-bottom: 0; margin: 0; padding: 0; }
+.dj-desk .chan .fader-wrap { flex: 1 1 auto; min-height: 120px; margin-top: 8px; margin-bottom: 4px; }
+.dj-desk.show-db .chan .fader-wrap { margin-top: 16px; }
+.dj-desk .chan .fader-wrap .vu, .dj-desk .chan .fader-wrap .sqfader, .dj-desk .master .sqfader { height: auto; align-self: stretch; }
+.dj-desk .fx-col { justify-content: space-between; }
+
+/* no dB or percent numbers in the mixer unless asked for in settings */
+.dj-desk:not(.show-db) .chan .fv, .dj-desk:not(.show-db) .chan .knob .kv { display: none; }
