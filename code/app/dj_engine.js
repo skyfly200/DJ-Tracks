@@ -3,6 +3,7 @@
 (function () {
   const DECK_IDS = ['a', 'b', 'c', 'd'];
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
+  const BM = window.BeatMatch;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
   let limiter = null, postMaster = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
@@ -167,7 +168,7 @@
     return deck;
   }
 
-  function effBpm(deck) { return deck.track && deck.track.bpm ? deck.track.bpm * deck.audio.playbackRate : null; }
+  function effBpm(deck) { return deck.track && deck.track.bpm ? deck.track.bpm * (deck.autoBase || deck.audio.playbackRate) : null; }
 
   function updateBpm(deck) {
     const b = effBpm(deck);
@@ -335,8 +336,66 @@
     });
   }
 
+  // ---- auto beat match: while on and playing, the deck follows the sync source's tempo and keeps its beats on the source's beats ----
+  // The tempo fader is set to the matched tempo; small speed pushes (deck.autoBase = the fader tempo) pull the phase in.
+  function setAutoSync(deck, on) {
+    deck.auto = !!on;
+    if (!deck.auto) releaseAuto(deck);
+    const b = deck.root.querySelector('[data-act=autoSync]');
+    if (b) b.classList.toggle('on', deck.auto);
+    deck.autoJump = deck.auto && !deck.audio.paused;   // engaged mid-play: pull in gradually, no jump
+    updateAutoUi(deck, null);
+  }
+  function releaseAuto(deck) {
+    if (deck.autoBase) { deck.audio.playbackRate = deck.autoBase; deck.autoBase = null; }
+  }
+  function updateAutoUi(deck, st) {
+    const el = deck.root.querySelector('[data-f=syncState]'), b = deck.root.querySelector('[data-act=autoSync]');
+    st = st || BM.syncState({ enabled: deck.auto, hasSource: false });
+    const text = { off: 'Auto off', wait: 'Auto: waiting for a playing deck', tempo: 'Auto: tempo matched, no beat grid',
+                   syncing: 'Auto: syncing…', locked: 'Auto: locked' }[st.state];
+    const ms = st.ms != null ? ' (' + (st.ms >= 0 ? '+' : '') + st.ms.toFixed(0) + ' ms)' : '';
+    if (el && (el.dataset.state !== st.state || st.state === 'syncing' || st.state === 'locked')) {
+      el.dataset.state = st.state; el.textContent = text + (st.state === 'syncing' || st.state === 'locked' ? ms : '');
+    }
+    if (b) b.dataset.state = st.state;
+  }
+  function autoSyncTick(deck) {
+    if (!deck.auto) return;
+    const src = syncSource(deck.id);
+    const live = src && src !== deck && !src.audio.paused && src.track && src.track.bpm && deck.track && deck.track.bpm;
+    if (!live || deck.audio.paused || deck.holdBase != null || deck.scratching) {
+      releaseAuto(deck); deck.autoJump = false;
+      updateAutoUi(deck, BM.syncState({ enabled: true, hasSource: !!live }));
+      return;
+    }
+    // tempo: the fader follows the source's played tempo
+    const rate = BM.tempoRate(effBpm(src), deck.track.bpm);
+    const base = clamp(rate, 1 - deck.tempoRange, 1 + deck.tempoRange);
+    if (Math.abs(base - (deck.autoBase || deck.audio.playbackRate)) > 1e-4) setRate(deck, base);
+    deck.autoBase = base;
+    const spb = 60 / deck.track.bpm;
+    const err = BM.phaseError(src.track.beats, src.audio.currentTime, deck.track.beats, deck.audio.currentTime);
+    if (err != null) {
+      // right after play starts, or after a seek, step onto the beat at once instead of drifting there
+      if (!deck.autoJump) {
+        deck.autoJump = true;
+        if (Math.abs(err * spb) > 0.02) {
+          deck.audio.currentTime = clamp(deck.audio.currentTime + BM.jumpSeconds(err, spb), 0, deck.audio.duration || Infinity);
+          updateAutoUi(deck, BM.syncState({ enabled: true, hasSource: true, errBeats: 0, secPerBeat: spb }));
+          return;
+        }
+      }
+      deck.audio.playbackRate = base * BM.correctionFactor(err, spb);
+    } else {
+      deck.audio.playbackRate = base;
+    }
+    updateAutoUi(deck, BM.syncState({ enabled: true, hasSource: true, errBeats: err, secPerBeat: spb }));
+  }
+
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
+    deck.autoBase = null; deck.autoJump = false;
     if (deck.stemOn) disableStems(deck);
     deck.view = { start: 0, zoom: 1 };
     deck.track = t;
@@ -1002,6 +1061,7 @@
         if (v !== deck.cueOn) toggleMonitorCue(deck);
         const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
       });
+      tog('autoSync', 'Auto beat match', () => !!deck.auto, v => setAutoSync(deck, v));
       btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
       tog('keylock', 'Key lock', () => deck.keylock, v => setKeylock(deck, v));
       C.define({ id: P + 'tempo', label: g + ' · Tempo fader', group: g, kind: 'range', min: -1, max: 1, def: 0,
@@ -1159,6 +1219,10 @@
         if (!src || !deck.track || !deck.track.bpm || !src.track || !src.track.bpm) return;
         setRate(deck, src.track.bpm * src.audio.playbackRate / deck.track.bpm);
       });
+      const autoBtn = r.querySelector('[data-act=autoSync]');
+      if (autoBtn) autoBtn.addEventListener('click', () => setAutoSync(deck, !deck.auto));
+      deck.audio.addEventListener('play', () => { deck.autoJump = false; });
+      deck.audio.addEventListener('seeked', () => { if (deck.audio.paused) deck.autoJump = false; });
       const masterBtn = r.querySelector('[data-act=master]');
       if (masterBtn) masterBtn.addEventListener('click', () => { syncMaster = syncMaster === id ? null : id; refreshMasterUi(); });
       r.querySelectorAll('[data-act=bpm]').forEach(b => b.addEventListener('click', () => bpmAdjust(deck, Number(b.dataset.d))));
@@ -1464,6 +1528,7 @@
       DECK_IDS.forEach(id => {
         const deck = decks[id];
         enforceLoop(deck);
+        autoSyncTick(deck);
         syncStems(deck);
         deck.root.querySelector('[data-f=time]').textContent = fmt(deck.audio.currentTime) + ' / ' + fmt(deck.audio.duration);
         const showPaused = deck.scratching ? !deck.scratchWasPlaying : deck.audio.paused;
