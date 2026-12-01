@@ -37,6 +37,7 @@ Run from the repo root with `npm run <script>`.
 | `analyze:waveform` | Waveform and spectrum |
 | `tag` | Label and tag new files with subgenre, mood and descriptors |
 | `infer` | Label tracks the tagger left Unclassified, from the same artist and from similar-sounding tracks |
+| `bpm` | Re-fit every track's BPM to the chosen BPM range (no audio re-analysis) |
 | `similar` | Build the similar-songs index |
 | `export` | Rebuild `music_data.js` for the dashboard |
 | `update` | `download`, `tag`, `analyze`, `infer`, `analyze:metadata`, `similar`, `export` in sequence |
@@ -54,6 +55,14 @@ next run (up to 3 tries, tracked in `analysis_attempts.json`, so a hopeless trac
   for any track the new run fails on. **Refresh all** does this for every analysis.
 - **Clear cache** deletes that analysis's cache file after a confirmation.
 - Each analysis card on the dashboard shows how many tracks are complete, incomplete or not processed yet.
+
+## BPM range
+
+Beat trackers often report half or double the real tempo. The basic analysis folds each estimate (raw/2, raw, raw*2) into a
+BPM range you choose: set **Min/Max BPM** on the Basic analysis card in the dashboard (presets included) and press *Save and apply*.
+The range is saved in `DJ Tracks/bpm_settings.json`. Applying it re-fits every track from its stored raw estimate in seconds, with no
+re-analysis, then refreshes the app. *Narrow by genre* also fits each track into a typical tempo window for its genre (hip-hop
+80-105, house 115-132, ...), always kept inside your range. `npm run bpm` re-fits from the command line.
 
 ## Genre labels
 

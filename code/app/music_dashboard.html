@@ -383,6 +383,35 @@
                     </template>
                     <template v-else>empty, so every track will be processed</template>
                   </div>
+                  <div v-if="j.name === 'analyze_basic' && bpm" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
+                    <div class="text-subtitle-2">BPM range</div>
+                    <div class="text-caption mb-2">
+                      Tempo estimates outside the range are halved or doubled to fit it, which fixes most "too fast" and "too slow" readings.
+                      Saving re-fits every track in seconds; no audio is re-analysed.
+                    </div>
+                    <div class="d-flex ga-3 align-center flex-wrap">
+                      <v-text-field v-model.number="bpmForm.min" type="number" label="Min BPM" density="compact" hide-details variant="outlined"
+                                    style="max-width: 110px" :min="bpm.limits[0]" :max="bpm.limits[1]"></v-text-field>
+                      <v-text-field v-model.number="bpmForm.max" type="number" label="Max BPM" density="compact" hide-details variant="outlined"
+                                    style="max-width: 110px" :min="bpm.limits[0]" :max="bpm.limits[1]"></v-text-field>
+                      <v-checkbox v-model="bpmForm.genre" label="Narrow by genre" density="compact" hide-details
+                                  title="Also fit each track into a typical tempo window for its genre (hip-hop 80-105, house 115-132, ...), kept inside your range"></v-checkbox>
+                    </div>
+                    <div class="d-flex ga-2 align-center flex-wrap mt-2">
+                      <span class="text-caption">Presets:</span>
+                      <v-btn v-for="pr in bpmPresets" :key="pr.join('-')" size="x-small" variant="tonal" @click="bpmForm.min = pr[0]; bpmForm.max = pr[1]"
+                             :title="'Use ' + pr[0] + ' to ' + pr[1] + ' BPM'">{{ pr[0] }}–{{ pr[1] }}</v-btn>
+                      <v-spacer></v-spacer>
+                      <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-check" :loading="bpmBusy"
+                             :disabled="!serverOnline || !bpmDirty || pipeline.running || j.running" @click="saveBpm"
+                             title="Save this range and re-fit every track's BPM to it">Save and apply</v-btn>
+                    </div>
+                    <div class="text-caption mt-2">
+                      Applied range: {{ bpm.min }}–{{ bpm.max }} BPM{{ bpm.genre_windows ? ', narrowed by genre' : '' }}.
+                      Tracks currently span {{ bpm.lowest }}–{{ bpm.highest }}:
+                      <span :class="bpm.outside ? 'text-warning' : 'text-success'">{{ bpm.outside }} of {{ bpm.total }} outside the range</span>.
+                    </div>
+                  </div>
                   <v-progress-linear v-if="j.running && !j.total" indeterminate height="6" rounded color="primary" class="mt-3"></v-progress-linear>
                   <template v-if="j.total">
                     <v-progress-linear :model-value="j.done / j.total * 100" height="10" rounded :color="j.running ? 'primary' : 'success'" class="mt-3 mb-1"></v-progress-linear>
@@ -1588,6 +1617,10 @@ createApp({
         prevPipeRunning = j.pipeline.running;
         jobs.value = j.jobs;
         pipeline.value = j.pipeline;
+        if (j.bpm) {
+          bpm.value = j.bpm;
+          if (!bpmFormInit) { bpmForm.min = j.bpm.min; bpmForm.max = j.bpm.max; bpmForm.genre = j.bpm.genre_windows; bpmFormInit = true; }
+        }
         dataMtime.value = j.dataMtime;
         serverOnline.value = true;
       } catch (e) {
@@ -1602,6 +1635,26 @@ createApp({
       } catch (e) {
         return { ok: false, body: { error: 'Server not reachable. Run npm run dashboard first.' } };
       }
+    }
+    // BPM range (the Basic analysis card)
+    const bpm = ref(null);
+    const bpmForm = reactive({ min: 70, max: 180, genre: true });
+    const bpmBusy = ref(false);
+    const bpmPresets = [[70, 180], [80, 160], [90, 150], [60, 200]];
+    let bpmFormInit = false;
+    const bpmDirty = computed(() => !!bpm.value && (Number(bpmForm.min) !== bpm.value.min || Number(bpmForm.max) !== bpm.value.max
+      || bpmForm.genre !== bpm.value.genre_windows));
+    async function saveBpm() {
+      const lo = Number(bpmForm.min), hi = Number(bpmForm.max), b = bpm.value;
+      if (!(lo >= b.limits[0] && hi <= b.limits[1])) return notify(`BPM must be between ${b.limits[0]} and ${b.limits[1]}`, 'error');
+      if (hi - lo < b.minSpan) return notify(`The range must be at least ${b.minSpan} BPM wide`, 'error');
+      bpmBusy.value = true;
+      notify('Saving the BPM range and re-fitting every track…', 'info', 2500);
+      const res = await post(`/api/bpm-range?min=${lo}&max=${hi}&genre=${bpmForm.genre ? 1 : 0}`);
+      if (!res.ok) notify(res.body.error || 'Could not save the range', 'error', 8000);
+      else notify('BPM range saved. Re-fitting the tracks; the app data updates when it finishes.', 'success', 4000);
+      await fetchJobs();
+      bpmBusy.value = false;
     }
     const confirmDlg = ref({ show: false, title: '', text: '', button: '', color: 'warning', action: null });
     const confirmGo = () => { const a = confirmDlg.value.action; confirmDlg.value.show = false; if (a) a(); };
@@ -1784,7 +1837,7 @@ createApp({
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
-             jobs, serverOnline, startJob, stopJob, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
+             jobs, serverOnline, startJob, stopJob, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,

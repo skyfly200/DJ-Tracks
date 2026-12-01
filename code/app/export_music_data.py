@@ -117,13 +117,17 @@ for t in tracks:
     w = wave.get(f) if isinstance(wave.get(f), dict) and 'peaks' in wave.get(f, {}) else None
     b = beats_all.get(f) or []
     if w or b:
-        with open(os.path.join(td_dir, str(t['no']) + '.json'), 'w', encoding='utf-8') as fh:
+        td_path = os.path.join(td_dir, str(t['no']) + '.json')
+        with open(td_path + '.%d.tmp' % os.getpid(), 'w', encoding='utf-8') as fh:
             json.dump({'peaks': w['peaks'] if w else None, 'bands': (w.get('bands') if w else None) or [], 'beats': b}, fh, separators=(',', ':'))
+        os.replace(td_path + '.%d.tmp' % os.getpid(), td_path)
 out = os.path.join(MUSIC_DIR, 'music_data.js')
-with open(out, 'w', encoding='utf-8') as fh:
+tmp_out = out + '.%d.tmp' % os.getpid()     # write beside it, then swap in: overlapping exports can never tear the file
+with open(tmp_out, 'w', encoding='utf-8') as fh:
     fh.write('window.MUSIC_DATA = ' + json.dumps({'tracks': tracks,
         'hasAnalysis': bool(basic), 'hasAdvanced': bool(adv), 'hasInstruments': bool(instr), 'hasMetadata': bool(meta_tracks), 'generated': time.time()},
         ensure_ascii=False) + ';\n')
+os.replace(tmp_out, out)
 print('tracks', len(tracks), 'basic', len(basic), 'advanced', len(adv), 'instruments', len(instr), 'metadata', len(meta_tracks), '->', out)
 
 

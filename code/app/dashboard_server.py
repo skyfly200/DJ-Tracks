@@ -14,6 +14,7 @@ CODE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.normpath(os.path.join(CODE, '..', '..', 'DJ Tracks'))  # music + generated data
 sys.path.insert(0, CODE)
 import cache_utils
+import bpm_utils
 PORT = 8765
 CONFIG = os.path.join(LIB, 'jobs_config.json')
 STATE = os.path.join(LIB, 'jobs_state.json')
@@ -29,6 +30,7 @@ JOBS = {
     'tag_subgenres': ('Label and tag new files', ['tag_subgenres.py'], True),
     'analyze_beats': ('Beat grids', ['analyze_beats.py'], False),
     'infer_genres': ('Infer missing genres', ['infer_genres.py'], True),
+    'fold_bpm': ('Fit BPM to range', ['fix_bpm.py'], True),
     'track_metadata': ('Structured tags (genre, moods, descriptors)', ['track_metadata.py'], True),
     'similar': ('Similar songs index (Faiss)', ['similar.py'], True),
 }
@@ -43,6 +45,8 @@ JOB_INFO = {
                       'writes': 'analysis_beats.json', 'needs': 'Uses the BPM from the basic analysis as a hint, so it runs after it.'},
     'infer_genres': {'what': 'Labels tracks the tagger left Unclassified, from the same artist\'s other tracks and from tracks that sound similar. Marked Inferred, never overwrites a real label.',
                      'writes': 'subgenre_sample.csv (Subgenre, Confidence)', 'needs': 'Needs the analyses. For better coverage set OPENROUTER_API_KEY so the tag step can use an LLM.'},
+    'fold_bpm': {'what': 'Re-fits every track\'s BPM to the BPM range set on the Basic analysis card by halving or doubling the raw estimate. No audio is re-analysed, so it takes seconds.',
+                 'writes': 'analysis.json (bpm, bpm_raw, bpm_window)', 'needs': 'Runs after genres are labelled, because genre windows narrow the range.'},
     'analyze_advanced': {'what': 'Measures tonal balance (sub, bass, mids, air) and splits each track into energy sections.',
                          'writes': 'analysis_advanced.json', 'needs': 'Needs the track list (tag step).'},
     'analyze_instruments': {'what': 'Listens for instruments and sounds with the YAMNet model. The slowest step on a CPU.',
@@ -62,7 +66,7 @@ JOB_INFO = {
 }
 # run-all order. A failing step is recorded and the run carries on, so the export always happens.
 PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments',
-            'analyze_waveform', 'infer_genres', 'analyze_metadata', 'similar', 'track_metadata', 'export']
+            'analyze_waveform', 'infer_genres', 'fold_bpm', 'analyze_metadata', 'similar', 'track_metadata', 'export']
 # jobs that cache per-track results and accept --refresh; the others always rebuild or retry on their own
 REFRESHABLE = {'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
 JOB_CACHE = {'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
@@ -70,7 +74,7 @@ JOB_CACHE = {'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.
              'analyze_waveform': 'analysis_waveform.json'}
 # jobs whose results only reach the app through an export
 AUTO_EXPORT = {'tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
-               'analyze_waveform', 'infer_genres', 'track_metadata', 'similar'}
+               'analyze_waveform', 'infer_genres', 'fold_bpm', 'track_metadata', 'similar'}
 STATE_LOCK = threading.RLock()
 PIPE = {'running': False, 'steps': [], 'current': None, 'startedAt': None, 'endedAt': None, 'stop': False, 'proc': None}
 DATA_FILE = os.path.join(LIB, 'music_data.js')
@@ -123,6 +127,37 @@ def _csv_files():
         return _STATS['csv'][1]
     except Exception:
         return []
+
+
+def bpm_info():
+    """Current BPM range setting plus how many tracks sit outside it (memoised on the file times)."""
+    st = bpm_utils.load_settings()
+    p = os.path.join(LIB, 'analysis.json')
+    try:
+        mt = (os.path.getmtime(p), st['min'], st['max'])
+        if _STATS.get('bpm', (None,))[0] != mt:
+            with open(p, encoding='utf-8') as f:
+                vals = [v['bpm'] for v in json.load(f).values() if isinstance(v, dict) and v.get('bpm')]
+            _STATS['bpm'] = (mt, {'total': len(vals), 'outside': sum(1 for b in vals if not (st['min'] <= b <= st['max'])),
+                                  'lowest': min(vals) if vals else None, 'highest': max(vals) if vals else None})
+        extra = _STATS['bpm'][1]
+    except Exception:
+        extra = {'total': 0, 'outside': 0, 'lowest': None, 'highest': None}
+    return dict(st, **extra, limits=list(bpm_utils.LIMITS), minSpan=bpm_utils.MIN_SPAN)
+
+
+def set_bpm_range(query):
+    if PIPE['running']:
+        return 409, {'error': 'a full analysis run is in progress; stop it first'}
+    try:
+        st = bpm_utils.save_settings({'min': query.get('min', [''])[0], 'max': query.get('max', [''])[0],
+                                      'genre_windows': query.get('genre', ['1'])[0] == '1'})
+    except (ValueError, TypeError) as e:
+        return 400, {'error': str(e) or 'Enter the BPM range as two numbers'}
+    code, body = start_job('fold_bpm')      # re-fit every track now; an export follows automatically
+    if code == 409:                           # already running: the new range is saved, the next run picks it up
+        return 200, {'saved': st, 'note': 'saved; a re-fit is already running'}
+    return code, dict(body, saved=st)
 
 
 def cache_info(name):
@@ -437,7 +472,7 @@ class Handler(SimpleHTTPRequestHandler):
             except OSError:
                 data_mtime = None
             return self.send_json(200, {'jobs': jobs, 'time': time.strftime('%H:%M:%S'),
-                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime})
+                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime, 'bpm': bpm_info()})
         if u.path.startswith('/api/'):
             return self.send_json(404, {'error': 'no such endpoint'})
         return self.serve_file(u.path)
@@ -498,6 +533,8 @@ class Handler(SimpleHTTPRequestHandler):
             code, body = start_job(name, parse_qs(u.query).get('refresh', [''])[0] == '1')
         elif u.path == '/api/stop':
             code, body = stop_job(name)
+        elif u.path == '/api/bpm-range':
+            code, body = set_bpm_range(parse_qs(u.query))
         elif u.path == '/api/run-all':
             code, body = start_pipeline(parse_qs(u.query).get('refresh', [''])[0] == '1')
         elif u.path == '/api/run-all/stop':
