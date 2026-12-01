@@ -30,6 +30,7 @@ JOBS = {
     'tag_subgenres': ('Label and tag new files', ['tag_subgenres.py'], True),
     'analyze_beats': ('Beat grids', ['analyze_beats.py'], False),
     'infer_genres': ('Infer missing genres', ['infer_genres.py'], True),
+    'download': ('Download new music', [], True),
     'fold_bpm': ('Fit BPM to range', ['fix_bpm.py'], True),
     'analyze_lyrics': ('Lyrics (LRCLIB)', ['analyze_lyrics.py'], False),
     'lyrics_index': ('Lyric search and topics', ['lyrics_index.py'], True),
@@ -70,8 +71,8 @@ JOB_INFO = {
                 'writes': 'similar_songs.json', 'needs': 'Run after the analyses.'},
     'export': {'what': 'Merges every analysis into the file the dashboard and DJ Desk read. Nothing shows up in the app until this has run.',
                'writes': 'music_data.js, tracks_data/', 'needs': 'Runs automatically after any job that finishes successfully.'},
-    'download': {'what': 'Downloads new tracks with the configured download command.',
-                 'writes': 'new audio files', 'needs': 'Set download_command in jobs_config.json.'},
+    'download': {'what': 'Downloads the new tracks from your playlist with yt-dlp as MP3s with tags and cover art. Videos already in archive.txt are skipped, so only new ones come down. Afterwards run all analysis to label and analyse them.',
+                 'writes': 'new audio files in DJ Tracks, archive.txt', 'needs': 'Close the browser you pick for cookies first, or choose "none". Needs Node.js and FFmpeg installed.'},
 }
 # run-all order. A failing step is recorded and the run carries on, so the export always happens.
 PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments',
@@ -93,7 +94,7 @@ DATA_FILE = os.path.join(LIB, 'music_data.js')
 def NOW():
     return time.strftime('%Y-%m-%d %H:%M:%S')
 
-PROGRESS = re.compile(r'\[(\d+)/(\d+)\]')
+PROGRESS = re.compile(r'\[(\d+)/(\d+)\]|Downloading (?:item|video) (\d+) of (\d+)')
 
 
 def load_json(path, default):
@@ -212,6 +213,114 @@ def track_detail(name):
         return 200, out
 
 
+DOWNLOADER = os.path.normpath(os.path.join(CODE, '..', 'downloader'))
+DL_SETTINGS = os.path.join(LIB, 'download_settings.json')
+BROWSERS = ['brave', 'chrome', 'edge', 'firefox', 'none']
+
+
+def _default_playlist():
+    """The playlist the original .bat file pointed at."""
+    try:
+        with open(os.path.join(DOWNLOADER, 'download-DJ-playlist.bat'), encoding='utf-8', errors='replace') as f:
+            m = re.search(r'set\s+"?URL=([^"\s]+)', f.read(), re.I)
+            return m.group(1) if m else ''
+    except OSError:
+        return ''
+
+
+def dl_settings():
+    st = {'url': _default_playlist(), 'browser': 'brave'}
+    saved = load_json(DL_SETTINGS, {})
+    for k in st:
+        if isinstance(saved.get(k), str) and saved[k].strip():
+            st[k] = saved[k].strip()
+    return st
+
+
+def save_dl_settings(query):
+    url = (query.get('url', [''])[0] or '').strip()
+    browser = (query.get('browser', ['brave'])[0] or '').strip().lower()
+    if not re.match(r'^https?://\S+$', url):
+        return 400, {'error': 'Enter the playlist or video link, starting with https://'}
+    if browser not in BROWSERS:
+        return 400, {'error': 'Pick one of: ' + ', '.join(BROWSERS)}
+    with open(DL_SETTINGS, 'w', encoding='utf-8') as f:
+        json.dump({'url': url, 'browser': browser}, f, indent=1)
+    return 200, {'saved': dl_settings()}
+
+
+def dl_exe():
+    return os.path.join(DOWNLOADER, 'yt-dlp.exe')
+
+
+def dl_info():
+    st = dl_settings()
+    archive = os.path.join(DOWNLOADER, 'archive.txt')
+    try:
+        with open(archive, encoding='utf-8', errors='replace') as f:
+            known = sum(1 for line in f if line.strip())
+    except OSError:
+        known = 0
+    return dict(st, browsers=BROWSERS, tool=os.path.exists(dl_exe()), archived=known)
+
+
+def sync_archive():
+    """Make archive.txt list every video already in the library, so yt-dlp never downloads one again.
+
+    archive.txt only knows videos downloaded since it was created, but the library also holds older downloads. Their ids are
+    in the [id] part of many file names and at the start of every .info.json. Returns how many ids were added."""
+    archive = os.path.join(DOWNLOADER, 'archive.txt')
+    try:
+        with open(archive, encoding='utf-8', errors='replace') as f:
+            text = f.read()
+    except OSError:
+        text = ''
+    have = set(re.findall(r'^youtube (\S+)', text, re.M))
+    found = set()
+    try:
+        names = os.listdir(LIB)
+    except OSError:
+        return 0
+    for n in names:
+        if n.lower().endswith(('.mp3', '.m4a', '.info.json')):
+            found.update(re.findall(r'\[([A-Za-z0-9_-]{11})\]', n))
+        if n.lower().endswith('.info.json'):
+            try:
+                with open(os.path.join(LIB, n), 'rb') as f:
+                    m = re.search(rb'"id":\s*"([A-Za-z0-9_-]{11})"', f.read(2000))
+                if m:
+                    found.add(m.group(1).decode())
+            except OSError:
+                pass
+    add = sorted(found - have)
+    if add:
+        with open(archive, 'a', encoding='utf-8', newline='\n') as f:
+            if text and not text.endswith('\n'):
+                f.write('\n')
+            f.writelines(f'youtube {i}\n' for i in add)
+    return len(add)
+
+
+def download_command():
+    """An explicit download_command in jobs_config.json still wins; otherwise build the yt-dlp command from the saved settings."""
+    cfg = load_json(CONFIG, {})
+    if cfg.get('download_command'):
+        return cfg['download_command'], None
+    if not os.path.exists(dl_exe()):
+        return None, 'yt-dlp.exe is missing from code/downloader. Download it from github.com/yt-dlp/yt-dlp/releases and put it there.'
+    st = dl_settings()
+    if not st['url']:
+        return None, 'Set the playlist link on the Download card first.'
+    argv = [dl_exe(), '--encoding', 'utf-8', '--js-runtimes', 'node']
+    if st['browser'] != 'none':
+        argv += ['--cookies-from-browser', st['browser']]
+    argv += ['-x', '--audio-format', 'mp3', '--audio-quality', '2', '--embed-metadata', '--embed-thumbnail',
+             '--output', '%(artist,creator,uploader|Unknown Artist)s - %(track,title)s [%(id)s].%(ext)s',
+             '--download-archive', os.path.join(DOWNLOADER, 'archive.txt'), '--write-info-json', '--newline',
+             '-P', LIB, st['url']]
+    return argv, None
+
+
 def cache_info(name):
     fn = JOB_CACHE.get(name)
     if not fn:
@@ -248,7 +357,7 @@ def job_status(name, state):
     for line in log_lines:
         m = PROGRESS.search(line)
         if m:
-            done, total = int(m.group(1)), int(m.group(2))
+            done, total = (int(m.group(1)), int(m.group(2))) if m.group(1) else (int(m.group(3)), int(m.group(4)))
         if line.strip():
             last = line.strip()
     running = alive(info.get('pid'))
@@ -257,6 +366,8 @@ def job_status(name, state):
         status = 'running'
     elif not info.get('pid'):
         status = 'idle'
+    elif name == 'download' and exit_code == 1 and not info.get('stopped'):
+        status = 'finished'          # some videos could not be downloaded (private or removed); see the output
     elif exit_code not in (None, 0):
         status = 'stopped' if info.get('stopped') else 'failed'
     else:
@@ -298,10 +409,10 @@ def _spawn(name, refresh=False):
     if alive(state.get(name, {}).get('pid')):
         return 409, {'error': 'already running'}, None
     if name == 'download':
-        cfg = load_json(CONFIG, {})
-        argv = cfg.get('download_command')
+        sync_archive()           # never re-download what the library already has
+        argv, why = download_command()
         if not argv:
-            return 400, {'error': 'download not configured: set download_command in jobs_config.json'}, None
+            return 400, {'error': why}, None
     else:
         argv = [sys.executable, '-u', '-X', 'utf8', os.path.join(CODE, JOBS[name][1][0])]
         if refresh and name in REFRESHABLE:
@@ -345,8 +456,8 @@ def start_job(name, refresh=False):
     return code, body
 
 
-def run_pipeline(refresh=False):
-    steps = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in PIPELINE]
+def run_pipeline(refresh=False, names=None):
+    steps = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in (names or PIPELINE)]
     PIPE.update(running=True, steps=steps, current=None, startedAt=NOW(), endedAt=None, stop=False, proc=None, refresh=refresh)
     try:
         for st in steps:
@@ -367,17 +478,18 @@ def run_pipeline(refresh=False):
         PIPE.update(running=False, current=None, endedAt=NOW(), proc=None)
 
 
-def start_pipeline(refresh=False):
+def start_pipeline(refresh=False, download=False):
     if PIPE['running']:
         return 409, {'error': 'a full analysis run is already in progress'}
     state = load_json(STATE, {})
-    busy = [n for n in PIPELINE if alive(state.get(n, {}).get('pid'))]
+    busy = [n for n in (['download'] if download else []) + PIPELINE if alive(state.get(n, {}).get('pid'))]
     if busy:
         return 409, {'error': f'{JOBS[busy[0]][0]} is already running; wait for it or stop it first'}
     PIPE['running'] = True   # claim before the thread starts so a second click is rejected
-    PIPE['steps'] = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in PIPELINE]
-    threading.Thread(target=run_pipeline, args=(refresh,), daemon=True).start()
-    return 200, {'started': 'pipeline', 'steps': PIPELINE, 'refresh': refresh}
+    names = (['download'] if download else []) + PIPELINE
+    PIPE['steps'] = [{'name': n, 'label': JOBS[n][0], 'status': 'pending', 'exit': None} for n in names]
+    threading.Thread(target=run_pipeline, args=(refresh, names), daemon=True).start()
+    return 200, {'started': 'pipeline', 'steps': names, 'refresh': refresh}
 
 
 def stop_pipeline():
@@ -515,19 +627,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {'caches': cache_list()})
         if u.path == '/api/jobs':
             state = load_json(STATE, {})
-            names = list(JOBS.keys()) + ['download']
             jobs = [job_status(n, state) for n in JOBS]
-            cfg = load_json(CONFIG, {})
-            jobs.append({'name': 'download', 'label': cfg.get('download_label', 'Download new music'),
-                         'oneShot': True, 'running': alive(state.get('download', {}).get('pid')),
-                         'status': 'not configured' if not cfg.get('download_command') else 'configured',
-                         'done': None, 'total': None, 'lastLine': '', 'startedAt': None})
             try:
                 data_mtime = os.path.getmtime(DATA_FILE)
             except OSError:
                 data_mtime = None
             return self.send_json(200, {'jobs': jobs, 'time': time.strftime('%H:%M:%S'),
-                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime, 'bpm': bpm_info()})
+                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime, 'bpm': bpm_info(), 'dl': dl_info()})
         if u.path.startswith('/api/'):
             return self.send_json(404, {'error': 'no such endpoint'})
         return self.serve_file(u.path)
@@ -590,8 +696,11 @@ class Handler(SimpleHTTPRequestHandler):
             code, body = stop_job(name)
         elif u.path == '/api/bpm-range':
             code, body = set_bpm_range(parse_qs(u.query))
+        elif u.path == '/api/download-settings':
+            code, body = save_dl_settings(parse_qs(u.query))
         elif u.path == '/api/run-all':
-            code, body = start_pipeline(parse_qs(u.query).get('refresh', [''])[0] == '1')
+            q = parse_qs(u.query)
+            code, body = start_pipeline(q.get('refresh', [''])[0] == '1', q.get('download', [''])[0] == '1')
         elif u.path == '/api/run-all/stop':
             code, body = stop_pipeline()
         else:

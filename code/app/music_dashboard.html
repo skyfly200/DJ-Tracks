@@ -369,6 +369,8 @@
                        :disabled="!serverOnline || pipeline.running || anyRunning" @click="runAll()" title="Run every analysis in order, then update the app. Only new and incomplete tracks are processed">
                   {{ pipeline.running ? 'Running…' : 'Run all analysis' }}
                 </v-btn>
+                <v-checkbox v-model="runDownload" label="Download new tracks first" density="compact" hide-details
+                            title="Fetch new videos from your playlist, then analyse them as part of the run"></v-checkbox>
                 <v-btn variant="tonal" color="warning" size="large" prepend-icon="mdi-refresh"
                        :disabled="!serverOnline || pipeline.running || anyRunning" @click="askRefreshAll"
                        title="Redo every analysis for every track, ignoring cached results">Refresh all</v-btn>
@@ -433,6 +435,23 @@
                       <span :class="bpm.outside ? 'text-warning' : 'text-success'">{{ bpm.outside }} of {{ bpm.total }} outside the range</span>.
                     </div>
                   </div>
+                  <div v-if="j.name === 'download' && dl" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
+                    <div class="text-subtitle-2">Playlist</div>
+                    <div class="text-caption mb-2">
+                      Videos already in your library are skipped ({{ dl.archived }} remembered), so only new ones are downloaded, as MP3s with tags and cover art.
+                      When it finishes, press Run all analysis to label and analyse them, or tick "Download new tracks first" there to do both in one go.
+                    </div>
+                    <v-text-field v-model="dlForm.url" label="Playlist or video link" density="compact" hide-details variant="outlined"></v-text-field>
+                    <div class="d-flex ga-3 align-center flex-wrap mt-2">
+                      <v-select v-model="dlForm.browser" :items="dl.browsers" label="Use login cookies from" density="compact" hide-details variant="outlined"
+                                style="max-width: 230px" title="yt-dlp borrows this browser's sign-in so it can fetch videos that need an account. Choose none to skip it."></v-select>
+                      <v-spacer></v-spacer>
+                      <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-check" :loading="dlBusy" :disabled="!dlDirty || j.running"
+                             @click="saveDownload" title="Save the playlist link and browser">Save</v-btn>
+                    </div>
+                    <div v-if="!dl.tool" class="text-caption text-error mt-2">yt-dlp.exe is missing from code/downloader. Download it from github.com/yt-dlp/yt-dlp/releases.</div>
+                    <div v-if="dlForm.browser !== 'none'" class="text-caption mt-2">Close {{ dlForm.browser }} before downloading or its cookies cannot be read. Choose "none" if you do not need to be signed in.</div>
+                  </div>
                   <v-progress-linear v-if="j.running && !j.total" indeterminate height="6" rounded color="primary" class="mt-3"></v-progress-linear>
                   <template v-if="j.total">
                     <v-progress-linear :model-value="j.done / j.total * 100" height="10" rounded :color="j.running ? 'primary' : 'success'" class="mt-3 mb-1"></v-progress-linear>
@@ -442,7 +461,7 @@
                     {{ j.running ? 'Started' : 'Last run' }} {{ j.startedAt }}<span v-if="j.elapsed != null"> · {{ j.running ? 'running for' : 'took' }} {{ fmtElapsed(j.elapsed) }}</span>
                     <span v-if="j.status === 'failed'" class="text-error"> · exited with code {{ j.exit }}</span>
                   </div>
-                  <div class="text-caption mt-1 text-truncate" style="font-family: monospace">{{ j.lastLine || (j.name === 'download' ? 'Set download_command in jobs_config.json to enable' : (j.startedAt ? '' : 'Not run yet')) }}</div>
+                  <div class="text-caption mt-1 text-truncate" style="font-family: monospace">{{ j.lastLine || (j.startedAt ? '' : 'Not run yet') }}</div>
                   <details v-if="j.tail && j.tail.length" class="text-caption mt-1">
                     <summary style="cursor: pointer">Recent output</summary>
                     <pre style="white-space: pre-wrap; font-size: 11px; max-height: 140px; overflow: auto">{{ j.tail.join('\n') }}</pre>
@@ -1851,6 +1870,10 @@ createApp({
         prevPipeRunning = j.pipeline.running;
         jobs.value = j.jobs;
         pipeline.value = j.pipeline;
+        if (j.dl) {
+          dl.value = j.dl;
+          if (!dlFormInit) { dlForm.url = j.dl.url; dlForm.browser = j.dl.browser; dlFormInit = true; }
+        }
         if (j.bpm) {
           bpm.value = j.bpm;
           if (!bpmFormInit) { bpmForm.min = j.bpm.min; bpmForm.max = j.bpm.max; bpmForm.genre = j.bpm.genre_windows; bpmFormInit = true; }
@@ -1870,6 +1893,21 @@ createApp({
         return { ok: false, body: { error: 'Server not reachable. Run npm run dashboard first.' } };
       }
     }
+    // download settings (the Download card)
+    const dl = ref(null);
+    const dlForm = reactive({ url: '', browser: 'brave' });
+    const dlBusy = ref(false);
+    const runDownload = ref(false);
+    let dlFormInit = false;
+    const dlDirty = computed(() => !!dl.value && (dlForm.url.trim() !== dl.value.url || dlForm.browser !== dl.value.browser));
+    async function saveDownload() {
+      dlBusy.value = true;
+      const res = await post(`/api/download-settings?url=${encodeURIComponent(dlForm.url.trim())}&browser=${encodeURIComponent(dlForm.browser)}`);
+      notify(res.ok ? 'Download settings saved' : (res.body.error || 'Could not save'), res.ok ? 'success' : 'error', res.ok ? 2500 : 8000);
+      await fetchJobs();
+      dlBusy.value = false;
+    }
+
     // BPM range (the Basic analysis card)
     const bpm = ref(null);
     const bpmForm = reactive({ min: 70, max: 180, genre: true });
@@ -1937,7 +1975,10 @@ createApp({
     async function runAll(refresh = false) {
       runAllBusy.value = true;
       notify(refresh ? 'Starting a full refresh…' : 'Starting the full analysis run…', 'info', 2500);
-      const res = await post('/api/run-all' + (refresh === true ? '?refresh=1' : ''));
+      const qs = [];
+      if (refresh === true) qs.push('refresh=1');
+      if (runDownload.value) qs.push('download=1');
+      const res = await post('/api/run-all' + (qs.length ? '?' + qs.join('&') : ''));
       if (!res.ok) notify(res.body.error || 'Could not start', 'error', 8000);
       else notify('Full analysis run started. Each step reports below.', 'success', 4000);
       await fetchJobs();
@@ -2545,6 +2586,7 @@ createApp({
              mapCanvas, mapColor, mapColorItems, mapReady,
              nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
              lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
+             dl, dlForm, dlBusy, dlDirty, saveDownload, runDownload,
              jobs, serverOnline, startJob, stopJob, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
