@@ -119,6 +119,8 @@ for t in tracks:
     e = embed.get(t['file'])
     if e:
         t['xy'], t['tim'] = e['xy'], e['tim']
+        if e.get('xyz'):
+            t['xyz'] = e['xyz']
     lf = lyric_feats.get(t['file'])
     if lf:
         t['kw'] = lf.get('kw') or []
