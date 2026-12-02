@@ -447,5 +447,13 @@
 .dj-desk.show-db .monitor-knob svg { width: 22px; height: 22px; }
 .dj-desk.show-db .monitor-knob .kl, .dj-desk.show-db .monitor-knob .kv { line-height: 1.05; }
 
+/* auto beat match: the Auto button and its status chip */
+.dj-desk .sync-state { font-size: 10px; line-height: 1.2; text-align: center; padding: 2px 4px; border-radius: var(--radius-sm); color: var(--muted, #8a93a6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-desk .sync-state[data-state=syncing] { color: #e3a53d; }
+.dj-desk .sync-state[data-state=locked] { color: #3ddc84; }
+.dj-desk .sync-state[data-state=tempo] { color: #e3c94a; }
+.dj-desk [data-act=autoSync][data-state=locked] { box-shadow: inset 0 0 0 1px #3ddc84; }
+.dj-desk [data-act=autoSync][data-state=syncing] { box-shadow: inset 0 0 0 1px #e3a53d; }
+
 /* sync shift readout: tempo change from the track's original BPM, above the sync controls */
 .dj-desk .sync-shift { font: 11px 'Consolas', monospace; color: var(--accent, #9aa); text-align: center; white-space: nowrap; width: 100%; margin-bottom: 4px; }
