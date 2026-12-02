@@ -65,7 +65,7 @@ JOB_INFO = {
                          'writes': 'analysis_advanced.json', 'needs': 'Needs the track list (tag step).'},
     'analyze_instruments': {'what': 'Listens for instruments and sounds with the YAMNet model. The slowest step on a CPU.',
                             'writes': 'analysis_instruments.json', 'needs': 'Needs the track list (tag step).'},
-    'analyze_metadata': {'what': 'Looks up release date, artist country and influences on MusicBrainz. Needs internet and is rate limited, so it is slow.',
+    'analyze_metadata': {'what': 'Fills gaps in release date, artist country, genres and influences from MusicBrainz. Only empty fields are filled. Needs internet and is rate limited (1 request per second), so it is slow.',
                          'writes': 'analysis_metadata.json', 'needs': 'Needs internet. Tracks MusicBrainz cannot match stay blank.'},
     'analyze_waveform': {'what': 'Computes the waveform peaks and spectrum used by the DJ Desk and the player bar.',
                          'writes': 'analysis_waveform.json', 'needs': 'Needs the track list (tag step).'},

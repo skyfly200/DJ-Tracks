@@ -38,8 +38,11 @@ def ok_beats(v):
     return isinstance(v, list) and len(v) >= 8
 
 
+METADATA_VERSION = 2   # bump when analyze_metadata.py learns to fill more fields: older entries get looked up once more (values kept)
+
+
 def ok_metadata(v):
-    return _dict_ok(v) and bool(v.get('release_date') or v.get('matched_title'))
+    return _dict_ok(v) and v.get('v', 0) >= METADATA_VERSION and bool(v.get('release_date') or v.get('matched_title'))
 
 
 def ok_lyrics(v):
