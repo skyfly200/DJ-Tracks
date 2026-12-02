@@ -1407,23 +1407,61 @@
         try { localStorage.setItem('djBeatDensity', beatDensity); } catch (e) {}
       });
     }
+    const monitorRefresh = root.querySelector('[data-role=monitorRefresh]');
+    const monitorHint = root.querySelector('[data-role=monitorHint]');
+    function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
     async function loadMonitorDevices() {
       if (!monitorOutput) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const outputs = devices.filter(d => d.kind === 'audiooutput');
-      monitorOutput.innerHTML = '<option value="">Default audio output</option>' + outputs.map(d =>
-        `<option value="${(d.deviceId || '').replace(/"/g, '&quot;')}">${d.label || 'Audio output ' + d.deviceId.slice(0, 6)}</option>`).join('');
-      let saved = '';
-      try { saved = localStorage.getItem('djMonitorDevice') || ''; } catch (e) {}
+      let devices = [];
+      try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) {}
+      // Without a media permission Chrome hides labels and most output ids, so the list collapses to
+      // one blank entry. Entries with no id are not selectable, so drop them and tell the user why.
+      const outputs = devices.filter(d => d.kind === 'audiooutput' && d.deviceId);
+      const hidden = outputs.length === 0 || outputs.some(d => !d.label);
+      const current = monitorOutput.value;
+      monitorOutput.innerHTML = '<option value="">Default audio output</option>' + outputs.map((d, i) =>
+        `<option value="${esc(d.deviceId)}">${esc(d.label || 'Audio output ' + (i + 1))}</option>`).join('');
+      let saved = current;
+      if (!saved) { try { saved = localStorage.getItem('djMonitorDevice') || ''; } catch (e) {} }
       monitorOutput.value = saved;
-      if (saved && typeof monitorElement.setSinkId === 'function') {
+      if (monitorOutput.value !== saved) monitorOutput.value = '';
+      if (monitorHint) {
+        monitorHint.textContent = hidden
+          ? 'Only some outputs are visible. Click "Show all outputs" and allow audio access to list every device.'
+          : outputs.length + ' output' + (outputs.length === 1 ? '' : 's') + ' found. Plug in a device and it will appear here.';
+      }
+      if (saved && monitorOutput.value === saved && typeof monitorElement.setSinkId === 'function') {
         try { await monitorElement.setSinkId(saved); } catch (e) {}
       }
     }
+    // Asking for the microphone briefly is what unlocks device names and the full output list.
+    async function unlockMonitorDevices() {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+        } catch (e) {
+          if (monitorHint) monitorHint.textContent = 'Audio access was blocked. Allow the microphone for this site in the browser settings to see all outputs.';
+        }
+      }
+      await loadMonitorDevices();
+      // Chrome can also prompt for one specific output device.
+      if (navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput && monitorOutput && monitorOutput.options.length <= 1) {
+        try {
+          const d = await navigator.mediaDevices.selectAudioOutput();
+          await loadMonitorDevices();
+          monitorOutput.value = d.deviceId;
+          monitorOutput.dispatchEvent(new Event('change'));
+        } catch (e) {}
+      }
+    }
+    if (monitorRefresh) monitorRefresh.addEventListener('click', unlockMonitorDevices);
     if (navigator.mediaDevices) {
       navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', loadMonitorDevices);
       loadMonitorDevices();
+      // If the permission was granted earlier, labels are available now, so refresh silently when settings open.
+      root.querySelector('[data-role=openSettings]').addEventListener('click', loadMonitorDevices);
     }
     if (monitorOutput) monitorOutput.addEventListener('change', async () => {
       if (typeof monitorElement.setSinkId !== 'function') {
