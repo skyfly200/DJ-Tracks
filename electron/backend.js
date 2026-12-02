@@ -111,7 +111,10 @@ class Backend {
     }
 
     const log = this.logFile ? fs.createWriteStream(this.logFile, { flags: 'a' }) : null;
-    if (log) log.write(`\n--- ${new Date().toISOString()} starting with ${this.python.cmd} (${this.python.version})\n`);
+    // A failing log file must never take down the app.
+    if (log) log.on('error', (e) => console.error(`backend log: ${e.message}`));
+    const write = (data) => { if (log && !log.writableEnded) log.write(data); };
+    write(`\n--- ${new Date().toISOString()} starting with ${this.python.cmd} (${this.python.version})\n`);
 
     const proc = spawn(this.python.cmd, [...this.python.args, '-u', '-X', 'utf8', SERVER_SCRIPT], {
       cwd: this.libraryDir,
@@ -124,7 +127,7 @@ class Backend {
     this.proc = proc;
     this.owned = true;
     const onData = (d) => {
-      if (log) log.write(d);
+      write(d);
       this.tail.push(...d.toString().split(/\r?\n/).filter(Boolean));
       if (this.tail.length > 40) this.tail.splice(0, this.tail.length - 40);
     };
@@ -133,9 +136,19 @@ class Backend {
     let exited = null;
     proc.on('exit', (code, signal) => {
       exited = { code, signal };
-      if (log) log.end(`--- backend exited (code ${code}, signal ${signal})\n`);
+      const how = this.proc === proc ? 'exited unexpectedly' : 'stopped by the app'; // stop() clears this.proc first
+      const line = `--- ${new Date().toISOString()} backend ${how} (code ${code}, signal ${signal})`;
+      write(`${line}\n`);
+      if (this.proc === proc) console.error(line);
     });
-    proc.on('error', (e) => { exited = { error: e }; });
+    proc.on('error', (e) => {
+      exited = { error: e };
+      write(`--- ${new Date().toISOString()} backend process error: ${e.message}\n`);
+      console.error(`backend process error: ${e.message}`);
+    });
+    // 'exit' can fire while output is still in the pipes (jobs the server
+    // started share them), so the log is closed only once the pipes are.
+    proc.on('close', () => { if (log) log.end(); });
 
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
