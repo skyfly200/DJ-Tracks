@@ -15,6 +15,7 @@ LIB = os.path.normpath(os.path.join(CODE, '..', '..', 'DJ Tracks'))  # music + g
 sys.path.insert(0, CODE)
 import cache_utils
 import bpm_utils
+import analyze_art
 PORT = 8765
 CONFIG = os.path.join(LIB, 'jobs_config.json')
 STATE = os.path.join(LIB, 'jobs_state.json')
@@ -33,6 +34,7 @@ JOBS = {
     'download': ('Download new music', [], True),
     'fold_bpm': ('Fit BPM to range', ['fix_bpm.py'], True),
     'analyze_lyrics': ('Lyrics (LRCLIB)', ['analyze_lyrics.py'], False),
+    'analyze_art': ('Album art (embed covers)', ['analyze_art.py'], False),
     'lyrics_index': ('Lyric search and topics', ['lyrics_index.py'], True),
     'embed': ('Library map (embedding)', ['embed_library.py'], True),
     'track_metadata': ('Structured tags (genre, moods, descriptors)', ['track_metadata.py'], True),
@@ -51,6 +53,8 @@ JOB_INFO = {
                      'writes': 'subgenre_sample.csv (Subgenre, Confidence)', 'needs': 'Needs the analyses. For better coverage set OPENROUTER_API_KEY so the tag step can use an LLM.'},
     'analyze_lyrics': {'what': 'Fetches lyrics for each track: from the file tags if present, otherwise from LRCLIB, a free lyrics database. Only the artist and title are sent. Powers lyric search and the Lyrics layer in next-track matching.',
                        'writes': 'analysis_lyrics.json', 'needs': 'Needs internet. Tracks it cannot find are retried a few times; instrumentals are recognised.'},
+    'analyze_art': {'what': 'Finds tracks with no cover picture and looks the cover up (Deezer, then iTunes, then MusicBrainz and the Cover Art Archive), then embeds it in the audio file so rekordbox and other software show it too. Only the artist and title are sent. A real cover already in a file is never replaced. YouTube video frames are kept unless the option below is on (the old picture is backed up first).',
+                    'writes': 'analysis_art.json, art/ (small copies for the app), art_backup/, and the picture inside each audio file', 'needs': 'Needs internet. Covers are only taken when both the title and the artist match.'},
     'lyrics_index': {'what': 'Builds the lyric search file and a topic vector and keywords for each song, so songs about similar things can be matched.',
                      'writes': 'lyrics_data.js, lyrics_features.json', 'needs': 'Run after the lyrics are fetched.'},
     'embed': {'what': 'Places every track on a 2-D map of the library from its sound (tempo, loudness, tonal balance, instruments) and computes the sound vectors used for matching.',
@@ -76,16 +80,16 @@ JOB_INFO = {
 }
 # run-all order. A failing step is recorded and the run carries on, so the export always happens.
 PIPELINE = ['tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments',
-            'analyze_waveform', 'analyze_lyrics', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'analyze_metadata', 'similar',
+            'analyze_waveform', 'analyze_lyrics', 'analyze_art', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'analyze_metadata', 'similar',
             'track_metadata', 'export']
 # jobs that cache per-track results and accept --refresh; the others always rebuild or retry on their own
-REFRESHABLE = {'analyze_lyrics', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
-JOB_CACHE = {'analyze_lyrics': 'analysis_lyrics.json', 'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
+REFRESHABLE = {'analyze_art', 'analyze_lyrics', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_waveform', 'analyze_metadata'}
+JOB_CACHE = {'analyze_art': 'analysis_art.json', 'analyze_lyrics': 'analysis_lyrics.json', 'analyze_basic': 'analysis.json', 'analyze_beats': 'analysis_beats.json', 'analyze_advanced': 'analysis_advanced.json',
              'analyze_instruments': 'analysis_instruments.json', 'analyze_metadata': 'analysis_metadata.json',
              'analyze_waveform': 'analysis_waveform.json'}
 # jobs whose results only reach the app through an export
 AUTO_EXPORT = {'tag_subgenres', 'analyze_basic', 'analyze_beats', 'analyze_advanced', 'analyze_instruments', 'analyze_metadata',
-               'analyze_waveform', 'analyze_lyrics', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'track_metadata', 'similar'}
+               'analyze_waveform', 'analyze_lyrics', 'analyze_art', 'infer_genres', 'fold_bpm', 'embed', 'lyrics_index', 'track_metadata', 'similar'}
 STATE_LOCK = threading.RLock()
 PIPE = {'running': False, 'steps': [], 'current': None, 'startedAt': None, 'endedAt': None, 'stop': False, 'proc': None}
 DATA_FILE = os.path.join(LIB, 'music_data.js')
@@ -169,6 +173,18 @@ def set_bpm_range(query):
     if code == 409:                           # already running: the new range is saved, the next run picks it up
         return 200, {'saved': st, 'note': 'saved; a re-fit is already running'}
     return code, dict(body, saved=st)
+
+
+def art_info():
+    return analyze_art.load_settings()
+
+
+def set_art_settings(query):
+    if PIPE['running']:
+        return 409, {'error': 'a full analysis run is in progress; stop it first'}
+    st = {'replaceThumbnails': query.get('replaceThumbnails', ['0'])[0] == '1'}
+    analyze_art.save_settings(st)
+    return 200, {'saved': st}
 
 
 DETAIL_DIR = os.path.join(LIB, 'tracks_detail')
@@ -633,7 +649,7 @@ class Handler(SimpleHTTPRequestHandler):
             except OSError:
                 data_mtime = None
             return self.send_json(200, {'jobs': jobs, 'time': time.strftime('%H:%M:%S'),
-                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime, 'bpm': bpm_info(), 'dl': dl_info()})
+                                        'pipeline': pipeline_status(), 'dataMtime': data_mtime, 'bpm': bpm_info(), 'dl': dl_info(), 'art': art_info()})
         if u.path.startswith('/api/'):
             return self.send_json(404, {'error': 'no such endpoint'})
         return self.serve_file(u.path)
@@ -696,6 +712,8 @@ class Handler(SimpleHTTPRequestHandler):
             code, body = stop_job(name)
         elif u.path == '/api/bpm-range':
             code, body = set_bpm_range(parse_qs(u.query))
+        elif u.path == '/api/art-settings':
+            code, body = set_art_settings(parse_qs(u.query))
         elif u.path == '/api/download-settings':
             code, body = save_dl_settings(parse_qs(u.query))
         elif u.path == '/api/run-all':

@@ -113,6 +113,7 @@ for r in rows:
 embed = load('embedding.json')
 lyric_feats = load('lyrics_features.json')
 lyric_raw = load('analysis_lyrics.json')
+art_raw = load('analysis_art.json')
 for t in tracks:
     e = embed.get(t['file'])
     if e:
@@ -122,6 +123,10 @@ for t in tracks:
         t['kw'] = lf.get('kw') or []
         if lf.get('vec'):
             t['lyr'] = lf['vec']
+    ar_ = art_raw.get(t['file'])
+    if isinstance(ar_, dict) and ar_.get('thumb'):
+        t['art'] = ar_['thumb']
+        t['artKind'] = ar_.get('art')
     lr = lyric_raw.get(t['file'])
     if isinstance(lr, dict):
         t['lyricsState'] = 'text' if (lr.get('text') or '').strip() else ('instrumental' if lr.get('instrumental') else 'none')
