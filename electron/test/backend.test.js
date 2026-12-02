@@ -55,3 +55,23 @@ test('reports the error when the server crashes on start', async () => {
   const b = new Backend({ libraryDir: lib });
   await assert.rejects(b.start(), (e) => e.code === 'EXITED' && /boom: missing package/.test(e.message));
 });
+
+test('output arriving after the backend exits is logged, not written to a closed log', async () => {
+  const lib = fs.mkdtempSync(path.join(os.tmpdir(), 'djt-'));
+  fs.mkdirSync(path.join(lib, 'code', 'app'), { recursive: true });
+  // a server that exits at once while a job it started still holds its output pipe
+  fs.writeFileSync(path.join(lib, 'code', 'app', 'dashboard_server.py'), [
+    'import subprocess, sys',
+    'job = "import time\\nfor i in range(30):\\n    print(\'late output\', i, flush=True)\\n    time.sleep(0.05)"',
+    'subprocess.Popen([sys.executable, "-c", job], stdout=sys.stdout, stderr=sys.stderr)',
+    'raise SystemExit(3)',
+    '',
+  ].join('\n'));
+  const logFile = path.join(lib, 'backend.log');
+  const b = new Backend({ libraryDir: lib, logFile });
+  await assert.rejects(b.start(), (e) => e.code === 'EXITED');
+  await new Promise((res) => setTimeout(res, 3000));
+  const log = fs.readFileSync(logFile, 'utf8');
+  assert.match(log, /backend exited unexpectedly \(code 3, signal null\)/);
+  assert.match(log, /late output 29/);
+});

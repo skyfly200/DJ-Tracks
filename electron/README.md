@@ -11,9 +11,12 @@ exactly as they do in a browser.
 
 ```bash
 cd electron
-npm install
+npm install        # once; or, from the repo root: npm run desktop:setup
 npm start          # or, from the repo root: npm run desktop
 ```
+
+Electron is already listed in `electron/package.json`, so there is no need to
+`npm install electron` in the repo root.
 
 In dev the DJ Library folder is the repo root, so it works from your existing
 checkout: the server runs from `code/app/` and finds the music and generated
