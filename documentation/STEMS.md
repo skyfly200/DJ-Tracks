@@ -33,6 +33,7 @@ The exact command for your setup is on https://pytorch.org/get-started/locally/;
 | GPU | Command |
 | --- | --- |
 | NVIDIA (Windows or Linux) | `pip install --upgrade --force-reinstall torch torchaudio --index-url https://download.pytorch.org/whl/cu128` |
+| Older NVIDIA, Maxwell or Pascal (GTX 900/10 series, MX150/MX250), Python 3.10 | `pip install "torch==2.14.1+cu126" "torchaudio==2.11.0+cu126" --index-url https://download.pytorch.org/whl/cu126` |
 | AMD on Linux | the ROCm command from pytorch.org (`--index-url https://download.pytorch.org/whl/rocm…`) |
 | Apple Silicon Mac | nothing to do, the standard build uses the GPU (MPS) |
 | AMD or Intel on Windows | `pip install torch-directml` (experimental; falls back to CPU if Demucs hits an unsupported op) |
@@ -41,6 +42,10 @@ Then run `npm run stems:check` again and restart the dashboard server.
 
 Rough speed for a 4-minute track: a few minutes on a laptop CPU, around 10 to 20 seconds on a
 recent NVIDIA card.
+
+## Choosing GPU or CPU
+
+In the DJ Desk, Settings → Stem separation → **Run on**: *GPU when available* (default) or *CPU only*.
 
 ## Overrides
 

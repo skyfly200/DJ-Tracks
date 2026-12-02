@@ -220,6 +220,17 @@
               <label class="check"><input type="checkbox" data-role="limiter" checked> Master limiter (stops clipping when channels are boosted above 0 dB)</label>
             </section>
             <section>
+              <h4>Stem separation</h4>
+              <label>
+                Run on
+                <select data-role="stemDevice">
+                  <option value="auto">GPU when available</option>
+                  <option value="cpu">CPU only</option>
+                </select>
+              </label>
+              <span class="audio-state" data-role="stemDeviceHint"></span>
+            </section>
+            <section>
               <h4>Display</h4>
               <label class="check"><input type="checkbox" data-role="showDb"> Show value readouts</label>
               <label>

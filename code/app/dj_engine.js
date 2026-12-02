@@ -1456,11 +1456,32 @@
       });
       if (showDb) { showDb.checked = false; showDb.dispatchEvent(new Event('change')); }
       if (limiterBox) { limiterBox.checked = true; limiterBox.dispatchEvent(new Event('change')); }
+      const stems = root.querySelector('[data-role=stemDevice]');
+      if (stems && !stems.disabled) { stems.value = 'auto'; stems.dispatchEvent(new Event('change')); }
     });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
       if (settingsModal && typeof settingsModal.showModal === 'function') settingsModal.showModal();
     });
+    // Stem device is stored by the local server, so every page that starts a separation uses it.
+    const stemDevice = root.querySelector('[data-role=stemDevice]');
+    if (stemDevice) {
+      const hint = root.querySelector('[data-role=stemDeviceHint]');
+      const sync = async (value) => {
+        try {
+          const r = await fetch('/api/stem-settings' + (value ? '?device=' + value : ''), { method: value ? 'POST' : 'GET', cache: 'no-store' });
+          if (!r.ok) throw new Error(r.status);
+          stemDevice.value = (await r.json()).device;
+          stemDevice.disabled = false;
+          hint.textContent = 'Applies to the next separation.';
+        } catch (e) {
+          stemDevice.disabled = true;
+          hint.textContent = 'Needs the local server (dashboard_server.py).';
+        }
+      };
+      stemDevice.addEventListener('change', () => sync(stemDevice.value));
+      root.querySelector('[data-role=openSettings]').addEventListener('click', () => sync());
+    }
     const monitorOutput = root.querySelector('[data-role=monitorOutput]');
     const beatDensitySelect = root.querySelector('[data-role=beatDensity]');
     if (beatDensitySelect) {
