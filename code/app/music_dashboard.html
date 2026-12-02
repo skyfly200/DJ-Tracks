@@ -345,8 +345,12 @@
                     <v-card-title class="px-0 flex-grow-1">{{ activePlaylist && playlists[activePlaylist] ? playlists[activePlaylist].name : 'Pick a playlist' }}</v-card-title>
                     <v-btn size="small" variant="tonal" prepend-icon="mdi-play" :disabled="!activeTracks.length" @click="playPlaylist" title="Play this playlist from the start">Play</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-download" :disabled="!activeTracks.length" @click="exportM3U" title="Download this playlist as an M3U file">M3U</v-btn>
+                    <v-btn v-if="!stemQ.running" size="small" variant="text" prepend-icon="mdi-music-clef-treble" :disabled="!activeTracks.length" @click="extractPlaylistStems" title="Separate vocals, drums, bass and other for every track in this playlist, one at a time. Tracks that already have stems are skipped.">Extract all stems</v-btn>
+                    <v-btn v-else size="small" variant="tonal" color="warning" prepend-icon="mdi-stop" @click="stopStemQueue" title="Stop after the track being separated now">Stop stems</v-btn>
                     <v-btn size="small" variant="text" prepend-icon="mdi-code-json" @click="exportPlaylistsJSON" title="Download the playlists and their cue points as JSON">JSON + cues</v-btn>
                   </div>
+                  <div v-if="stemQText" class="text-caption mb-2" role="status">Stems: {{ stemQText }}</div>
+                  <v-progress-linear v-if="stemQ.running" :model-value="100 * stemQ.index / Math.max(1, stemQ.total)" height="4" class="mb-2"></v-progress-linear>
                   <div v-for="(t, i) in activeTracks" :key="t.file + i" class="d-flex align-center py-1 drag-row" draggable="true" @dragstart="dragTrack($event, t)">
                     <span class="text-caption mr-3" style="width:28px">{{ i + 1 }}</span>
                     <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(t, activeTracks)" title="Play this track"></v-btn>
@@ -938,6 +942,7 @@
 <script src="music_data.js"></script>
 <script src="tonal_scale.js"></script>
 <script src="rekordbox.js"></script>
+<script src="stem_queue.js"></script>
 <script src="rekordbox_import.js"></script>
 <script src="beat_match.js"></script>
 <script src="dj_controls.js"></script>
@@ -1621,6 +1626,15 @@ createApp({
       const byFile = new Map(data.tracks.map(t => [t.file, t]));
       return p.files.map(f => byFile.get(f)).filter(Boolean);
     });
+    // extract stems for every track in the playlist: the server separates one track at a time, skipping any that already have stems
+    const stemQ = reactive({ running: false, cancelled: false, total: 0, index: 0, current: null, currentText: '', done: [], skipped: [], failed: [], error: null });
+    const stemQueue = StemQueue.createStemQueue({ onChange: st => Object.assign(stemQ, st, { done: [...st.done], skipped: [...st.skipped], failed: [...st.failed] }) });
+    const stemQText = computed(() => stemQ.total ? StemQueue.summary(stemQ) : '');
+    function extractPlaylistStems() {
+      const files = activeTracks.value.map(t => t.file);
+      if (files.length) stemQueue.start(files);
+    }
+    function stopStemQueue() { stemQueue.cancel(); }
     function playPlaylist() {
       const list = activeTracks.value;
       if (list.length) play(list[0], list);
@@ -2703,7 +2717,7 @@ createApp({
       if (t === 'lyrics' || (t === 'song' && selected.value && selected.value.lyricsState === 'text')) ensureLyrics();
     });
 
-    return { data, tab, search, dialog, selected, headers, filteredTracks, groupFilter, familyCounts, styleCount, medianBpm,
+    return { stemQ, stemQText, extractPlaylistStems, stopStemQueue, data, tab, search, dialog, selected, headers, filteredTracks, groupFilter, familyCounts, styleCount, medianBpm,
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
