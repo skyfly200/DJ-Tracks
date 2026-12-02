@@ -52,6 +52,16 @@ recent NVIDIA card.
 
 The same can be passed on the command line: `python -X utf8 code/app/separate_stems.py --device cpu --batch 2 "Track.mp3"`.
 
+## Extract stems for a whole playlist
+
+On the dashboard's **Playlists** tab, **Extract all stems** queues every track in the open playlist. It uses the
+same `/api/stems` calls as the deck button, one track at a time, so a GPU is never shared between separations.
+Tracks that already have stems are skipped, a track already being separated from a deck is waited for rather than
+started twice, and the line above the list shows "Track 3 of 12 (device 45%)" plus how many were separated,
+skipped or failed. **Stop stems** ends the queue after the current track (that track keeps running on the server).
+The queue lives in the open browser tab and needs `dashboard_server.py`. The logic is `code/app/stem_queue.js`,
+tested by `tests/stem_queue.test.js`.
+
 ## Tests
 
 `python code/tests/test_separate_stems.py` checks, with a small random-weight model and no download,
