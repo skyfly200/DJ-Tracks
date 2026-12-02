@@ -440,6 +440,8 @@
 .dj-desk .xf-end { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 3px; font-weight: 700; font-size: 11px;
   color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 
+.dj-desk .deck-art { width: 34px; height: 34px; object-fit: cover; border-radius: 3px; align-self: center; flex: none; box-shadow: 0 1px 6px rgba(0,0,0,.6); }
+
 /* with value readouts on, the top boxes grow so the master's monitor and cue-mix readouts fit; all strips stay the same height */
 .dj-desk.show-db .chan > .eq, .dj-desk.show-db .chan > .monitor-strip { height: 84px; }
 .dj-desk.show-db .monitor-knob svg { width: 22px; height: 22px; }
@@ -452,3 +454,6 @@
 .dj-desk .sync-state[data-state=tempo] { color: #e3c94a; }
 .dj-desk [data-act=autoSync][data-state=locked] { box-shadow: inset 0 0 0 1px #3ddc84; }
 .dj-desk [data-act=autoSync][data-state=syncing] { box-shadow: inset 0 0 0 1px #e3a53d; }
+
+/* sync shift readout: tempo change from the track's original BPM, above the sync controls */
+.dj-desk .sync-shift { font: 11px 'Consolas', monospace; color: var(--accent, #9aa); text-align: center; white-space: nowrap; width: 100%; margin-bottom: 4px; }

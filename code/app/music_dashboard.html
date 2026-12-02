@@ -23,7 +23,13 @@
   .reload-fab { position: fixed !important; right: 22px; bottom: 22px; z-index: 2500; }
   .song-viz canvas { width: 100%; display: block; border-radius: 6px; background: rgba(0,0,0,.35); }
   .song-viz .viz-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin: 8px 0 3px; }
-  .map-box { position: relative; height: 62vh; min-height: 420px; }
+  .map-box { position: relative; height: 62vh; min-height: 420px; margin-top: 8px; }
+  .map-box canvas { width: 100%; height: 100%; display: block; }
+  .map-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 12px; align-items: end; }
+  .map-range { padding: 0 4px; }
+  .map-tip { position: absolute; pointer-events: none; z-index: 5; background: rgba(10,10,20,.92); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 5px 8px; font-size: 12px; max-width: 320px; }
+  .map-legend { position: absolute; left: 8px; bottom: 6px; right: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11px; pointer-events: none; }
+  .map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
   .match-bars { display: flex; gap: 2px; height: 6px; }
   .match-bars span { flex: 1; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; position: relative; }
   .match-bars span i { position: absolute; left: 0; bottom: 0; top: 0; }
@@ -101,6 +107,9 @@
   .v-field--variant-outlined .v-field__outline__notch::after { border-color: rgba(0,229,255,.35) !important; }
   .v-field--focused .v-field__outline__start { border-color: #ff2e88 !important; }
   .v-data-table { background: transparent !important; }
+  .art-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; display: block; background: rgba(255,255,255,.06); }
+  .art-empty { border: 1px dashed rgba(255,255,255,.18); background: none; }
+  .song-art { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; flex: none; box-shadow: 0 2px 14px rgba(0,0,0,.5); }
   .v-data-table thead th { font-family: 'Orbitron', sans-serif; font-size: .66rem !important; letter-spacing: .12em; color: #00e5ff !important; }
   .v-data-table tbody tr:hover { background: rgba(255,46,136,.08) !important; }
   .v-list-item--active { background: linear-gradient(90deg, rgba(255,46,136,.22), rgba(0,229,255,.06)) !important; }
@@ -176,8 +185,8 @@
             <v-row>
               <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tracks by family</v-card-title>
                 <div class="chart-box"><canvas ref="familyChart" data-group-key="family"></canvas></div></v-card></v-col>
-              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance (% of energy)</v-card-title>
-                <div class="text-caption mb-1">Library average, with the biggest families overlaid.</div>
+              <v-col cols="12" md="6"><v-card class="pa-4"><v-card-title class="px-0">Tonal balance</v-card-title>
+                <div class="text-caption mb-1">Library average, with the biggest families overlaid. Scaled for hearing: the middle ring is pink noise (equal energy per octave), each ring out is about +10 dB. Hover for the raw % of energy.</div>
                 <div class="chart-box"><canvas ref="tonalChart"></canvas></div></v-card></v-col>
             </v-row>
             <v-row>
@@ -282,7 +291,7 @@
               </v-col>
               <v-col cols="12" md="4">
                 <v-card v-if="selectedFamily" class="pa-2 mb-3">
-                  <v-card-title class="px-2">Tonal profile</v-card-title>
+                  <v-card-title class="px-2">Tonal profile <span class="text-caption">(vs pink noise; middle ring = flat to the ear)</span></v-card-title>
                   <div class="text-caption px-2">{{ selectedStyle || selectedFamily }} against its family and the whole library.</div>
                   <div style="height: 260px"><canvas ref="genreRadar"></canvas></div>
                 </v-card>
@@ -410,6 +419,15 @@
                     </template>
                     <template v-else>empty, so every track will be processed</template>
                   </div>
+                  <div v-if="j.name === 'analyze_art' && artCfg" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
+                    <div class="text-subtitle-2">Cover art</div>
+                    <div class="text-caption">
+                      Covers already in your files are never touched. Downloads come with a video frame as their picture; those count as "no cover" only if you turn this on.
+                      The old picture is saved to art_backup/ first and <code>npm run analyze:art -- --restore</code> puts them back.
+                    </div>
+                    <v-checkbox :model-value="artCfg.replaceThumbnails" label="Replace YouTube video thumbnails with album covers" density="compact" hide-details
+                                :disabled="!serverOnline || pipeline.running || j.running" @update:model-value="saveArt"></v-checkbox>
+                  </div>
                   <div v-if="j.name === 'analyze_basic' && bpm" class="mt-3 pa-3" style="border: 1px solid rgba(255,255,255,.14); border-radius: 8px">
                     <div class="text-subtitle-2">BPM range</div>
                     <div class="text-caption mb-2">
@@ -515,6 +533,7 @@
                         <v-btn icon="mdi-playlist-plus" size="x-small" variant="text" title="Add to playlist" @click.stop="addTrack(item)"></v-btn>
                       </div>
                     </td>
+                    <td class="art-cell"><img v-if="item.art" :src="item.art" class="art-thumb" loading="lazy" alt="" :title="item.artKind === 'thumbnail' ? 'Video thumbnail (no album cover yet)' : 'Album cover'"><span v-else class="art-thumb art-empty" title="No cover art yet"></span></td>
                     <td>{{ item.no }}</td>
                     <td>{{ item.artist }}</td>
                     <td>{{ item.track }}</td>
@@ -550,6 +569,7 @@
             <div v-if="!selected" class="pa-8 text-body-1">Pick a track on the Tracks, Genres or Library map page to see its details here.</div>
             <div v-else>
               <div class="d-flex flex-wrap align-center ga-3 mb-3">
+                <img v-if="selected.art" :src="selected.art" class="song-art" alt="Cover art">
                 <div class="flex-grow-1" style="min-width: 260px">
                   <div class="text-h5">{{ selected.track }}</div>
                   <div class="text-subtitle-1">{{ selected.artist }}</div>
@@ -617,7 +637,7 @@
               <v-row>
                 <v-col cols="12" md="4">
                   <v-card class="pa-4 h-100">
-                    <div class="text-subtitle-2 mb-2">Tonal balance</div>
+                    <div class="text-subtitle-2 mb-2">Tonal balance <span class="text-caption">(vs pink noise; middle ring = flat to the ear)</span></div>
                     <div v-if="selected.tonal" style="height: 250px"><canvas ref="songRadar"></canvas></div>
                     <span v-else>Not analyzed yet</span>
                   </v-card>
@@ -633,6 +653,7 @@
                       <v-col cols="6"><div class="text-caption">Release</div>{{ selected.releaseDate ?? '—' }}</v-col>
                       <v-col cols="6"><div class="text-caption">Artist location</div>{{ [selected.artistArea, selected.artistCountry].filter(Boolean).join(', ') || '—' }}</v-col>
                       <v-col cols="12"><div class="text-caption">Influences</div>{{ (selected.influences || []).join(', ') || '—' }}</v-col>
+                      <v-col cols="12"><div class="text-caption">Genres (MusicBrainz)</div>{{ (selected.mbGenres || []).join(', ') || '—' }}</v-col>
                     </v-row>
                     <div class="text-caption mt-3">Instruments and vocals</div>
                     <div>
@@ -711,11 +732,54 @@
                     Genre labels are not used, so a block of one colour means the labels agree with the sound. Click a point to open the song.
                   </div>
                 </div>
-                <v-select v-model="mapColor" :items="mapColorItems" label="Colour by" density="compact" hide-details style="max-width: 200px"></v-select>
+                <v-btn-toggle v-model="mapMode" mandatory density="compact" variant="outlined" divided color="primary">
+                  <v-btn value="3d" size="small">3D</v-btn><v-btn value="2d" size="small">2D</v-btn>
+                </v-btn-toggle>
               </div>
               <div v-if="!mapReady" class="pa-6 text-body-2">No map yet. Run <b>Library map</b> on the Analyze / Import page, or Run all analysis.</div>
-              <div v-show="mapReady" class="map-box"><canvas ref="mapCanvas"></canvas></div>
-              <div v-if="mapReady" class="text-caption mt-2">Squares are the tracks on your decks. The white ring is the selected song.</div>
+              <div v-if="mapReady" class="map-controls">
+                <v-select v-model="mapColor" :items="mapColorItems" label="Colour by" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.x" :items="mapAxisItems" label="X axis" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.y" :items="mapAxisItems" label="Y axis" density="compact" hide-details></v-select>
+                <v-select v-model="mapAxes.z" :items="mapAxisItems" label="Z axis (depth)" density="compact" hide-details :disabled="mapMode === '2d'"></v-select>
+                <v-select v-model="mapFamilies" :items="mapFamilyItems" label="Show genre families" density="compact" hide-details multiple chips closable-chips clearable
+                          placeholder="All families"></v-select>
+                <div class="map-range">
+                  <div class="text-caption">BPM {{ mapBpm[0] }} to {{ mapBpm[1] }}</div>
+                  <v-range-slider v-model="mapBpm" :min="mapBpmBounds[0]" :max="mapBpmBounds[1]" :step="1" density="compact" hide-details color="primary"></v-range-slider>
+                </div>
+                <div class="map-range">
+                  <div class="text-caption">Point size {{ mapSize }}</div>
+                  <v-slider v-model="mapSize" :min="1.5" :max="9" :step="0.5" density="compact" hide-details color="primary"></v-slider>
+                </div>
+              </div>
+              <div v-if="mapReady" class="d-flex align-center flex-wrap ga-2 mt-2">
+                <v-btn size="small" variant="tonal" prepend-icon="mdi-restore" @click="mapView('home')">Reset view</v-btn>
+                <template v-if="mapMode === '3d'">
+                  <v-btn size="small" variant="text" @click="mapView('front')">Front</v-btn>
+                  <v-btn size="small" variant="text" @click="mapView('side')">Side</v-btn>
+                  <v-btn size="small" variant="text" @click="mapView('top')">Top</v-btn>
+                  <v-switch v-model="mapSpin" label="Auto-rotate" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                </template>
+                <v-switch v-model="mapBox" label="Axes box" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                <v-switch v-model="mapHide" label="Hide filtered (else dim)" density="compact" hide-details color="primary" class="flex-grow-0"></v-switch>
+                <v-spacer></v-spacer>
+                <span class="text-caption">{{ mapShown }} of {{ mapTotal }} tracks shown</span>
+              </div>
+              <div v-show="mapReady" class="map-box">
+                <canvas ref="mapCanvas"></canvas>
+                <div v-if="mapTip" class="map-tip" :style="{ left: mapTip.x + 14 + 'px', top: mapTip.y + 14 + 'px' }">
+                  <b>{{ mapTip.t.artist }} – {{ mapTip.t.track }}</b><br>{{ mapTip.t.family }} · {{ mapTip.t.bpm }} BPM · {{ mapTip.t.camelot || '' }}
+                </div>
+                <div v-if="mapReady && mapColor === 'family'" class="map-legend">
+                  <span v-for="f in mapLegend" :key="f"><i :style="{ background: familyColor(f) }"></i>{{ f }}</span>
+                </div>
+              </div>
+              <div v-if="mapReady" class="text-caption mt-2">
+                <template v-if="mapMode === '3d'">Drag to rotate, right-drag or Shift-drag to pan, scroll to zoom, double-click to reset. </template>
+                <template v-else>Drag to pan, scroll to zoom, double-click to reset. </template>
+                Squares are the tracks on your decks. The white ring is the selected song.
+              </div>
             </v-card>
           </v-window-item>
 
@@ -872,12 +936,14 @@
 </div>
 
 <script src="music_data.js"></script>
+<script src="tonal_scale.js"></script>
 <script src="rekordbox.js"></script>
 <script src="rekordbox_import.js"></script>
 <script src="beat_match.js"></script>
 <script src="dj_controls.js"></script>
 <script src="dj_engine.js"></script>
 <script src="dj_midi.js"></script>
+<script src="map3d.js"></script>
 <script src="dj_mapping_panel.js"></script>
 <script src="leap_gestures.js"></script>
 <script src="leap_control.js"></script>
@@ -982,6 +1048,7 @@ createApp({
 
     const headers = [
       { title: '', key: 'play', sortable: false, width: 50 },
+      { title: '', key: 'art', sortable: false, width: 52 },
       { title: '#', key: 'no', width: 70 },
       { title: 'Artist', key: 'artist' },
       { title: 'Track', key: 'track' },
@@ -1195,7 +1262,7 @@ createApp({
       const topFam = familyCounts.value.slice(0, 4).map(f => f.name);
       const sets = [{ label: 'Library average', data: avgTonal(data.tracks), color: '#00e5ff' }]
         .concat(topFam.map(f => ({ label: f, data: avgTonal(data.tracks.filter(t => t.family === f)), color: familyColor(f), fill: false })));
-      radar('tonal', chartRefs.tonalChart.value, BANDS.map(b => BAND_LABELS[b]), sets);
+      tonalRadar('tonal', chartRefs.tonalChart.value, sets);
 
       destroyChart('instr');
       const counts = new Map();
@@ -1888,6 +1955,7 @@ createApp({
         }
         if (j.bpm) {
           bpm.value = j.bpm;
+          artCfg.value = j.art || null;
           if (!bpmFormInit) { bpmForm.min = j.bpm.min; bpmForm.max = j.bpm.max; bpmForm.genre = j.bpm.genre_windows; bpmFormInit = true; }
         }
         dataMtime.value = j.dataMtime;
@@ -1921,6 +1989,12 @@ createApp({
     }
 
     // BPM range (the Basic analysis card)
+    const artCfg = ref(null);
+    async function saveArt(v) {
+      const res = await post(`/api/art-settings?replaceThumbnails=${v ? 1 : 0}`);
+      if (!res.ok) notify(res.body.error || 'Could not save', 'error', 6000);
+      await fetchJobs();
+    }
     const bpm = ref(null);
     const bpmForm = reactive({ min: 70, max: 180, genre: true });
     const bpmBusy = ref(false);
@@ -2189,7 +2263,16 @@ createApp({
       const w = list.filter(t => t.tonal);
       return BANDS.map(b => (w.length ? +(w.reduce((sum, t) => sum + t.tonal[b], 0) / w.length).toFixed(1) : 0));
     }
-    function radar(key, canvas, labels, sets, max) {
+    // Tonal radars: bands are shown against a pink-noise reference in dB (see tonal_scale.js), not as raw % of energy.
+    function tonalRadar(key, canvas, sets) {
+      const scaled = sets.map(x => ({ ...x, pcts: x.data, data: window.TonalScale.scale(Object.fromEntries(BANDS.map((b, i) => [b, x.data[i]]))).map(r => r.radius) }));
+      radar(key, canvas, BANDS.map(b => BAND_LABELS[b]), scaled, 100, {
+        label: ctx => {
+          const pct = ctx.dataset.pcts[ctx.dataIndex], db = window.TonalScale.dbVsPink(BANDS[ctx.dataIndex], pct);
+          return `${ctx.dataset.label}: ${db >= 0 ? '+' : ''}${db.toFixed(1)} dB vs pink noise (${pct}% of energy)`;
+        } });
+    }
+    function radar(key, canvas, labels, sets, max, tipLabel) {
       destroyChart(key);
       if (!canvas) return;
       const top = max || Math.max(...sets.flatMap(x => x.data), 1) * 1.15;
@@ -2201,9 +2284,10 @@ createApp({
                    borderDash: x.dash || [], fill: x.fill !== false };
         }) },
         options: { maintainAspectRatio: false, animation: { duration: 250 },
-          scales: { r: { beginAtZero: true, suggestedMax: top, ticks: { display: false, backdropColor: 'transparent' },
+          scales: { r: { beginAtZero: true, suggestedMax: top, ticks: { display: false, backdropColor: 'transparent', stepSize: tipLabel ? 25 : undefined },
                          grid: { color: 'rgba(0,229,255,.16)' }, angleLines: { color: 'rgba(0,229,255,.16)' }, pointLabels: { color: '#cfd8dc', font: { size: 11 } } } },
-          plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } } } },
+          plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } },
+                     tooltip: tipLabel ? { callbacks: { label: tipLabel } } : {} } },
       });
     }
     const genreRadar = ref(null);
@@ -2213,7 +2297,7 @@ createApp({
       const sets = [{ label: 'Library', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
                     { label: selectedFamily.value, data: avgTonal(fam), color: familyColor(selectedFamily.value) }];
       if (selectedStyle.value && stylesTracks.value.length) sets.push({ label: selectedStyle.value, data: avgTonal(stylesTracks.value), color: '#ffffff' });
-      radar('genre', genreRadar.value, BANDS.map(b => BAND_LABELS[b]), sets);
+      tonalRadar('genre', genreRadar.value, sets);
     }
     watch([selectedFamily, selectedStyle], async () => { await nextTick(); drawGenreRadar(); });
 
@@ -2340,7 +2424,7 @@ createApp({
       const t = selected.value;
       if (!t || !t.tonal || !songRadar.value) return destroyChart('song');
       const fam = data.tracks.filter(x => x.family === t.family);
-      radar('song', songRadar.value, BANDS.map(b => BAND_LABELS[b]), [
+      tonalRadar('song', songRadar.value, [
         { label: 'This track', data: tonalOf(t), color: '#00e5ff' },
         { label: t.family + ' average', data: avgTonal(fam), color: familyColor(t.family), fill: false },
         { label: 'Library average', data: avgTonal(data.tracks), color: '#9aa4b5', fill: false, dash: [4, 4] },
@@ -2429,48 +2513,79 @@ createApp({
       return out.sort((a, b) => b.score - a.score).slice(0, 6);
     });
 
-    // ================= library map =================
+    // ================= library map (3-D, see map3d.js) =================
     const mapCanvas = ref(null), mapColor = ref('family');
     const mapColorItems = [{ title: 'Genre family', value: 'family' }, { title: 'BPM', value: 'bpm' }, { title: 'Loudness', value: 'loudness' }, { title: 'Has lyrics', value: 'lyrics' }];
     const mapReady = computed(() => data.tracks.some(t => t.xy));
+    const mapHas3d = data.tracks.some(t => t.xyz);
+    const mapMode = ref(loadJSON('mapMode', '3d'));
+    const mapAxes = reactive(Object.assign({ x: 'mx', y: 'my', z: mapHas3d ? 'mz' : 'loudness' }, loadJSON('mapAxes', {})));
+    const mapAxisItems = [{ title: 'Map X (sound)', value: 'mx' }, { title: 'Map Y (sound)', value: 'my' }, ...(mapHas3d ? [{ title: 'Map Z (sound)', value: 'mz' }] : []),
+      { title: 'BPM', value: 'bpm' }, { title: 'Loudness', value: 'loudness' }, { title: 'Duration (min)', value: 'duration' },
+      { title: 'Bass', value: 'bass' }, { title: 'Air (highs)', value: 'air' }, { title: 'Release year', value: 'releaseYear' }];
+    if (!mapAxisItems.some(i => i.value === mapAxes.z)) mapAxes.z = mapHas3d ? 'mz' : 'loudness';
+    const mapSize = ref(3.4), mapSpin = ref(false), mapBox = ref(true), mapHide = ref(false), mapFamilies = ref([]), mapTip = ref(null);
+    const mapBpmBounds = (() => {
+      const v = data.tracks.filter(t => t.xy && typeof t.bpm === 'number').map(t => t.bpm);
+      return v.length ? [Math.floor(Math.min(...v)), Math.ceil(Math.max(...v))] : [60, 200];
+    })();
+    const mapBpm = ref([...mapBpmBounds]);
+    const mapFamilyItems = computed(() => familyCounts.value.map(f => f.name));
+    const mapLegend = computed(() => {
+      const c = {}; data.tracks.forEach(t => { if (t.xy) c[t.family] = (c[t.family] || 0) + 1; });
+      return Object.entries(c).sort((a, b) => b[1] - a[1]).map(e => e[0]).slice(0, 14);
+    });
+    const mapShown = ref(0), mapTotal = computed(() => data.tracks.filter(t => t.xy).length);
+    let map3d = null;
+    const mapView = name => { if (map3d) map3d.setView(name); };
+    function mapAxisValue(t, key, flat) {
+      const p = flat || !t.xyz ? t.xy : t.xyz;
+      if (key === 'mx') return p[0];
+      if (key === 'my') return p[1];
+      if (key === 'mz') return t.xyz ? t.xyz[2] : 0;
+      return fieldVal(t, key);
+    }
+    const mapAxisTitle = k => (mapAxisItems.find(i => i.value === k) || { title: k }).title.replace(/ \(.*\)/, '');
     function drawMap() {
-      destroyChart('map');
       if (!mapCanvas.value || !mapReady.value) return;
-      const pts = data.tracks.filter(t => t.xy);
-      const pt = t => ({ x: t.xy[0], y: t.xy[1], t });
-      let datasets;
-      if (mapColor.value === 'family') {
-        const groups = {};
-        pts.forEach(t => (groups[t.family] = groups[t.family] || []).push(t));
-        datasets = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([f, list]) => ({
-          label: f, data: list.map(pt), backgroundColor: familyColor(f) + 'cc', pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }));
-      } else {
+      const flat = mapMode.value === '2d';
+      if (!map3d) map3d = Map3D.create(mapCanvas.value, {
+        onPick: p => { if (p.t) openTrack(p.t); },
+        onHover: (p, x, y) => { mapTip.value = p && p.t ? { t: p.t, x, y } : null; },
+      });
+      const all = data.tracks.filter(t => t.xy);
+      const keys = [mapAxes.x, mapAxes.y, mapAxes.z];
+      const scale = keys.map(k => Map3D.axisScaler(all.map(t => mapAxisValue(t, k, flat))));
+      const xyz = t => ({ x: scale[0](mapAxisValue(t, keys[0], flat)), y: scale[1](mapAxisValue(t, keys[1], flat)), z: flat ? 0 : scale[2](mapAxisValue(t, keys[2], flat)) });
+      const fams = new Set(mapFamilies.value);
+      const [bLo, bHi] = mapBpm.value, fullBpm = bLo <= mapBpmBounds[0] && bHi >= mapBpmBounds[1];
+      const passes = t => (!fams.size || fams.has(t.family)) && (fullBpm || (typeof t.bpm === 'number' && t.bpm >= bLo && t.bpm <= bHi));
+      let color;
+      if (mapColor.value === 'family') color = t => familyColor(t.family);
+      else {
         const val = mapColor.value === 'bpm' ? (t => t.bpm) : mapColor.value === 'loudness' ? (t => t.loudness) : (t => (t.lyricsState === 'text' ? 1 : 0));
-        const vs = pts.map(val).filter(v => v != null).sort((a, b) => a - b);
+        const vs = all.map(val).filter(v => v != null).sort((a, b) => a - b);
         const lo = vs[Math.floor(vs.length * 0.02)] ?? 0, hi = vs[Math.floor(vs.length * 0.98)] ?? 1;
-        const color = t => {
+        color = t => {
           const v = val(t);
           if (v == null) return '#777';
-          if (mapColor.value === 'lyrics') return v ? '#39ff88cc' : '#ff2e8899';
+          if (mapColor.value === 'lyrics') return v ? '#39ff88' : '#ff2e88';
           return `hsl(${240 - clampN((v - lo) / (hi - lo || 1), 0, 1) * 240}, 80%, 55%)`;
         };
-        datasets = [{ label: mapColor.value, data: pts.map(pt), backgroundColor: pts.map(color), pointRadius: 3.4, pointHoverRadius: 7, pointHitRadius: 6 }];
       }
-      const onDecks = deckInfo.value.filter(d => d.visible && d.file).map(d => trackMap.get(d.file)).filter(t => t && t.xy);
-      if (onDecks.length) datasets.push({ label: 'On decks', data: onDecks.map(pt), pointStyle: 'rect', pointRadius: 9, pointHitRadius: 10, backgroundColor: 'rgba(255,255,255,.18)', borderColor: '#fff', borderWidth: 2 });
-      if (selected.value && selected.value.xy) datasets.push({ label: 'Selected', data: [pt(selected.value)], pointRadius: 12, pointHitRadius: 12, backgroundColor: 'transparent', borderColor: '#fff', borderWidth: 2 });
-      charts.map = new Chart(mapCanvas.value, {
-        type: 'scatter', data: { datasets },
-        options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: true },
-          scales: { x: { display: false }, y: { display: false } },
-          plugins: { legend: { display: mapColor.value === 'family', position: 'bottom', labels: { boxWidth: 10, filter: it => it.text !== 'On decks' && it.text !== 'Selected' } },
-            tooltip: { callbacks: { label: c => (c.raw.t ? `${c.raw.t.artist} – ${c.raw.t.track}` : ''),
-                                    afterLabel: c => (c.raw.t ? `${c.raw.t.family} · ${c.raw.t.bpm} BPM · ${c.raw.t.camelot || ''}` : '') } } },
-          onClick: (e, els) => { if (els.length) { const raw = charts.map.data.datasets[els[0].datasetIndex].data[els[0].index]; if (raw.t) openTrack(raw.t); } },
-          onHover: (e, els) => { if (e.native && e.native.target) e.native.target.style.cursor = els.length ? 'pointer' : 'default'; } },
-      });
+      let pts = all.map(t => Object.assign(xyz(t), { color: color(t), dim: !passes(t), t }));
+      if (mapHide.value) pts = pts.filter(p => !p.dim);
+      mapShown.value = pts.filter(p => !p.dim).length;
+      const overlays = [];
+      deckInfo.value.filter(d => d.visible && d.file).map(d => trackMap.get(d.file)).filter(t => t && t.xy).forEach(t => overlays.push(Object.assign(xyz(t), { kind: 'deck' })));
+      if (selected.value && selected.value.xy) overlays.push(Object.assign(xyz(selected.value), { kind: 'sel' }));
+      map3d.set({ flat, pointSize: mapSize.value, showBox: mapBox.value, autoRotate: mapSpin.value && tab.value === 'map' });
+      map3d.setData(pts, overlays, flat ? [mapAxisTitle(keys[0]), mapAxisTitle(keys[1]), ''] : keys.map(mapAxisTitle));
     }
-    watch(mapColor, () => { if (tab.value === 'map') drawMap(); });
+    watch([mapColor, mapMode, () => mapAxes.x, () => mapAxes.y, () => mapAxes.z, mapFamilies, mapBpm, mapSize, mapBox, mapHide, mapSpin], () => {
+      saveJSON('mapMode', mapMode.value); saveJSON('mapAxes', { x: mapAxes.x, y: mapAxes.y, z: mapAxes.z });
+      if (tab.value === 'map') drawMap();
+    });
     watch(() => deckInfo.value.map(d => d.file).join('|'), () => { if (tab.value === 'map') drawMap(); });
 
     // ================= next track: rank every track against the current one =================
@@ -2581,7 +2696,7 @@ createApp({
     watch(tab, async t => {
       await nextTick();
       if (pageScroll.value && t !== 'song') pageScroll.value.scrollTop = 0;
-      if (t === 'map') drawMap();
+      if (t === 'map') drawMap(); else if (map3d) map3d.set({ autoRotate: false });
       if (t === 'song') { if (selected.value) { scheduleSong(); drawSongRadar(); } }
       if (t === 'next') drawNextRadar();
       if (t === 'genres') drawGenreRadar();
@@ -2595,11 +2710,11 @@ createApp({
              navItems, pageScroll, deckInfo, visibleDecks, loadedDecks, loadToDeck, loadFree, addToPlaylist, addToNewPlaylist, ensureActive,
              songState, songError, songCursorLabel, songLyrics, songWrap, songEnergyCv, songWaveCv, songSpecCv, songRadar, songMove, songLeave,
              lyricNeighbours, suggestFrom, searchLyrics,
-             mapCanvas, mapColor, mapColorItems, mapReady,
+             mapCanvas, mapColor, mapColorItems, mapReady, mapMode, mapAxes, mapAxisItems, mapSize, mapSpin, mapBox, mapHide, mapFamilies, mapFamilyItems, mapBpm, mapBpmBounds, mapLegend, mapShown, mapTotal, mapTip, mapView,
              nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
              lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
              dl, dlForm, dlBusy, dlDirty, saveDownload, runDownload,
-             jobs, serverOnline, startJob, stopJob, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
+             jobs, serverOnline, startJob, stopJob, artCfg, saveArt, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
              CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,

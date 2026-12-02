@@ -38,13 +38,21 @@ def ok_beats(v):
     return isinstance(v, list) and len(v) >= 8
 
 
+METADATA_VERSION = 2   # bump when analyze_metadata.py learns to fill more fields: older entries get looked up once more (values kept)
+
+
 def ok_metadata(v):
-    return _dict_ok(v) and bool(v.get('release_date') or v.get('matched_title'))
+    return _dict_ok(v) and v.get('v', 0) >= METADATA_VERSION and bool(v.get('release_date') or v.get('matched_title'))
 
 
 def ok_lyrics(v):
     # lyrics found, or confirmed instrumental. 'not found' stays incomplete so it is retried a few times.
     return _dict_ok(v) and (bool((v.get('text') or '').strip()) or bool(v.get('instrumental')))
+
+
+def ok_art(v):
+    # a picture is embedded (or a video thumbnail was deliberately kept). 'none' stays incomplete so it is retried a few times.
+    return _dict_ok(v) and v.get('art') in ('cover', 'thumbnail')
 
 
 # cache file -> (entries live at this key or at the top level, validator)
@@ -55,6 +63,7 @@ VALIDATORS = {
     'analysis_waveform.json': (None, ok_waveform),
     'analysis_beats.json': (None, ok_beats),
     'analysis_lyrics.json': (None, ok_lyrics),
+    'analysis_art.json': (None, ok_art),
     'analysis_metadata.json': ('tracks', ok_metadata),
 }
 

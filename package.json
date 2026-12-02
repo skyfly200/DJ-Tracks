@@ -21,13 +21,15 @@
     "tag": "python -X utf8 code/app/tag_subgenres.py",
     "similar": "python -X utf8 code/app/similar.py",
     "export": "python -X utf8 code/app/export_music_data.py",
-    "update": "npm run download && npm run tag && npm run analyze && npm run analyze:lyrics && npm run infer && npm run bpm && npm run embed && npm run lyrics:index && npm run analyze:metadata && npm run similar && npm run export",
+    "update": "npm run download && npm run tag && npm run analyze && npm run analyze:lyrics && npm run analyze:art && npm run infer && npm run bpm && npm run embed && npm run lyrics:index && npm run analyze:metadata && npm run similar && npm run export",
     "infer": "python -X utf8 code/app/infer_genres.py",
     "bpm": "python -X utf8 code/app/fix_bpm.py",
     "analyze:lyrics": "python -X utf8 code/app/analyze_lyrics.py",
+    "analyze:art": "python -X utf8 code/app/analyze_art.py",
     "lyrics:index": "python -X utf8 code/app/lyrics_index.py",
     "embed": "python -X utf8 code/app/embed_library.py",
     "stems:check": "python -X utf8 code/app/separate_stems.py --check",
+    "test:metadata": "python -X utf8 code/tests/test_analyze_metadata.py",
     "test:stems": "python -X utf8 code/tests/test_separate_stems.py"
   }
 }

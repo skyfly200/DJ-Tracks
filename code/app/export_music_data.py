@@ -102,6 +102,7 @@ for r in rows:
         'releaseDate': m.get('release_date'),
         'artistCountry': ar.get('country'), 'artistArea': ar.get('area'),
         'influences': ar.get('influences') or [],
+        'mbGenres': m.get('genres') or ar.get('genres') or [], 'countrySource': ar.get('country_source'),
         'family': family_of(r['Subgenre']), 'style': main_style(r['Subgenre']),
         'duration': duration_of(os.path.join(MUSIC_DIR, f)),
         'fields': track_meta.get(f),
@@ -113,15 +114,22 @@ for r in rows:
 embed = load('embedding.json')
 lyric_feats = load('lyrics_features.json')
 lyric_raw = load('analysis_lyrics.json')
+art_raw = load('analysis_art.json')
 for t in tracks:
     e = embed.get(t['file'])
     if e:
         t['xy'], t['tim'] = e['xy'], e['tim']
+        if e.get('xyz'):
+            t['xyz'] = e['xyz']
     lf = lyric_feats.get(t['file'])
     if lf:
         t['kw'] = lf.get('kw') or []
         if lf.get('vec'):
             t['lyr'] = lf['vec']
+    ar_ = art_raw.get(t['file'])
+    if isinstance(ar_, dict) and ar_.get('thumb'):
+        t['art'] = ar_['thumb']
+        t['artKind'] = ar_.get('art')
     lr = lyric_raw.get(t['file'])
     if isinstance(lr, dict):
         t['lyricsState'] = 'text' if (lr.get('text') or '').strip() else ('instrumental' if lr.get('instrumental') else 'none')

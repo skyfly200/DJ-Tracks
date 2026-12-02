@@ -19,7 +19,7 @@ CLAUDE.md       short notes for Claude Code working in this repo
 ## Requirements
 
 - Windows, Node.js (npm scripts and yt-dlp's JS runtime) and FFmpeg on `PATH`
-- Python 3 with `librosa`, `numpy`, `scikit-learn`, `mutagen`, `faiss`, `tensorflow` and `tensorflow_hub` (and `demucs` for stem separation; see [documentation/STEMS.md](documentation/STEMS.md) to run it on the GPU)
+- Python 3 with `librosa`, `numpy`, `scikit-learn`, `mutagen`, `pillow` (optional, small cover copies), `faiss`, `tensorflow` and `tensorflow_hub` (and `demucs` for stem separation; see [documentation/STEMS.md](documentation/STEMS.md) to run it on the GPU)
 - A browser signed in to YouTube if you want yt-dlp to borrow its cookies (choose which in the download settings, or none)
 - Internet for the download, lyrics (LRCLIB) and MusicBrainz steps
 
@@ -45,9 +45,10 @@ Run from the repo root with `npm run <script>`.
 | `analyze:advanced` | Tonal balance, structure |
 | `analyze:beats` | Beat grids for the DJ Desk waveforms |
 | `analyze:instruments` | Instrument tagging (YAMNet) |
-| `analyze:metadata` | MusicBrainz metadata |
+| `analyze:metadata` | Fill release date, country, genres and influences from MusicBrainz (only empty fields; `-- --dry-run`, `-- --write-tags` available) |
 | `analyze:waveform` | Waveform and spectrum |
 | `analyze:lyrics` | Fetch lyrics (tags first, then LRCLIB, a free service; only artist and title are sent) |
+| `analyze:art` | Find tracks with no cover, look it up (Deezer, iTunes, MusicBrainz + Cover Art Archive; only artist and title are sent) and embed it in the file, so rekordbox and other software show it. Never replaces a real cover; `-- --replace-thumbnails` also swaps YouTube video frames (old picture backed up to `art_backup/`, `-- --restore` undoes it), `-- --dry-run` only reports |
 | `lyrics:index` | Build the lyric search file, topic vectors and keywords |
 | `tag` | Label and tag new files with subgenre, mood and descriptors |
 | `infer` | Label tracks the tagger left Unclassified, from the same artist and from similar-sounding tracks |
@@ -55,7 +56,7 @@ Run from the repo root with `npm run <script>`.
 | `embed` | Place every track on the 2-D library map and compute sound vectors |
 | `similar` | Build the similar-songs index |
 | `export` | Rebuild `music_data.js` for the dashboard |
-| `update` | `download`, `tag`, `analyze`, `analyze:lyrics`, `infer`, `bpm`, `embed`, `lyrics:index`, `analyze:metadata`, `similar`, `export` in sequence |
+| `update` | `download`, `tag`, `analyze`, `analyze:lyrics`, `analyze:art`, `infer`, `bpm`, `embed`, `lyrics:index`, `analyze:metadata`, `similar`, `export` in sequence |
 
 On the dashboard, **Run all analysis** runs the same steps (tag, analyses, lyrics, genre inference, BPM fit, map, lyric index,
 metadata, similar songs, tags, export), optionally starting with the download. A step that fails is recorded and the run carries on.

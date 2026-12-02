@@ -9,6 +9,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="a" title="Click to choose a track for this deck"></select>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
@@ -22,6 +23,7 @@
             <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
+            <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
@@ -200,6 +202,10 @@
                 Monitor (headphone) output
                 <select data-role="monitorOutput"><option value="">Default audio output</option></select>
               </label>
+              <div class="audio-row">
+                <span class="audio-state" data-role="monitorHint"></span>
+                <button type="button" class="ghost" data-role="monitorRefresh" title="Grants audio access so the browser lists every output device, then refreshes the list.">Show all outputs</button>
+              </div>
             </section>
             <section>
               <h4>Mixing</h4>
@@ -239,6 +245,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="b" title="Click to choose a track for this deck"></select>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
@@ -252,6 +259,7 @@
             <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
+            <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
@@ -315,6 +323,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="c" title="Click to choose a track for this deck"></select>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
@@ -328,6 +337,7 @@
             <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
+            <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
@@ -391,6 +401,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="d" title="Click to choose a track for this deck"></select>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
@@ -404,6 +415,7 @@
             <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
           </div>
           <div class="jog-col">
+            <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
