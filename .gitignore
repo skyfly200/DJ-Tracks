@@ -20,3 +20,6 @@ yt-dlp.exe
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Node dependencies
+node_modules/
