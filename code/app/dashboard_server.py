@@ -573,6 +573,24 @@ def clear_cache(name):
 # ---- on-demand stem separation (Demucs htdemucs via separate_stems.py, GPU when available) ----
 STEMS_DIR = os.path.join(LIB, 'stems')
 STEM_NAMES = ['vocals', 'drums', 'bass', 'other']
+STEM_DEVICES = ('auto', 'cpu')   # auto: GPU when one works, else CPU
+
+
+def stem_device():
+    v = load_json(os.path.join(STEMS_DIR, 'settings.json'), {}).get('device')
+    return v if v in STEM_DEVICES else 'auto'
+
+
+def set_stem_device(query):
+    v = query.get('device', [''])[0]
+    if v not in STEM_DEVICES:
+        return 400, {'error': 'device must be one of: ' + ', '.join(STEM_DEVICES)}
+    os.makedirs(STEMS_DIR, exist_ok=True)
+    path = os.path.join(STEMS_DIR, 'settings.json')
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump({'device': v}, f)
+    os.replace(path + '.tmp', path)
+    return 200, {'device': v}
 
 
 def _stem_base(name):
@@ -609,8 +627,10 @@ def start_stems(name):
         os.remove(os.path.join(STEMS_DIR, 'logs', _stem_base(name) + '.json'))
     except OSError:
         pass
+    # 'auto' passes nothing, so the DJ_STEMS_DEVICE override still applies
+    device = ['--device', 'cpu'] if stem_device() == 'cpu' else []
     proc = subprocess.Popen([sys.executable, '-X', 'utf8', os.path.join(CODE, 'separate_stems.py'),
-                             os.path.join(LIB, name), '--out', STEMS_DIR],
+                             os.path.join(LIB, name), '--out', STEMS_DIR, *device],
                             cwd=LIB, stdout=log, stderr=subprocess.STDOUT)
     state = load_json(STATE, {})
     state['stems:' + name] = {'pid': proc.pid, 'startedAt': time.strftime('%Y-%m-%d %H:%M:%S')}
@@ -636,6 +656,8 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == '/api/stems':
             file = parse_qs(u.query).get('file', [''])[0]
             return self.send_json(200, stems_status(file))
+        if u.path == '/api/stem-settings':
+            return self.send_json(200, {'device': stem_device()})
         if u.path == '/api/detail':
             code, body = track_detail(parse_qs(u.query).get('file', [''])[0])
             return self.send_json(code, body)
@@ -704,6 +726,8 @@ class Handler(SimpleHTTPRequestHandler):
         name = parse_qs(u.query).get('job', [''])[0]
         if u.path == '/api/stems':
             code, body = start_stems(parse_qs(u.query).get('file', [''])[0])
+        elif u.path == '/api/stem-settings':
+            code, body = set_stem_device(parse_qs(u.query))
         elif u.path == '/api/cache/clear':
             code, body = clear_cache(parse_qs(u.query).get('name', [''])[0])
         elif u.path == '/api/start':
