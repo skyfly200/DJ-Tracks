@@ -1,6 +1,6 @@
 /* DJ Tutor lessons: plain data, so a lesson can be added or edited without touching tutor.js.
 
-   A lesson is { id, level: 'beginner' | 'intermediate', title, summary, steps: [...] }.
+   A lesson is { id, level: 'beginner' | 'intermediate' | 'advanced', title, summary, steps: [...] }.
    A step is { title, text, hint?, target?, done }:
      title / text  what the tutor says
      hint          optional tip shown under the text
@@ -13,6 +13,7 @@
      { type: 'ctl', id: 'mixer.crossfader', op: '<', value: 0.2 }   a control's value (ops: < <= > >= == abs<)
      { type: 'moved', id: 'deck.b.tempo', by: 0.01 }     a control moved at least this far since the step began
      { type: 'tempoMatch', a: 'a', b: 'b', within: 1 }   both decks have a BPM and they differ by at most `within`
+     { type: 'visible', deck: 'c' }                      the deck is shown (decks C and D appear in 4-deck mode)
      { type: 'did', deck: 'a', act: 'sync' }             the button was used since the step began (act may be a list)
    Steps name actions, not buttons, so they still make sense when a MIDI controller or hand gestures drive the desk.
 
@@ -117,9 +118,76 @@
         { title: 'Take deck A out', text: 'Pull deck A\'s channel fader down, or stop it once deck B carries the mix.', done: { type: 'any', any: [{ type: 'playing', deck: 'a', value: false }, { type: 'ctl', id: 'deck.a.vol', op: '<', value: -30 }] } },
       ],
     },
+
+    // ---- advanced ----
+    {
+      id: 'bass-kill', level: 'advanced', title: 'Bass swap with the kill switch',
+      summary: 'Swap basslines cleanly by killing the low band instead of turning the knob.',
+      steps: [
+        { title: 'Get two synced tracks playing', text: 'Both decks playing at the same tempo. Use Sync on deck B if you need to.', target: act('b', 'sync'), done: { type: 'all', all: [{ type: 'playing', deck: 'a' }, { type: 'playing', deck: 'b' }, { type: 'tempoMatch', a: 'a', b: 'b', within: 1 }] } },
+        { title: 'Kill deck B\'s bass', text: 'Right-click the Low knob on deck B. The whole low band goes silent at once, and the knob shows it is killed.', hint: 'A kill is faster and cleaner than turning the knob, and it brings the band back at exactly the level you left it.', target: knob('b', 'low'), done: { type: 'ctl', id: 'deck.b.eq.low.kill', op: '==', value: 1 } },
+        { title: 'Blend deck B in', text: 'Move the crossfader to the middle so both tracks play, with deck B carrying no bass.', target: '[data-role="xfader"]', done: { type: 'all', all: [{ type: 'ctl', id: 'mixer.crossfader', op: '>', value: 0.3 }, { type: 'ctl', id: 'mixer.crossfader', op: '<', value: 0.7 }] } },
+        { title: 'Swap on the downbeat', text: 'On the first beat of a bar, kill deck A\'s Low and release deck B\'s kill at the same moment.', target: knob('a', 'low'), done: { type: 'all', all: [{ type: 'ctl', id: 'deck.a.eq.low.kill', op: '==', value: 1 }, { type: 'ctl', id: 'deck.b.eq.low.kill', op: '==', value: 0 }] } },
+        { title: 'Finish the move', text: 'Slide the crossfader to the B side. Deck A has already lost its bass, so it fades out without a clash.', target: '[data-role="xfader"]', done: { type: 'ctl', id: 'mixer.crossfader', op: '>', value: 0.9 } },
+      ],
+    },
+    {
+      id: 'key-lock', level: 'advanced', title: 'Tempo, pitch and key lock',
+      summary: 'Know when to let the pitch follow the tempo, and when to hold the key.',
+      steps: [
+        { title: 'Play a track on deck A', text: 'Load a track and start it. Key lock is on, so the key stays put when the tempo changes.', target: act('a', 'play'), done: { type: 'all', all: [{ type: 'loaded', deck: 'a' }, { type: 'playing', deck: 'a' }] } },
+        { title: 'Turn key lock off', text: 'Press Key on deck A so it is no longer lit. Now the pitch follows the tempo like a record on a turntable.', target: act('a', 'keylock'), done: { type: 'ctl', id: 'deck.a.keylock', op: '==', value: 0 } },
+        { title: 'Push the tempo and listen', text: 'Move deck A\'s tempo fader a good way up or down and hear the pitch change with it.', hint: 'Small moves sound natural. Big moves are an effect.', target: '[data-role="rateA"]', done: { type: 'moved', id: 'deck.a.tempo', by: 0.25 } },
+        { title: 'Turn key lock back on', text: 'Press Key again. Tempo changes now leave the key alone, which is what you want when blending songs in different keys.', target: act('a', 'keylock'), done: { type: 'ctl', id: 'deck.a.keylock', op: '==', value: 1 } },
+        { title: 'Widen the tempo range', text: 'Click the range button above the tempo fader to cycle ±8%, ±16% and ±50%. A wider range reaches faster or slower tracks but gives you less fine control.', target: act('a', 'tempoRange'), done: { type: 'did', deck: 'a', act: 'tempoRange' } },
+      ],
+    },
+    {
+      id: 'cue-drop', level: 'advanced', title: 'Drop in on a hot cue',
+      summary: 'Bring a track in exactly on the beat from a stored cue.',
+      steps: [
+        { title: 'Play deck A', text: 'Deck A is the track on air. Load deck B with the next track.', target: act('a', 'play'), done: { type: 'all', all: [{ type: 'playing', deck: 'a' }, { type: 'loaded', deck: 'b' }] } },
+        { title: 'Store a cue on deck B', text: 'Find the first beat of deck B\'s intro, stop there and click a numbered pad to store a hot cue.', hint: 'Turn on Snap (Beat or Bar) under the waveform and the cue lands exactly on the grid.', target: dk('b') + ' .pads', done: { type: 'did', deck: 'b', act: ['pad', 'hotcue'] } },
+        { title: 'Match the tempo', text: 'Press Sync on deck B so its beats follow deck A.', target: act('b', 'sync'), done: { type: 'did', deck: 'b', act: 'sync' } },
+        { title: 'Check it in the headphones', text: 'Turn on the headphone cue for deck B and listen to the cue against deck A.', target: act('b', 'cue'), done: { type: 'did', deck: 'b', act: ['cue', 'pfl'] } },
+        { title: 'Drop it on the downbeat', text: 'Press the pad when deck A reaches the start of a phrase. Deck B starts from the cue, in time.', target: dk('b') + ' .pads', done: { type: 'all', all: [{ type: 'did', deck: 'b', act: ['pad', 'hotcue'] }, { type: 'playing', deck: 'b' }] } },
+        { title: 'Bring it across', text: 'Slide the crossfader to the B side.', target: '[data-role="xfader"]', done: { type: 'ctl', id: 'mixer.crossfader', op: '>', value: 0.8 } },
+      ],
+    },
+    {
+      id: 'loop-outro', level: 'advanced', title: 'Loop and effect outro',
+      summary: 'Hold a track in a loop with an effect while the next one takes over.',
+      steps: [
+        { title: 'Play deck A', text: 'Load a track and play it. Have a second track ready on deck B.', target: act('a', 'play'), done: { type: 'all', all: [{ type: 'playing', deck: 'a' }, { type: 'loaded', deck: 'b' }] } },
+        { title: 'Catch a short loop', text: 'On the start of a bar, click a small beat loop (1 or 2) on deck A.', target: dk('a') + ' [data-act="loopBeat"]', done: { type: 'did', deck: 'a', act: ['loopBeat', 'loop.beat'] } },
+        { title: 'Add the effect', text: 'Raise deck A\'s FX knob while the loop repeats. The loop plus an effect sounds like the track is winding down.', target: knob('a', 'fx'), done: { type: 'ctl', id: 'deck.a.fx.amount', op: '>', value: 0.4 } },
+        { title: 'Start deck B underneath', text: 'Sync and play deck B, and slide the crossfader across to it.', target: '[data-role="xfader"]', done: { type: 'all', all: [{ type: 'playing', deck: 'b' }, { type: 'ctl', id: 'mixer.crossfader', op: '>', value: 0.9 }] } },
+        { title: 'Clean up', text: 'Clear the loop and turn the effect off on deck A, then pause it. Deck B now carries the room.', target: act('a', 'loopClear'), done: { type: 'all', all: [{ type: 'did', deck: 'a', act: ['loopClear', 'loop.clear'] }, { type: 'ctl', id: 'deck.a.fx.amount', op: 'abs<', value: 0.05 }] } },
+      ],
+    },
+    {
+      id: 'four-decks', level: 'advanced', title: 'Working four decks',
+      summary: 'Layer a third and fourth track over a two-deck mix.',
+      steps: [
+        { title: 'Switch to four decks', text: 'Open Settings (the gear) and choose 4 decks (A, B, C, D) in the deck count.', done: { type: 'all', all: [{ type: 'visible', deck: 'c' }, { type: 'visible', deck: 'd' }] } },
+        { title: 'Load all four decks', text: 'Put a track on each deck. A and B are your main pair, C and D are for loops, vocals or tools.', done: { type: 'all', all: ['a', 'b', 'c', 'd'].map(d => ({ type: 'loaded', deck: d })) } },
+        { title: 'Play all four', text: 'Start every deck. Keep the extra decks quiet with their channel faders and EQ so they do not fight the main pair.', done: { type: 'all', all: ['a', 'b', 'c', 'd'].map(d => ({ type: 'playing', deck: d })) } },
+        { title: 'Pull deck C and D down', text: 'Lower the channel faders of decks C and D, or stop them, to get back to a clean two-deck mix.', done: { type: 'all', all: ['c', 'd'].map(d => ({ type: 'any', any: [{ type: 'playing', deck: d, value: false }, { type: 'ctl', id: 'deck.' + d + '.vol', op: '<', value: -30 }] })) } },
+      ],
+    },
+    {
+      id: 'stem-remix', level: 'advanced', title: 'Remix live with stems',
+      summary: 'Mute parts of a song (vocals, drums, bass) to build your own transitions.',
+      steps: [
+        { title: 'Load a track with stems', text: 'Load a track on deck A that has stems ready (separate them first with the Stems button, which can take a few minutes) and play it.', target: act('a', 'stems'), done: { type: 'all', all: [{ type: 'loaded', deck: 'a' }, { type: 'playing', deck: 'a' }] } },
+        { title: 'Switch the stems on', text: 'Press Stems on deck A. The four parts now play separately and can be muted one at a time.', target: act('a', 'stems'), done: { type: 'did', deck: 'a', act: 'stems' } },
+        { title: 'Mute the vocals', text: 'Click Vocals to mute it. The result is an instrumental you can lay under another track\'s vocals.', target: dk('a') + ' [data-stem="vocals"]', done: { type: 'did', deck: 'a', act: 'stem.vocals' } },
+        { title: 'Drop the drums', text: 'Click Drums to mute them for a breakdown, then click it again on a downbeat to bring the beat back with impact.', target: dk('a') + ' [data-stem="drums"]', done: { type: 'did', deck: 'a', act: 'stem.drums' } },
+      ],
+    },
   ];
 
-  const api = { lessons, LEVELS: ['beginner', 'intermediate'] };
+  const api = { lessons, LEVELS: ['beginner', 'intermediate', 'advanced'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.TutorLessons = api;
 })(typeof window !== 'undefined' ? window : globalThis);

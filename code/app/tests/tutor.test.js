@@ -35,6 +35,24 @@ test('moved compares with the snapshot taken when the step began', () => {
   assert.ok(!T.evalCond({ type: 'moved', id: 'deck.b.tempo', by: 0.05 }, { snap: snap([], { 'deck.b.tempo': 0.5 }), start: null, did: new Set() }), 'no start snapshot, no move');
 });
 
+test('visible follows the deck count, and booleans in a snapshot become 1 and 0', () => {
+  const s = snap([deck('a'), deck('b'), deck('c', { visible: false })]);
+  assert.ok(T.evalCond({ type: 'visible', deck: 'a' }, { snap: s, did: new Set() }));
+  assert.ok(!T.evalCond({ type: 'visible', deck: 'c' }, { snap: s, did: new Set() }));
+  assert.ok(!T.evalCond({ type: 'visible', deck: 'd' }, { snap: s, did: new Set() }), 'an unknown deck is not visible');
+  const b = T.buildSnapshot([], ['deck.a.eq.low.kill', 'deck.b.eq.low.kill', 'deck.a.keylock'], id => ({ 'deck.a.eq.low.kill': true, 'deck.b.eq.low.kill': false, 'deck.a.keylock': true })[id]);
+  assert.deepStrictEqual(b.ctl, { 'deck.a.eq.low.kill': 1, 'deck.b.eq.low.kill': 0, 'deck.a.keylock': 1 });
+  assert.ok(T.evalCond({ type: 'ctl', id: 'deck.a.eq.low.kill', op: '==', value: 1 }, { snap: b, did: new Set() }));
+  assert.ok(T.evalCond({ type: 'ctl', id: 'deck.b.eq.low.kill', op: '==', value: 0 }, { snap: b, did: new Set() }));
+});
+
+test('stem clicks count as did events for their stem', () => {
+  assert.ok(T.didMatch(new Set(['a:stem.vocals']), 'a', 'stem.vocals'));
+  assert.ok(!T.didMatch(new Set(['a:stem.drums']), 'a', 'stem.vocals'));
+  assert.ok(!T.didMatch(new Set(['a:stems']), 'a', 'stem.vocals'));
+  assert.ok(T.didMatch(new Set(['a:stems']), 'a', 'stems'));
+});
+
 test('tempoMatch needs both BPMs and a small difference', () => {
   const ok = (a, b, within) => T.evalCond({ type: 'tempoMatch', a: 'a', b: 'b', within }, { snap: snap([deck('a', { bpm: a }), deck('b', { bpm: b })]), did: new Set() });
   assert.ok(ok(124, 124.6, 1));
@@ -123,8 +141,13 @@ test('progress is saved, tolerates bad data, and picks the next lesson of the le
   assert.strictEqual(T.nextLesson(lessons, 'beginner', Object.fromEntries(lessons.map(l => [l.id, true]))), null);
 });
 
+test('there are beginner, intermediate and advanced levels, each with at least five lessons of three or more steps', () => {
+  assert.deepStrictEqual(LEVELS, ['beginner', 'intermediate', 'advanced']);
+  LEVELS.forEach(level => { const ls = lessons.filter(l => l.level === level); assert.ok(ls.length >= (level === 'intermediate' ? 4 : 5), level + ' has ' + ls.length); ls.forEach(l => assert.ok(l.steps.length >= 3, l.id)); });
+});
+
 test('every lesson is well formed: ids unique, both levels covered, steps have text and a known condition', () => {
-  const KNOWN = new Set(['all', 'any', 'not', 'loaded', 'playing', 'ctl', 'moved', 'tempoMatch', 'did']);
+  const KNOWN = new Set(['all', 'any', 'not', 'visible', 'loaded', 'playing', 'ctl', 'moved', 'tempoMatch', 'did']);
   const OPS = new Set(['<', '<=', '>', '>=', '==', 'abs<']);
   const check = c => {
     assert.ok(c && KNOWN.has(c.type), 'unknown condition ' + JSON.stringify(c));

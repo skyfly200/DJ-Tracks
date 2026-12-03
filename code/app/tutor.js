@@ -46,6 +46,7 @@
       case 'all': return (c.all || []).every(x => evalCond(x, ctx));
       case 'any': return (c.any || []).some(x => evalCond(x, ctx));
       case 'not': return !evalCond(c.not, ctx);
+      case 'visible': { const d = snap.decks[c.deck]; return !!(d && d.visible); }
       case 'loaded': { const d = snap.decks[c.deck]; return !!(d && d.file); }
       case 'playing': { const d = snap.decks[c.deck]; return !!d && !!d.playing === (c.value !== false) && (c.value === false || !!d.file); }
       case 'ctl': { const v = snap.ctl[c.id]; return typeof v === 'number' && compare(c.op || '==', v, c.value); }
@@ -81,7 +82,7 @@
     const snap = { decks: {}, ctl: {} };
     (decks || []).forEach(d => { snap.decks[d.id] = { file: d.file || null, playing: !!d.playing, time: d.time || 0, bpm: d.bpm || 0, visible: d.visible !== false }; });
     ids.forEach(id => {
-      try { const v = getCtl(id); if (typeof v === 'number' && isFinite(v)) snap.ctl[id] = v; } catch (e) { /* control not registered yet */ }
+      try { let v = getCtl(id); if (typeof v === 'boolean') v = v ? 1 : 0; if (typeof v === 'number' && isFinite(v)) snap.ctl[id] = v; } catch (e) { /* control not registered yet */ }
     });
     return snap;
   }
@@ -287,10 +288,10 @@
     // clicks on deck buttons and pads, and control changes (MIDI, keyboard, Leap), count as "did"
     function noteClick(e) {
       if (!session) return;
-      const t = e.target && e.target.closest ? e.target.closest('[data-act], .pad') : null;
+      const t = e.target && e.target.closest ? e.target.closest('[data-act], .pad, [data-stem]') : null;
       const deckEl = t && t.closest('[data-deck-id]');
       if (!t || !deckEl) return;
-      session.recordDid(deckEl.dataset.deckId + ':' + (t.classList.contains('pad') ? 'pad' : t.dataset.act));
+      session.recordDid(deckEl.dataset.deckId + ':' + (t.classList.contains('pad') ? 'pad' : t.dataset.stem ? 'stem.' + t.dataset.stem : t.dataset.act));
     }
     root.addEventListener('pointerdown', noteClick, true);
     root.addEventListener('click', noteClick, true);
