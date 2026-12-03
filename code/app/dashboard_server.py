@@ -16,10 +16,12 @@ sys.path.insert(0, CODE)
 import cache_utils
 import bpm_utils
 import analyze_art
+import recordings
 import icecast_source
 PORT = 8765
 CONFIG = os.path.join(LIB, 'jobs_config.json')
 STATE = os.path.join(LIB, 'jobs_state.json')
+RECORDINGS = recordings.Recordings(os.path.join(LIB, 'recording_settings.json'), os.path.normpath(os.path.join(LIB, '..', 'Recordings')))
 
 # name -> (label, argv after python, one_shot)
 JOBS = {
@@ -698,6 +700,8 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == '/api/stems':
             file = parse_qs(u.query).get('file', [''])[0]
             return self.send_json(200, stems_status(file))
+        if u.path == '/api/record-settings':
+            return self.send_json(200, RECORDINGS.settings())
         if u.path == '/api/stem-settings':
             return self.send_json(200, {'device': stem_device()})
         if u.path == '/api/detail':
@@ -787,6 +791,21 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(*stream_stop())
         if u.path == '/api/stems':
             code, body = start_stems(parse_qs(u.query).get('file', [''])[0])
+        elif u.path == '/api/record-settings':
+            code, body = RECORDINGS.set_folder(parse_qs(u.query).get('dir', [''])[0])
+        elif u.path == '/api/record/start':
+            code, body = RECORDINGS.start(parse_qs(u.query).get('name', [''])[0])
+        elif u.path == '/api/record/chunk':
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+            except ValueError:
+                n = -1
+            if n < 0 or n > recordings.MAX_CHUNK:
+                code, body = 413, {'error': 'chunk too large'}
+            else:
+                code, body = RECORDINGS.chunk(parse_qs(u.query).get('id', [''])[0], self.rfile.read(n))
+        elif u.path == '/api/record/stop':
+            code, body = RECORDINGS.stop(parse_qs(u.query).get('id', [''])[0])
         elif u.path == '/api/stem-settings':
             code, body = set_stem_device(parse_qs(u.query))
         elif u.path == '/api/cache/clear':
