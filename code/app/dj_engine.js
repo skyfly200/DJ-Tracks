@@ -1853,6 +1853,21 @@
                time: d.audio.currentTime || 0, duration: d.audio.duration || 0, bpm: effBpm(d), master: syncMaster === id };
     });
   };
+  // Read-only snapshot for the practice drills (drills.js): the beat grid, cue points and loop of each deck.
+  // Nothing here changes the desk. `beats` is the track's own grid array, so callers must not modify it.
+  window.djDrillState = function () {
+    if (!decks) return [];
+    const four = !!document.querySelector('.dj-desk.four');
+    return DECK_IDS.map((id, i) => {
+      const d = decks[id], t = d.track;
+      const cues = t ? Object.assign({}, cuesFor(t.file)) : {};
+      return { id, visible: four || i < 2, file: t ? t.file : null, playing: !d.audio.paused,
+               time: d.audio.currentTime || 0, duration: d.audio.duration || 0,
+               bpm: effBpm(d), trackBpm: t && t.bpm ? t.bpm : null, rate: d.audio.playbackRate || 1,
+               beats: t && t.beats && t.beats.length > 1 ? t.beats : null, master: syncMaster === id,
+               cuePt: d.cuePt || 0, cues, loop: { on: !!d.loop.on, inT: d.loop.inT, outT: d.loop.outT } };
+    });
+  };
   window.djLoadDeck = function (file, id) {
     if (!decks || !lib || !lib.get(file)) return false;
     const four = !!document.querySelector('.dj-desk.four');
