@@ -1,0 +1,32 @@
+/* DJ tutor overlay (tutor.js). Lives inside .dj-desk and reuses the desk tokens. */
+.dj-desk .tutor-fab { position: absolute; right: 262px; bottom: 14px; z-index: 4; height: 30px; padding: 0 10px; border-radius: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.65); }
+.dj-desk .tutor-panel { overflow-x: hidden; position: fixed; right: 262px; bottom: 56px; z-index: 50; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto;
+  background: var(--surface, #1b1b21); color: var(--text, #dcdce3); border: 1px solid var(--line-strong, #3c3c48); border-radius: var(--radius, 6px); box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 10px 12px; font-size: 12px; }
+.dj-desk .tutor-panel[hidden], .dj-desk .tutor-ring[hidden] { display: none; }
+.dj-desk .tutor-panel header { cursor: move; touch-action: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+.dj-desk .tutor-x { width: 24px; height: 24px; padding: 0; border-radius: 50%; line-height: 1; }
+.dj-desk .tutor-intro, .dj-desk .tutor-cur p { margin: 4px 0 8px; color: var(--muted, #8d8d99); line-height: 1.45; }
+.dj-desk .tutor-cur { background: var(--inset, #0c0c0f); border: 1px solid var(--line, #2e2e38); border-left: 3px solid var(--hot, #ff9f1c); border-radius: var(--radius-sm, 4px); padding: 8px 10px; margin: 8px 0; }
+.dj-desk .tutor-cur b { font-size: 13px; color: #f2f2f5; }
+.dj-desk .tutor-cur p { color: var(--text, #dcdce3); margin: 4px 0 0; }
+.dj-desk .tutor-cur .tutor-hint { color: var(--muted, #8d8d99); font-size: 11px; }
+.dj-desk .tutor-cur .tutor-hold { color: var(--hot, #ff9f1c); font-size: 11px; }
+.dj-desk .tutor-bar { height: 4px; background: var(--inset, #0c0c0f); border-radius: 2px; overflow: hidden; }
+.dj-desk .tutor-bar i { display: block; height: 100%; background: var(--hot, #ff9f1c); transition: width .25s; }
+.dj-desk .tutor-steps { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 3px; }
+.dj-desk .tutor-steps li { display: flex; gap: 8px; align-items: center; color: var(--faint, #6a6a76); }
+.dj-desk .tutor-steps li.now { color: var(--text, #dcdce3); font-weight: 600; }
+.dj-desk .tutor-steps li.done { color: var(--muted, #8d8d99); }
+.dj-desk .tutor-check { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--line-strong, #3c3c48); display: inline-block; position: relative; }
+.dj-desk .tutor-check.on { background: #3fbf6f; border-color: #3fbf6f; }
+.dj-desk .tutor-check.on::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px; border: solid #07110b; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.dj-desk .tutor-list { display: grid; gap: 4px; }
+.dj-desk .tutor-lesson { white-space: normal; height: auto; min-height: 0; display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px 8px; font-size: 12px; }
+.dj-desk .tutor-lesson small { display: block; color: var(--muted, #8d8d99); font-size: 10px; margin-top: 1px; }
+.dj-desk .tutor-panel footer { display: flex; gap: 6px; margin-top: 8px; }
+.dj-desk .tutor-panel footer button { flex: 1; min-height: 26px; }
+.dj-desk .tutor-panel button:disabled { opacity: .4; cursor: default; }
+.dj-desk .tutor-ring { position: fixed; z-index: 49; pointer-events: none; border: 2px solid var(--hot, #ff9f1c); border-radius: 6px; box-shadow: 0 0 0 2px rgba(255,159,28,.25), 0 0 14px rgba(255,159,28,.55); animation: tutor-pulse 1.4s ease-in-out infinite; }
+@keyframes tutor-pulse { 50% { box-shadow: 0 0 0 5px rgba(255,159,28,.1), 0 0 6px rgba(255,159,28,.3); } }
+@media (prefers-reduced-motion: reduce) { .dj-desk .tutor-ring { animation: none; } .dj-desk .tutor-bar i { transition: none; } }
+.dj-desk .tutor-lesson > span:last-child { min-width: 0; flex: 1; }

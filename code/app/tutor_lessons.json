@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "first-track",
+      "title": "Load, play and cue",
+      "summary": "Get a track playing and stop it cleanly",
+      "steps": [
+        { "id": "load", "title": "Load a track on deck A", "text": "Choose a track from deck A's track menu, or drag one in from the library.", "target": ".deck-a .trackpick", "done": { "path": "decks.a.loaded" } },
+        { "id": "play", "title": "Press play", "text": "Press the play button on deck A.", "target": ".deck-a [data-act=play]", "done": { "path": "decks.a.playing" } },
+        { "id": "listen", "title": "Let it run for a few seconds", "text": "Watch the playhead move across the waveform while the track plays.", "target": ".deck-a [data-f=wave]", "done": { "all": [ { "path": "decks.a.playing" }, { "path": "decks.a.time", "op": "rose", "value": 5 } ] } },
+        { "id": "cue", "title": "Press CUE to return and stop", "text": "While playing, CUE jumps back to the cue point and stops. Press it now.", "hint": "Pressing CUE while stopped sets a new cue point at the playhead.", "target": ".deck-a [data-act=cuePoint]", "done": { "path": "decks.a.playing", "op": "falsy" } }
+      ]
+    },
+    {
+      "id": "headphone-cue",
+      "title": "Preview in headphones",
+      "summary": "Cue a deck to the monitor output before the crowd hears it",
+      "steps": [
+        { "id": "load", "title": "Load a track on deck A", "text": "Choose a track from deck A's track menu.", "target": ".deck-a .trackpick", "done": { "path": "decks.a.loaded" } },
+        { "id": "pfl", "title": "Turn on the headphone cue", "text": "Press the headphone button on deck A. It sends only this deck to your monitor output.", "target": ".deck-a [data-act=cue]", "done": { "path": "decks.a.pfl" } },
+        { "id": "volume", "title": "Set the headphone volume", "text": "Turn the headphone volume knob in the mixer until the level is comfortable.", "target": ".mixer [data-p=monitor]", "done": { "path": "mixer.monitor", "op": "changed", "tol": 0.02 } },
+        { "id": "mix", "title": "Blend cue and master", "text": "Turn the cue/master mix knob. Left is the cued deck only, right is the main mix.", "target": ".mixer [data-p=cueMix]", "done": { "path": "mixer.cueMix", "op": "changed", "tol": 0.05 } },
+        { "id": "off", "title": "Turn the cue off again", "text": "Press the headphone button once more when you are done previewing.", "target": ".deck-a [data-act=cue]", "done": { "path": "decks.a.pfl", "op": "falsy" } }
+      ]
+    },
+    {
+      "id": "match-tempo",
+      "title": "Match two tempos",
+      "summary": "Bring deck B to deck A's BPM",
+      "steps": [
+        { "id": "load", "title": "Load tracks on decks A and B", "text": "Put a different track on each deck.", "target": ".deck-b .trackpick", "done": { "all": [ { "path": "decks.a.loaded" }, { "path": "decks.b.loaded" } ] } },
+        { "id": "play-a", "title": "Play deck A", "text": "Start deck A. It sets the tempo you will match to.", "target": ".deck-a [data-act=play]", "done": { "path": "decks.a.playing" } },
+        { "id": "play-b", "title": "Play deck B too", "text": "Start deck B. Pull its channel fader down first if you do not want it in the main mix yet.", "target": ".deck-b [data-act=play]", "done": { "path": "derived.bothPlaying" } },
+        { "id": "match", "title": "Match the BPM", "text": "Press Sync on deck B, or move its tempo fader until the two BPM readouts agree to within half a BPM.", "hint": "Sync copies deck A's tempo. The tempo fader does it by ear.", "target": ".deck-b [data-act=sync]", "done": { "all": [ { "path": "derived.bothPlaying" }, { "path": "derived.bpmDiff", "op": "<=", "value": 0.5 } ] }, "hold": 1500 },
+        { "id": "stay", "title": "Keep them together", "text": "Let both decks run for ten seconds. Listen for the beats staying together.", "target": ".deck-b [data-f=wave]", "done": { "all": [ { "path": "derived.bothPlaying" }, { "path": "derived.bpmDiff", "op": "<=", "value": 0.5 }, { "path": "decks.b.time", "op": "rose", "value": 10 } ] } }
+      ]
+    },
+    {
+      "id": "eq-blend",
+      "title": "Blend with EQ",
+      "summary": "Swap the bass between two decks instead of clashing it",
+      "steps": [
+        { "id": "both", "title": "Play both decks", "text": "Load and play a track on deck A and on deck B. Match their tempos first (see Match two tempos).", "target": ".deck-b [data-act=play]", "done": { "path": "derived.bothPlaying" } },
+        { "id": "fader-down", "title": "Pull deck B's channel fader down", "text": "Bring deck B's channel fader almost to the bottom so only deck A is heard.", "target": ".chan-b [data-for=volB]", "done": { "path": "decks.b.vol", "op": "<", "value": -30 } },
+        { "id": "cut-low-b", "title": "Cut deck B's bass", "text": "Turn deck B's LOW knob all the way down, or kill it, before bringing it in.", "target": ".chan-b [data-p=low]", "done": { "any": [ { "path": "decks.b.eq.low", "op": "<=", "value": -9 }, { "path": "decks.b.kill.low" } ] } },
+        { "id": "bring-b", "title": "Bring deck B in", "text": "Raise deck B's channel fader. Two basslines at once would muddy the mix, so B comes in without its bass.", "target": ".chan-b [data-for=volB]", "done": { "path": "decks.b.vol", "op": ">", "value": -6 } },
+        { "id": "swap", "title": "Swap the bass", "text": "Cut deck A's LOW and restore deck B's LOW at the same moment, on a downbeat.", "target": ".chan-a [data-p=low]", "done": { "all": [ { "any": [ { "path": "decks.a.eq.low", "op": "<=", "value": -9 }, { "path": "decks.a.kill.low" } ] }, { "path": "decks.b.eq.low", "op": ">=", "value": -3 }, { "path": "decks.b.kill.low", "op": "falsy" } ] } },
+        { "id": "out", "title": "Take deck A out", "text": "Pull deck A's channel fader down. The mix is now on deck B.", "target": ".chan-a [data-for=volA]", "done": { "path": "decks.a.vol", "op": "<", "value": -30 } }
+      ]
+    },
+    {
+      "id": "crossfader",
+      "title": "Use the crossfader",
+      "summary": "Move the mix between decks A and B",
+      "steps": [
+        { "id": "both", "title": "Play both decks", "text": "Have a track playing on deck A and on deck B, with both channel faders up.", "target": ".deck-b [data-act=play]", "done": { "path": "derived.bothPlaying" } },
+        { "id": "to-b", "title": "Slide the crossfader to deck B", "text": "Move the crossfader all the way to the right. Only deck B is heard.", "target": ".mixer [data-for=xfader]", "done": { "path": "mixer.crossfader", "op": ">=", "value": 0.9 } },
+        { "id": "to-a", "title": "Slide it back to deck A", "text": "Now all the way to the left, so only deck A is heard.", "target": ".mixer [data-for=xfader]", "done": { "path": "mixer.crossfader", "op": "<=", "value": 0.1 } },
+        { "id": "mid", "title": "Stop in the middle", "text": "Leave it centred. Both decks are heard at once.", "target": ".mixer [data-for=xfader]", "done": { "path": "mixer.crossfader", "op": "between", "value": [0.4, 0.6] }, "hold": 800 }
+      ]
+    },
+    {
+      "id": "loops",
+      "title": "Loop a phrase",
+      "summary": "Repeat a few beats and release it",
+      "steps": [
+        { "id": "play", "title": "Play a track on deck A", "text": "Load a track on deck A and press play.", "target": ".deck-a [data-act=play]", "done": { "all": [ { "path": "decks.a.loaded" }, { "path": "decks.a.playing" } ] } },
+        { "id": "loop", "title": "Start a 4-beat loop", "text": "Press the 4 loop button. The deck now repeats the next four beats.", "target": ".deck-a [data-act=loopBeat][data-beats=\"4\"]", "done": { "all": [ { "path": "decks.a.playing" }, { "path": "decks.a.loopOn" } ] } },
+        { "id": "ride", "title": "Let it repeat", "text": "Listen to the phrase come around a few times.", "target": ".deck-a [data-f=wave]", "done": { "all": [ { "path": "decks.a.loopOn" }, { "path": "decks.a.playing" } ] }, "hold": 6000 },
+        { "id": "release", "title": "Turn the loop off", "text": "Press the Loop button to let the track carry on.", "target": ".deck-a [data-f=loopBtn]", "done": { "path": "decks.a.loopOn", "op": "falsy" } }
+      ]
+    },
+    {
+      "id": "hot-cues",
+      "title": "Set hot cues",
+      "summary": "Mark spots in a track you can jump back to",
+      "steps": [
+        { "id": "play", "title": "Play a track on deck A", "text": "Load a track on deck A and press play.", "target": ".deck-a [data-act=play]", "done": { "all": [ { "path": "decks.a.loaded" }, { "path": "decks.a.playing" } ] } },
+        { "id": "set-1", "title": "Set a hot cue", "text": "Press an empty pad under the waveform. It stores the playhead position.", "hint": "Right-click a set pad to clear it. Snap makes cues land on the beat.", "target": ".deck-a .pads", "done": { "path": "decks.a.cues", "op": "rose", "value": 1 } },
+        { "id": "set-2", "title": "Set a second hot cue", "text": "Wait for the next section, then press another empty pad.", "target": ".deck-a .pads", "done": { "path": "decks.a.cues", "op": "rose", "value": 2 } },
+        { "id": "jump", "title": "Jump to a cue", "text": "Press a pad that is already set. The track jumps straight there. Press Next when you have tried it.", "target": ".deck-a .pads" }
+      ]
+    }
+  ]
+}
