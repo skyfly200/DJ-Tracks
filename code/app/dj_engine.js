@@ -134,14 +134,15 @@
     const out = ctx.createGain();
     const cue = ctx.createGain(); cue.gain.value = 0;
     const trim = ctx.createGain();
-    src.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(lpf); lpf.connect(hpf); hpf.connect(fxIn);
+    const direct = ctx.createGain();   // the unseparated track; muted while stems replace it
+    src.connect(direct); direct.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(lpf); lpf.connect(hpf); hpf.connect(fxIn);
     fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(cueBus);
     const meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter);   // per-channel VU source
     const fx = {};
     FX_TYPES.forEach(t => { fx[t] = buildEffect(t, fxIn, out); });
     audio.preservesPitch = true;
     const bands = { low, mid, high };
-    const deck = { id, root, audio, src, trim, low, cue, cueOn: false, keylock: true, tempoRange: 0.16, cuePt: 0, cuePreview: false,
+    const deck = { id, root, audio, src, direct, trim, low, cue, cueOn: false, keylock: true, tempoRange: 0.16, cuePt: 0, cuePreview: false,
                    eq: { low: 0, mid: 0, high: 0 }, kill: { low: false, mid: false, high: false }, filterVal: 0, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
                    stemOn: false, stemEls: null, stemGains: null, view: { start: 0, zoom: 1 }, panState: null, env: null, envToken: null, quant: 0, hoverX: null,
                    fxType: 'Filter', fxAmount: 0, fx, fxDry: dryG, meter };
@@ -892,7 +893,9 @@
       g.connect(deck.trim);
       deck.stemEls[name] = el; deck.stemGains[name] = g;
     });
-    deck.src.disconnect(deck.trim);            // the stems replace the full mix at the gain/EQ input
+    // The stems replace the full mix at the gain/EQ input. Mute it, never disconnect it: an unconnected
+    // media element stops advancing, and the stems follow its clock (they were rewound ~12 times a second).
+    deck.direct.gain.value = 0;
     deck.stemOn = true;
     deck.root.querySelector('[data-act=stems]').classList.add('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = false;
@@ -903,7 +906,7 @@
   function disableStems(deck) {
     Object.values(deck.stemEls || {}).forEach(el => el.pause());
     Object.values(deck.stemGains || {}).forEach(g => g.disconnect());
-    deck.src.connect(deck.trim);
+    deck.direct.gain.value = 1;
     deck.stemEls = null; deck.stemGains = null; deck.stemOn = false;
     deck.root.querySelector('[data-act=stems]').classList.remove('on');
     deck.root.querySelector('[data-f=stemRow]').hidden = true;
@@ -911,12 +914,27 @@
   }
 
   // keep the stem players on the main track's clock, rate and play state
+  const STEM_SEEK = 0.25;      // seconds off before a stem is moved by seeking (jumps, cues, loops)
+  const STEM_SETTLE = 0.015;   // closer than this needs no correction
   function syncStems(deck) {
     if (!deck.stemOn) return;
     const main = deck.audio, t = main.currentTime;
     Object.values(deck.stemEls).forEach(el => {
-      if (Math.abs(el.currentTime - t) > 0.05) el.currentTime = t;
-      if (el.playbackRate !== main.playbackRate) el.playbackRate = main.playbackRate;
+      // A seek takes a moment and leaves a playing stem slightly late, so seeking again for a small
+      // offset never settles and stutters. Seek only for big gaps; close small ones by speed.
+      const off = el.currentTime - t;
+      let rate = main.playbackRate;
+      if (!el.seeking) {
+        if (Math.abs(off) > (main.paused ? STEM_SETTLE : STEM_SEEK)) {
+          // still late right after a seek: aim ahead by that much this time
+          const lead = !main.paused && performance.now() - (el.soughtAt || 0) < 1000 ? clamp(-off, 0, 1) : 0;
+          el.soughtAt = performance.now();
+          el.currentTime = t + lead;
+        } else if (!main.paused && Math.abs(off) > STEM_SETTLE) {
+          rate *= 1 - clamp(off, -0.08, 0.08);
+        }
+      }
+      if (Math.abs(el.playbackRate - rate) > 0.001) el.playbackRate = rate;
       if (main.paused && !el.paused) el.pause();
       if (!main.paused && el.paused) el.play().catch(() => {});
     });
