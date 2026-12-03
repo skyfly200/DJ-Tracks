@@ -464,3 +464,15 @@
 .dj-desk.fill canvas.overview { height: clamp(64px, 9vh, 110px); }
 .dj-desk.fill.four canvas.overview { height: 44px; }
 .dj-desk:not(.fill).four canvas.wave { height: clamp(140px, 22vh, 240px); }
+
+/* ---- 4-deck: each deck is short, so what does not fit is hidden instead of spilling over the control rows ---- */
+.dj-desk.fill.four .deck-main { overflow: hidden; min-height: 0; }
+.dj-desk.four .jog-col { overflow: hidden; min-height: 0; }
+.dj-desk.four .jog-col .sync-shift, .dj-desk.four .jog-col .sync-state { display: none; }
+.dj-desk.four .jog-col .tempo-btns .seg:nth-of-type(n+2) { display: none; }
+.dj-desk.four .tempo-col .mini, .dj-desk.four .tempo-col .fv { display: none; }
+.dj-desk.four .deck-d .deck-foot { padding-right: 0; }
+.dj-desk.four .wave-col > :not(.wave-wrap) { flex-shrink: 0; }
+.dj-desk.fill.four .wave-wrap { min-height: 40px; }
+@media (max-height: 800px) { .dj-desk.four .jog-col, .dj-desk.four .zoom-row { display: none; } .dj-desk.fill.four .deck-main { grid-template-columns: minmax(0, 1fr) 76px; } }
+@media (max-height: 800px) { .dj-desk.four .ctl-group:has(.stem-row) { display: none; } }
