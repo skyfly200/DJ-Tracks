@@ -457,3 +457,10 @@
 
 /* sync shift readout: tempo change from the track's original BPM, above the sync controls */
 .dj-desk .sync-shift { font: 11px 'Consolas', monospace; color: var(--accent, #9aa); text-align: center; white-space: nowrap; width: 100%; margin-bottom: 4px; }
+
+/* ---- taller waveforms: the overview strip and (when not in fill mode) the zoomed view use the spare height ---- */
+.dj-desk canvas.overview { height: 56px; }
+.dj-desk:not(.fill) canvas.wave { height: clamp(200px, 36vh, 420px); }
+.dj-desk.fill canvas.overview { height: clamp(64px, 9vh, 110px); }
+.dj-desk.fill.four canvas.overview { height: 44px; }
+.dj-desk:not(.fill).four canvas.wave { height: clamp(140px, 22vh, 240px); }

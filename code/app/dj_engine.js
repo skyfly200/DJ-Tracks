@@ -736,7 +736,8 @@
     if (V.zoom > maxZoom(deck)) { V.zoom = maxZoom(deck); clampView(deck); }
     const span = 1 / V.zoom;
     // follow the playhead while playing zoomed in (not while the user is panning)
-    if (!deck.audio.paused && !deck.panState && V.zoom > 1 && (pos < V.start || pos > V.start + span)) {
+    if (deck.viewHold && pos >= V.start && pos <= V.start + span) deck.viewHold = false;   // playhead is back in view: follow again
+    if (!deck.audio.paused && !deck.panState && !deck.viewHold && V.zoom > 1 && (pos < V.start || pos > V.start + span)) {
       V.start = pos - span * 0.2;
       clampView(deck);
     }
@@ -985,20 +986,28 @@
     }
   }
 
-  // overview bar: click or drag anywhere on the whole track to jump
+  // overview bar: click or drag anywhere on the whole track to choose which part the zoomed waveform shows.
+  // It only moves the view (centered on the pointer); it does not seek. The view stays put even if the playhead is
+  // outside it, until the playhead comes back into view.
   function setupOverviewInput(deck) {
     const c = deck.root.querySelector('canvas.overview');
     if (!c) return;
-    const seekTo = e => {
-      if (!deck.audio.duration) return;
+    const focusAt = e => {
       const r = c.getBoundingClientRect();
-      deck.audio.currentTime = clamp((e.clientX - r.left) / r.width, 0, 1) * deck.audio.duration;
+      const f = clamp((e.clientX - r.left) / r.width, 0, 1);
+      deck.view.start = f - 0.5 / deck.view.zoom;
+      clampView(deck);
+      deck.viewHold = true;
     };
-    let down = false;
-    c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); seekTo(e); });
-    c.addEventListener('pointermove', e => { if (down) seekTo(e); });
-    c.addEventListener('pointerup', () => { down = false; });
-    c.addEventListener('pointercancel', () => { down = false; });
+    c.addEventListener('pointerdown', e => {
+      if (!deck.audio.duration) return;
+      deck.overviewDrag = true; deck.panState = deck.panState || { x0: e.clientX, start0: deck.view.start, moved: true };
+      c.setPointerCapture(e.pointerId); focusAt(e);
+    });
+    c.addEventListener('pointermove', e => { if (deck.overviewDrag) focusAt(e); });
+    const end = () => { if (deck.overviewDrag) { deck.overviewDrag = false; deck.panState = null; } };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
   }
 
   // RMS level of an analyser, mapped from DB_MIN..DB_MAX (the same scale as the faders) to 0..1
