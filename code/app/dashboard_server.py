@@ -17,6 +17,7 @@ import cache_utils
 import bpm_utils
 import analyze_art
 import recordings
+import icecast_source
 PORT = 8765
 CONFIG = os.path.join(LIB, 'jobs_config.json')
 STATE = os.path.join(LIB, 'jobs_state.json')
@@ -640,6 +641,45 @@ def start_stems(name):
     return 200, {'status': 'running'}
 
 
+STREAM = {'src': None}
+STREAM_LOCK = threading.Lock()
+
+
+def stream_status():
+    src = STREAM['src']
+    return src.status() if src else {'state': 'idle', 'message': '', 'attempt': 0, 'restart': 0, 'bytes': 0, 'seconds': 0, 'target': ''}
+
+
+def stream_start(cfg):
+    """Starts (or replaces) the Icecast session. The password lives only inside the source object."""
+    try:
+        src = icecast_source.IcecastSource(cfg)
+    except icecast_source.ConfigError as e:
+        return 400, {'error': str(e)}
+    with STREAM_LOCK:
+        old, STREAM['src'] = STREAM['src'], src
+    if old:
+        old.stop()
+    src.start()
+    return 200, src.status()
+
+
+def stream_stop():
+    with STREAM_LOCK:
+        src, STREAM['src'] = STREAM['src'], None
+    if src:
+        src.stop()
+    return 200, stream_status()
+
+
+def stream_data(body, header):
+    src = STREAM['src']
+    if not src:
+        return 409, {'error': 'Not streaming.'}
+    src.push(body, header)
+    return 200, src.status()
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=LIB, **kw)
@@ -655,6 +695,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == '/api/stream':
+            return self.send_json(200, stream_status())
         if u.path == '/api/stems':
             file = parse_qs(u.query).get('file', [''])[0]
             return self.send_json(200, stems_status(file))
@@ -728,6 +770,25 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path)
         name = parse_qs(u.query).get('job', [''])[0]
+        if u.path in ('/api/stream/start', '/api/stream/data'):
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+            except ValueError:
+                n = -1
+            if not 0 <= n <= icecast_source.MAX_CHUNK:
+                return self.send_json(413, {'error': 'body too large'})
+            raw = self.rfile.read(n)
+            if u.path == '/api/stream/data':
+                code, body = stream_data(raw, parse_qs(u.query).get('header', [''])[0] == '1')
+            else:
+                try:
+                    cfg = json.loads(raw.decode('utf-8'))
+                except ValueError:
+                    return self.send_json(400, {'error': 'bad JSON'})
+                code, body = stream_start(cfg)
+            return self.send_json(code, body)
+        if u.path == '/api/stream/stop':
+            return self.send_json(*stream_stop())
         if u.path == '/api/stems':
             code, body = start_stems(parse_qs(u.query).get('file', [''])[0])
         elif u.path == '/api/record-settings':

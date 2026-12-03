@@ -1694,6 +1694,36 @@
         store.setMicLevel(micLevel.value);
       });
     }
+    // Streaming: tap the mains after the limiter (the mic joins there too) and send it to Icecast through the desk server.
+    (function () {
+      const IS = window.IcecastStream;
+      const q = r => root.querySelector('[data-role=' + r + ']');
+      const f = { host: q('strHost'), port: q('strPort'), mount: q('strMount'), password: q('strPassword'), bitrate: q('strBitrate'), tls: q('strTls') };
+      const statusEl = q('strStatus'), toggle = q('strToggle');
+      if (!IS || !toggle || typeof MediaRecorder === 'undefined') { if (statusEl) statusEl.textContent = 'This browser cannot stream.'; if (toggle) toggle.disabled = true; return; }
+      const sstore = IS.createStore(localStorage), saved = sstore.load();
+      f.host.value = saved.host; f.port.value = saved.port; f.mount.value = saved.mount; f.password.value = saved.password;
+      f.bitrate.value = saved.bitrate; f.tls.checked = !!saved.tls;
+      const read = () => ({ host: f.host.value.trim(), port: f.port.value, mount: f.mount.value.trim(), password: f.password.value, bitrate: f.bitrate.value, tls: f.tls.checked, name: saved.name });
+      const streamDestination = ctx.createMediaStreamDestination();
+      postMaster.connect(streamDestination);
+      const streamer = IS.createStreamer({
+        stream: streamDestination.stream, MediaRecorder: MediaRecorder, fetch: (u, o) => fetch(u, o),
+        onStatus: (text, state) => {
+          statusEl.textContent = text; statusEl.classList.toggle('ok', state === 'live');
+          if (!streamer.isActive()) toggle.textContent = 'Go live';
+        }
+      });
+      Object.keys(f).forEach(k => f[k].addEventListener('change', () => sstore.save(read())));
+      toggle.addEventListener('click', async () => {
+        if (streamer.isActive()) { await streamer.stop(); toggle.textContent = 'Go live'; return; }
+        const cfg = read(); sstore.save(cfg);
+        toggle.disabled = true;
+        const ok = await streamer.start(cfg);
+        toggle.disabled = false;
+        toggle.textContent = ok ? 'Stop streaming' : 'Go live';
+      });
+    })();
     if (monitorRefresh) monitorRefresh.addEventListener('click', unlockDevices);
     if (navigator.mediaDevices) {
       navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', loadDevices);

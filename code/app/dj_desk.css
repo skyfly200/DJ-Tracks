@@ -162,7 +162,7 @@
 .dj-desk .dj-settings::backdrop { background: rgba(0,0,0,.72); }
 .dj-desk .dj-settings form { display: flex; flex-direction: column; gap: 10px; }
 .dj-desk .dj-settings label { display: flex; flex-direction: column; gap: 4px; color: #bfc0cb; }
-.dj-desk .dj-settings select { background: #111115; color: #e8e8f5; border: 1px solid #454550; border-radius: 4px; padding: 6px; }
+.dj-desk .dj-settings select, .dj-desk .dj-settings input[type=text], .dj-desk .dj-settings input[type=number], .dj-desk .dj-settings input[type=password] { background: #111115; color: #e8e8f5; border: 1px solid #454550; border-radius: 4px; padding: 6px; }
 .dj-desk .settings-head, .dj-desk .settings-actions { display: flex; align-items: center; justify-content: space-between; }
 .dj-desk .settings-head button { min-width: 28px; }
 .dj-desk .sqfader.hfader { width: 100%; height: 26px; flex: 1; cursor: ew-resize; }
