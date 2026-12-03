@@ -226,6 +226,20 @@
               <span class="audio-state" data-role="micHint"></span>
             </section>
             <section>
+              <h4>Streaming (Icecast)</h4>
+              <label>Server host <input type="text" data-role="strHost" placeholder="radio.example.com" autocomplete="off" spellcheck="false"></label>
+              <label>Port <input type="number" data-role="strPort" min="1" max="65535" value="8000"></label>
+              <label>Mount point <input type="text" data-role="strMount" value="/mix.webm" autocomplete="off" spellcheck="false"></label>
+              <label>Source password <input type="password" data-role="strPassword" autocomplete="off"></label>
+              <label>Bitrate (kbps) <input type="number" data-role="strBitrate" min="16" max="320" value="128"></label>
+              <label class="check"><input type="checkbox" data-role="strTls"> Connect with TLS</label>
+              <div class="audio-row">
+                <span class="audio-state" data-role="strStatus">Not streaming.</span>
+                <button type="button" class="ghost" data-role="strToggle">Go live</button>
+              </div>
+              <span class="audio-state">Streams the mains after the limiter, including the microphone when it is on. Opus in WebM; the mount should end in .webm.</span>
+            </section>
+            <section>
               <h4>Mixing</h4>
               <label>
                 Crossfader curve
