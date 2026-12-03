@@ -4,7 +4,7 @@ The **Learn** button (bottom left of the DJ Desk) opens guided lessons. Each les
 outlines the control to use and moves on by itself when it sees you have done the step. It only reads the desk, so it never
 changes the audio.
 
-- **Levels:** Beginner (load and play, cue points, matching tempo, EQ blend, first transition), Intermediate (loops,
+- **Levels:** Beginner (load and play, cue points, headphone preview, matching tempo, EQ blend, first transition), Intermediate (loops, hot cues,
   beatmatching by ear, effects, a long phrase blend) and Advanced (bass swap with the kill switch, tempo and key lock,
   dropping in on a hot cue, a loop and effect outro, working four decks, remixing with stems). The level and the lessons you finished are kept in this browser
   (`djTutorLevel`, `djTutorProgress`).
@@ -16,7 +16,7 @@ changes the audio.
 
 Lessons are data in `code/app/tutor_lessons.js`. A step has a `title`, `text`, an optional `hint` and `target` (a CSS selector to
 outline), and a `done` condition. The conditions are documented at the top of that file (`loaded`, `playing`, `ctl`, `moved`,
-`tempoMatch`, `visible`, `did`, combined with `all` / `any` / `not`). `code/app/tests/tutor.test.js` checks every lesson for unknown
+`tempoMatch`, `visible`, `did`, combined with `all` / `any` / `not`). A step with `manual: true` and no `done` waits for the Next button. `code/app/tests/tutor.test.js` checks every lesson for unknown
 condition types, bad control ids and duplicate ids. Control ids are the ones in `registerControls` in `dj_engine.js`
 (for example `deck.b.eq.low`, `mixer.crossfader`).
 

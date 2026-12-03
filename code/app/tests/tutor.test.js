@@ -115,6 +115,16 @@ test('a session advances through steps, resets "did" per step, and finishes', ()
   assert.ok(changes >= 3);
 });
 
+test('a manual step (no condition) never completes by itself, and Skip moves past it', () => {
+  const lesson = { id: 't', steps: [{ title: '1', text: '', manual: true }, { title: '2', text: '', done: { type: 'loaded', deck: 'a' } }] };
+  const s = T.createSession(lesson), e = snap([deck('a', { file: 'x' })]);
+  assert.strictEqual(s.tick(e), false);
+  assert.strictEqual(s.index, 0);
+  s.skip(e);
+  assert.strictEqual(s.index, 1);
+  assert.strictEqual(s.tick(e), true);
+});
+
 test('skip, back and restart move through the steps', () => {
   const lesson = { id: 't', steps: [{ title: '1', text: '', done: { type: 'loaded', deck: 'z' } }, { title: '2', text: '', done: { type: 'loaded', deck: 'z' } }] };
   const s = T.createSession(lesson), e = snap([]);
@@ -160,6 +170,6 @@ test('every lesson is well formed: ids unique, both levels covered, steps have t
   LEVELS.forEach(level => assert.ok(lessons.filter(l => l.level === level).length >= 3, level + ' needs lessons'));
   lessons.forEach(l => {
     assert.ok(LEVELS.includes(l.level)); assert.ok(l.title && l.summary && l.steps.length >= 3, l.id);
-    l.steps.forEach(st => { assert.ok(st.title && st.text, l.id + ' step text'); check(st.done); });
+    l.steps.forEach(st => { assert.ok(st.title && st.text, l.id + ' step text'); if (st.done) check(st.done); else assert.strictEqual(st.manual, true, l.id + ': a step without a condition must be manual'); });
   });
 });

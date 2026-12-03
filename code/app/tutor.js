@@ -279,6 +279,7 @@
       if (step.hint) panel.appendChild(el('p', 'tutor-hint', step.hint));
       const row = el('div', 'tutor-actions');
       const back = el('button', 'ghost', 'Back'); back.type = 'button'; back.disabled = session.index === 0; back.addEventListener('click', () => session.back(snapshot())); row.appendChild(back);
+      if (step.manual || !step.done) { const nx = el('button', null, 'Next'); nx.type = 'button'; nx.title = 'Move on when you have tried this'; nx.addEventListener('click', () => session.skip(snapshot())); row.appendChild(nx); }
       const skip = el('button', 'ghost', 'Skip'); skip.type = 'button'; skip.title = 'Move on without doing this step'; skip.addEventListener('click', () => session.skip(snapshot())); row.appendChild(skip);
       const list = el('button', 'ghost', 'All lessons'); list.type = 'button'; list.addEventListener('click', renderList); row.appendChild(list);
       panel.appendChild(row);

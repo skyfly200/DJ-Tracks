@@ -6,6 +6,7 @@
      hint          optional tip shown under the text
      target        optional CSS selector inside the desk; the tutor outlines it so you can find the control
      done          the condition that completes the step (see evalCond in tutor.js)
+     manual        true on a step with no `done`: the learner presses Next when they have tried it
 
    Conditions (all take plain objects, combine them with all / any / not):
      { type: 'loaded', deck: 'a' }                       a track is loaded on the deck
@@ -43,6 +44,17 @@
         { title: 'Play it', text: 'Start deck A and listen for where the music really begins.', target: act('a', 'play'), done: { type: 'playing', deck: 'a' } },
         { title: 'Return to the cue point', text: 'Press Cue while playing: the track jumps back to the cue point and stops. Press it while stopped somewhere else to move the cue point there.', hint: 'Hold Cue while stopped on the cue point to preview it, and let go to jump back.', target: act('a', 'cuePoint'), done: { type: 'did', deck: 'a', act: 'cuePoint' } },
         { title: 'Save a hot cue', text: 'Click a numbered pad under the waveform to store the playhead position. Click it again any time to jump there.', target: dk('a') + ' .pads', done: { type: 'did', deck: 'a', act: ['pad', 'hotcue'] } },
+      ],
+    },
+    {
+      id: 'headphone-cue', level: 'beginner', title: 'Preview in headphones',
+      summary: 'Cue a deck to your headphones before the room hears it.',
+      steps: [
+        { title: 'Load a track on deck A', text: 'Choose a track from deck A\'s track menu.', target: dk('a') + ' .trackpick', done: { type: 'loaded', deck: 'a' } },
+        { title: 'Turn on the headphone cue', text: 'Press the headphone button on deck A. It sends only this deck to your monitor output.', target: act('a', 'cue'), done: { type: 'ctl', id: 'deck.a.pfl', op: '==', value: 1 } },
+        { title: 'Set the headphone volume', text: 'Turn the headphone volume knob in the mixer until the level is comfortable.', target: '.mix-grid .knob[data-p="monitor"]', done: { type: 'moved', id: 'mixer.monitor', by: 0.02 } },
+        { title: 'Blend cue and master', text: 'Turn the cue/master mix knob. Left is the cued deck only, right is the main mix.', target: '.mix-grid .knob[data-p="cueMix"]', done: { type: 'moved', id: 'mixer.cueMix', by: 0.05 } },
+        { title: 'Turn the cue off again', text: 'Press the headphone button once more when you are done previewing.', target: act('a', 'cue'), done: { type: 'ctl', id: 'deck.a.pfl', op: '==', value: 0 } },
       ],
     },
     {
@@ -86,6 +98,16 @@
         { title: 'Halve the loop', text: 'Shrink it to half its length for a tighter, more urgent feel.', target: act('a', 'loopHalve'), done: { type: 'did', deck: 'a', act: ['loopHalve', 'loop.halve'] } },
         { title: 'Double it back', text: 'Return to the longer loop.', target: act('a', 'loopDouble'), done: { type: 'did', deck: 'a', act: ['loopDouble', 'loop.double'] } },
         { title: 'Release the loop', text: 'Clear the loop to let the track run on. Release on the bar line so it lands on the beat.', target: act('a', 'loopClear'), done: { type: 'did', deck: 'a', act: ['loopClear', 'loop.clear'] } },
+      ],
+    },
+    {
+      id: 'hot-cues', level: 'intermediate', title: 'Set hot cues',
+      summary: 'Mark spots in a track that you can jump straight back to.',
+      steps: [
+        { title: 'Play a track on deck A', text: 'Load a track on deck A and press play.', target: act('a', 'play'), done: { type: 'all', all: [{ type: 'loaded', deck: 'a' }, { type: 'playing', deck: 'a' }] } },
+        { title: 'Set a hot cue', text: 'Press an empty pad under the waveform. It stores the playhead position.', hint: 'Right-click a set pad to clear it. Snap makes cues land on the beat.', target: dk('a') + ' .pads', done: { type: 'did', deck: 'a', act: ['pad', 'hotcue'] } },
+        { title: 'Set a second hot cue', text: 'Wait for the next section of the track, then press another empty pad.', target: dk('a') + ' .pads', done: { type: 'did', deck: 'a', act: ['pad', 'hotcue'] } },
+        { title: 'Jump to a cue', text: 'Press a pad that is already set. The track jumps straight there. Press Next when you have tried it.', target: dk('a') + ' .pads', manual: true },
       ],
     },
     {
