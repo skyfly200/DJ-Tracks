@@ -523,6 +523,17 @@
 .dj-desk .audio-state.rec { color: #ff6b70; }
 
 
+/* keyboard shortcuts (dj_keys.js) */
+.dj-desk .keys-list { display: flex; flex-direction: column; gap: 8px; }
+.dj-desk .keys-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dj-desk .keys-table th { text-align: left; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted, #9a9aa8); padding: 2px 3px; }
+.dj-desk .keys-table td { padding: 2px 3px; color: #bfc0cb; }
+.dj-desk .keys-table td:not(:first-child), .dj-desk .keys-table th:not(:first-child) { text-align: center; }
+.dj-desk .keycap { min-width: 40px; padding: 2px 5px; font: 700 11px 'Consolas', monospace; color: #e8e8f5; background: #111115; border: 1px solid #454550; border-bottom-width: 2px; border-radius: 4px; cursor: pointer; }
+.dj-desk .keycap.changed { border-color: #e3c94a; }
+.dj-desk .keycap.none { color: #777; font-weight: 400; }
+.dj-desk .keycap.listening { border-color: #3d9bff; color: #3d9bff; }
+.dj-desk [data-role=keysSection].off .keys-list { opacity: .45; }
 /* ---- autofill: the Fill button beside the track picker, and the one-line reason under it ---- */
 .dj-desk .fill-btn { flex: none; padding: 1px 8px; font-size: 11px; border-color: var(--accent, #3d9bff); color: var(--accent, #3d9bff); }
 .dj-desk .fill-btn:hover { background: var(--accent, #3d9bff); color: #0b0b10; }
