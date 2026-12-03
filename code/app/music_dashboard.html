@@ -806,6 +806,24 @@
                   <v-autocomplete v-model="nextBaseFile" @update:model-value="nextAuto = false" :items="trackItems" item-title="label" item-value="file" label="Or pick any track"
                                   density="compact" hide-details clearable></v-autocomplete>
 
+                  <div class="text-subtitle-2 mt-4">Show theme</div>
+                  <v-select v-model="nextTheme" :items="showThemes" item-title="label" item-value="id" density="compact" hide-details
+                            aria-label="Show theme"></v-select>
+                  <div class="text-caption mb-1" style="opacity: .7">{{ nextThemeInfo.hint }}</div>
+                  <template v-if="nextTheme !== 'none'">
+                    <div class="d-flex justify-space-between text-caption"><span>Theme strength</span><span>{{ Math.round(nextThemeStrength * 100) }}%</span></div>
+                    <v-slider v-model="nextThemeStrength" :min="0" :max="1" :step="0.05" density="compact" hide-details color="primary"></v-slider>
+                  </template>
+                  <template v-if="nextTheme === 'custom'">
+                    <div class="d-flex justify-space-between text-caption"><span>Tempo range (BPM)</span><span>{{ nextCustom.bpm[0] }} – {{ nextCustom.bpm[1] }}</span></div>
+                    <v-range-slider v-model="nextCustom.bpm" :min="70" :max="180" :step="1" density="compact" hide-details color="warning"></v-range-slider>
+                    <div class="d-flex justify-space-between text-caption"><span>Energy</span><span>{{ Math.round(nextCustom.energy * 100) }}</span></div>
+                    <v-slider v-model="nextCustom.energy" :min="0" :max="1" :step="0.05" density="compact" hide-details color="secondary"></v-slider>
+                    <div class="d-flex justify-space-between text-caption"><span>Brightness</span><span>{{ Math.round(nextCustom.brightness * 100) }}</span></div>
+                    <v-slider v-model="nextCustom.brightness" :min="0" :max="1" :step="0.05" density="compact" hide-details color="info"></v-slider>
+                    <v-select v-model="nextCustom.families" :items="familyNames" label="Genres (none = any)" multiple chips closable-chips density="compact" hide-details class="mt-1"></v-select>
+                  </template>
+
                   <div class="d-flex align-center mt-4">
                     <div class="text-subtitle-2 flex-grow-1">Layers</div>
                     <v-btn v-for="pr in nextPresets" :key="pr.name" size="x-small" variant="tonal" class="ml-1" @click="applyNextPreset(pr)" :title="pr.hint">{{ pr.name }}</v-btn>
@@ -826,6 +844,8 @@
                   <template v-else>
                     <div class="text-caption">Suggestions after</div>
                     <div class="text-subtitle-1 mb-2">{{ nextBase.artist }} – {{ nextBase.track }} <span class="text-caption">· {{ nextBase.bpm }} BPM · {{ nextBase.camelot }} · {{ nextBase.family }}</span></div>
+                    <v-chip v-if="nextTheme !== 'none'" size="small" color="primary" variant="flat" class="mb-2" data-test="theme-chip"
+                            :title="nextThemeInfo.hint">Theme: {{ nextThemeInfo.label }} · {{ Math.round(nextThemeStrength * 100) }}%</v-chip>
                     <div v-for="(r, i) in nextSuggestions" :key="r.t.file" class="py-2 px-2 mb-1 clickable" :style="{ borderRadius: '8px', background: nextPick === r.t.file ? 'rgba(0,229,255,.10)' : 'transparent' }"
                          @click="nextPick = r.t.file">
                       <div class="d-flex align-center">
@@ -834,6 +854,7 @@
                           <div class="text-body-2 text-truncate">{{ r.t.artist }} – {{ r.t.track }}</div>
                           <div class="text-caption text-truncate">{{ r.t.family }} · {{ r.t.bpm }} BPM <span :class="Math.abs(r.t.bpm - nextBase.bpm) < 3 ? 'text-success' : ''">({{ (r.t.bpm - nextBase.bpm) > 0 ? '+' : '' }}{{ (r.t.bpm - nextBase.bpm).toFixed(1) }})</span> · {{ r.t.camelot }}</div>
                         </div>
+                        <div v-if="r.fit != null" class="text-caption mr-2" :title="'Fits the ' + nextThemeInfo.label + ' theme ' + Math.round(r.fit * 100) + '%, matches the base ' + Math.round(r.match * 100) + '%'">fit {{ Math.round(r.fit * 100) }}%</div>
                         <div class="text-subtitle-2 mr-2">{{ Math.round(r.total * 100) }}%</div>
                         <v-btn icon="mdi-album" size="x-small" variant="text" @click.stop="loadFree(r.t)" title="Load into a free deck"></v-btn>
                         <v-btn icon="mdi-headphones" size="x-small" variant="text" @click.stop="monitorTrack(r.t)" title="Preview in the monitor headphones"></v-btn>
@@ -941,6 +962,7 @@
 
 <script src="music_data.js"></script>
 <script src="tonal_scale.js"></script>
+<script src="show_theme.js"></script>
 <script src="rekordbox.js"></script>
 <script src="stem_queue.js"></script>
 <script src="rekordbox_import.js"></script>
@@ -2609,6 +2631,17 @@ createApp({
     const nextBaseFile = ref(null), nextAuto = ref(true), nextPick = ref(null), nextRadar = ref(null);
     const nextW = reactive({ genre: 50, tempo: 45, key: 35, sound: 40, energy: 20, lyrics: 25 });
     const nextOpts = reactive({ tempoWin: 8, skipPlayed: true });
+    // show theme: weights the ranking toward the vibe of the event (see show_theme.js); "none" leaves it unchanged
+    const showThemes = ShowTheme.THEMES;
+    const nextTheme = ref(ShowTheme.THEME_IDS.includes(loadJSON('nextTheme', 'none')) ? loadJSON('nextTheme', 'none') : 'none');
+    const nextThemeStrength = ref(+loadJSON('nextThemeStrength', ShowTheme.DEFAULT_STRENGTH));
+    const nextCustom = reactive(Object.assign({ bpm: [100, 135], energy: 0.6, brightness: 0.5, families: [] }, loadJSON('nextCustom', {})));
+    const nextThemeInfo = computed(() => showThemes.find(t => t.id === nextTheme.value) || showThemes[0]);
+    const familyNames = computed(() => [...new Set(data.tracks.map(t => t.family).filter(f => f && f !== 'Unclassified'))].sort());
+    // one place that mixes the theme into match rows ({ t, total }); the autofill button can call it too
+    const applyShowTheme = rows => ShowTheme.apply(rows, nextTheme.value, { strength: nextThemeStrength.value, custom: { bpm: [...nextCustom.bpm], energy: nextCustom.energy, brightness: nextCustom.brightness, families: [...nextCustom.families] } });
+    watch([nextTheme, nextThemeStrength], () => { saveJSON('nextTheme', nextTheme.value); saveJSON('nextThemeStrength', nextThemeStrength.value); });
+    watch(nextCustom, () => saveJSON('nextCustom', { bpm: [...nextCustom.bpm], energy: nextCustom.energy, brightness: nextCustom.brightness, families: [...nextCustom.families] }), { deep: true });
     const nextLayers = [
       { key: 'genre', label: 'Genre', color: '#ff2e88', hint: 'Same style scores highest, then same family and shared tags.' },
       { key: 'tempo', label: 'Tempo', color: '#ffb020', hint: 'Close BPM, also counting half and double time.' },
@@ -2694,7 +2727,7 @@ createApp({
         if (!wt) continue;
         rows.push({ t, s, total: sum / wt, tip: nextLayers.map(L => `${L.label} ${s[L.key] == null ? 'n/a' : Math.round(s[L.key] * 100) + '%'}`).join(' · ') });
       }
-      return rows.sort((a, b) => b.total - a.total).slice(0, 20);
+      return applyShowTheme(rows.sort((a, b) => b.total - a.total)).slice(0, 20);
     });
     const nextPickRow = computed(() => nextSuggestions.value.find(r => r.t.file === nextPick.value) || nextSuggestions.value[0] || null);
     function drawNextRadar() {
@@ -2728,7 +2761,7 @@ createApp({
              songState, songError, songCursorLabel, songLyrics, songWrap, songEnergyCv, songWaveCv, songSpecCv, songRadar, songMove, songLeave,
              lyricNeighbours, suggestFrom, searchLyrics,
              mapCanvas, mapColor, mapColorItems, mapReady, mapMode, mapAxes, mapAxisItems, mapSize, mapSpin, mapBox, mapHide, mapFamilies, mapFamilyItems, mapBpm, mapBpmBounds, mapLegend, mapShown, mapTotal, mapTip, mapView,
-             nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, trackItems,
+             nextBaseFile, nextBase, pickBase, nextAuto, nextPick, nextPickRow, nextW, nextOpts, nextLayers, nextPresets, applyNextPreset, nextSuggestions, nextRadar, showThemes, nextTheme, nextThemeStrength, nextCustom, nextThemeInfo, familyNames, applyShowTheme, trackItems,
              lyricQuery, lyricMatches, lyricCoverage, lyricsLoading, topKeywords, genreRadar,
              dl, dlForm, dlBusy, dlDirty, saveDownload, runDownload,
              jobs, serverOnline, startJob, stopJob, artCfg, saveArt, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
