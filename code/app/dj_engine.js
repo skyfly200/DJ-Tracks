@@ -4,6 +4,7 @@
   const DECK_IDS = ['a', 'b', 'c', 'd'];
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
   const BM = window.BeatMatch;
+  const TM = window.TrackMatch;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
   let limiter = null, postMaster = null, micGain = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
@@ -402,9 +403,34 @@
     updateAutoUi(deck, BM.syncState({ enabled: true, hasSource: true, errBeats: err, secPerBeat: spb }));
   }
 
+  // ---- autofill: load the best matched next track onto a deck (never starts playback) ----
+  const recentFill = [];   // files autofill picked lately, so repeated presses walk down the list instead of repeating
+  function autofill(deck) {
+    const why = deck.root.querySelector('[data-f=fillWhy]');
+    const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
+    if (!TM || !lib) return null;
+    if (!deck.audio.paused) { say('Autofill: this deck is playing', 'warn'); return null; }
+    // what to match: the deck we would mix against (master, else the playing one), else any loaded deck, else this deck's own track
+    const src = syncSource(deck.id);
+    const refDeck = (src && src.track) ? src : DECK_IDS.map(x => decks[x]).find(d => d !== deck && d.track) || (deck.track ? deck : null);
+    if (!refDeck) { say('Autofill: load a track on a deck first', 'warn'); return null; }
+    const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
+    const exclude = new Set([...onDecks, ...recentFill.slice(-8)]);
+    const refBpm = effBpm(refDeck);
+    let res = TM.pick(refDeck.track, [...lib.values()], { exclude, refBpm });
+    if (!res) { recentFill.length = 0; res = TM.pick(refDeck.track, [...lib.values()], { exclude: onDecks, refBpm }); }
+    if (!res) { say('Autofill: no other tracks in the library', 'warn'); return null; }
+    recentFill.push(res.track.file);
+    load(lib, deck, res.track.file);
+    say('Autofill: ' + (res.track.artist || '') + ' – ' + (res.track.track || '') + ' · ' + Math.round(res.score * 100) + '% · ' + res.why +
+        ' (vs ' + (refDeck.track.track || refDeck.track.file) + ')', 'ok');
+    return res;
+  }
+
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
     deck.autoBase = null; deck.autoJump = false;
+    { const w = deck.root.querySelector('[data-f=fillWhy]'); if (w) w.textContent = ''; }
     if (deck.stemOn) disableStems(deck);
     deck.view = { start: 0, zoom: 1 };
     deck.track = t;
@@ -1098,6 +1124,7 @@
         if (v !== deck.cueOn) toggleMonitorCue(deck);
         const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
       });
+      btn('autofill', 'Autofill best next track', () => autofill(deck));
       tog('autoSync', 'Auto beat match', () => !!deck.auto, v => setAutoSync(deck, v));
       btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
       tog('keylock', 'Key lock', () => deck.keylock, v => setKeylock(deck, v));
@@ -1256,6 +1283,8 @@
         if (!src || !deck.track || !deck.track.bpm || !src.track || !src.track.bpm) return;
         setRate(deck, src.track.bpm * src.audio.playbackRate / deck.track.bpm);
       });
+      const fillBtn = r.querySelector('[data-act=autofill]');
+      if (fillBtn) fillBtn.addEventListener('click', () => autofill(deck));
       const autoBtn = r.querySelector('[data-act=autoSync]');
       if (autoBtn) autoBtn.addEventListener('click', () => setAutoSync(deck, !deck.auto));
       deck.audio.addEventListener('play', () => { deck.autoJump = false; });

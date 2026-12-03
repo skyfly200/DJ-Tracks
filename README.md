@@ -127,3 +127,4 @@ rows show confidence **Inferred** and are never allowed to overwrite a real labe
 - [ROADMAP.md](ROADMAP.md): improvement options for the whole project
 - [documentation/README.md](documentation/README.md): downloader design decisions
 - [documentation/ROADMAP.md](documentation/ROADMAP.md): downloader and Rekordbox metadata plan
+- [documentation/TUTOR.md](documentation/TUTOR.md): the DJ tutor (guided lessons) and how to add lessons
