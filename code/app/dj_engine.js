@@ -6,7 +6,7 @@
   const BM = window.BeatMatch;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
-  let limiter = null, postMaster = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
+  let limiter = null, postMaster = null, micGain = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
   const TEMPO_RANGES = [0.08, 0.16, 0.5];        // tempo fader range: ±8%, ±16%, ±50%
   const BEATJUMP_BEATS = 4;
 
@@ -1476,8 +1476,10 @@
     }
     const resetBtn = root.querySelector('[data-role=resetSettings]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djXfCurve', 'djShowDb', 'djLimiter'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-      [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djMainsDevice', 'djMicDevice', 'djMicOn', 'djMicLevel', 'djXfCurve', 'djShowDb', 'djLimiter'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      const micBox = root.querySelector('[data-role=micOn]');
+      if (micBox) { micBox.checked = false; micBox.dispatchEvent(new Event('change')); }
+      [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=mainsOutput]', ''], ['[data-role=micInput]', ''], ['[data-role=micLevel]', '0.8'], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
         const el = root.querySelector(sel);
         if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
       });
@@ -1521,71 +1523,131 @@
     }
     const monitorRefresh = root.querySelector('[data-role=monitorRefresh]');
     const monitorHint = root.querySelector('[data-role=monitorHint]');
+    const mainsOutput = root.querySelector('[data-role=mainsOutput]');
+    const mainsHint = root.querySelector('[data-role=mainsHint]');
+    const micOnBox = root.querySelector('[data-role=micOn]');
+    const micInput = root.querySelector('[data-role=micInput]');
+    const micLevel = root.querySelector('[data-role=micLevel]');
+    const micHint = root.querySelector('[data-role=micHint]');
+    const AD = window.AudioDevices;
+    const store = AD.createStore(localStorage);
     function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-    async function loadMonitorDevices() {
-      if (!monitorOutput) return;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
-      let devices = [];
-      try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) {}
-      // Without a media permission Chrome hides labels and most output ids, so the list collapses to
-      // one blank entry. Entries with no id are not selectable, so drop them and tell the user why.
-      const outputs = devices.filter(d => d.kind === 'audiooutput' && d.deviceId);
-      const hidden = outputs.length === 0 || outputs.some(d => !d.label);
-      const current = monitorOutput.value;
-      monitorOutput.innerHTML = '<option value="">Default audio output</option>' + outputs.map((d, i) =>
-        `<option value="${esc(d.deviceId)}">${esc(d.label || 'Audio output ' + (i + 1))}</option>`).join('');
-      let saved = current;
-      if (!saved) { try { saved = localStorage.getItem('djMonitorDevice') || ''; } catch (e) {} }
-      monitorOutput.value = saved;
-      if (monitorOutput.value !== saved) monitorOutput.value = '';
-      if (monitorHint) {
-        monitorHint.textContent = hidden
-          ? 'Only some outputs are visible. Click "Show all outputs" and allow audio access to list every device.'
-          : outputs.length + ' output' + (outputs.length === 1 ? '' : 's') + ' found. Plug in a device and it will appear here.';
-      }
-      if (saved && monitorOutput.value === saved && typeof monitorElement.setSinkId === 'function') {
-        try { await monitorElement.setSinkId(saved); } catch (e) {}
-      }
+    // refills a device list, keeping the saved choice when that device is still there
+    function fillSelect(sel, devices, firstLabel, noun, saved) {
+      if (!sel) return '';
+      sel.innerHTML = '<option value="">' + firstLabel + '</option>' + devices.map((d, i) =>
+        `<option value="${esc(d.deviceId)}">${esc(d.label || noun + ' ' + (i + 1))}</option>`).join('');
+      sel.value = AD.resolveDevice(devices, saved);
+      return sel.value;
     }
-    // Asking for the microphone briefly is what unlocks device names and the full output list.
-    async function unlockMonitorDevices() {
+    // Chrome 110+ can send the whole AudioContext (the mains) to one device; the monitor is its own media element.
+    const mainsSupported = typeof ctx.setSinkId === 'function';
+    const monitorSupported = typeof monitorElement.setSinkId === 'function';
+    async function loadDevices() {
+      if (!navigator.mediaDevices) return;
+      const dev = await AD.listDevices(navigator.mediaDevices);
+      // Without a media permission Chrome hides labels and most ids, so the lists collapse to one blank entry.
+      const mon = fillSelect(monitorOutput, dev.outputs, 'Default audio output', 'Audio output', monitorOutput && monitorOutput.value || store.device('monitor'));
+      const mains = fillSelect(mainsOutput, dev.outputs, 'Default audio output', 'Audio output', mainsOutput && mainsOutput.value || store.device('mains'));
+      const mic = fillSelect(micInput, dev.inputs, 'Default microphone', 'Microphone', micInput && micInput.value || store.device('mic'));
+      if (monitorHint) {
+        monitorHint.textContent = dev.outputsHidden
+          ? 'Only some devices are visible. Click "Show all devices" and allow audio access to list every device.'
+          : dev.outputs.length + ' output' + (dev.outputs.length === 1 ? '' : 's') + ' and ' + dev.inputs.length + ' input' + (dev.inputs.length === 1 ? '' : 's') + ' found. Plug in a device and it will appear here.';
+      }
+      if (mainsHint) mainsHint.textContent = mainsSupported ? '' : 'This browser cannot send the mains to a separate output. Use the desktop app or a recent Chrome.';
+      if (monitorOutput && !monitorSupported) monitorOutput.title = 'This browser does not support selecting a separate audio output.';
+      if (mon) await AD.setOutput(monitorElement, mon);
+      if (mains && mainsSupported) await AD.setOutput(ctx, mains);
+      if (micOn() && mic !== activeMicId) startMic();   // the chosen microphone came back or changed
+    }
+    // Asking for the microphone briefly is what unlocks device names and the full device lists.
+    async function unlockDevices() {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stream.getTracks().forEach(t => t.stop());
         } catch (e) {
-          if (monitorHint) monitorHint.textContent = 'Audio access was blocked. Allow the microphone for this site in the browser settings to see all outputs.';
+          if (monitorHint) monitorHint.textContent = 'Audio access was blocked. Allow the microphone for this site in the browser settings to see all devices.';
         }
       }
-      await loadMonitorDevices();
+      await loadDevices();
       // Chrome can also prompt for one specific output device.
       if (navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput && monitorOutput && monitorOutput.options.length <= 1) {
         try {
           const d = await navigator.mediaDevices.selectAudioOutput();
-          await loadMonitorDevices();
+          await loadDevices();
           monitorOutput.value = d.deviceId;
           monitorOutput.dispatchEvent(new Event('change'));
         } catch (e) {}
       }
     }
-    if (monitorRefresh) monitorRefresh.addEventListener('click', unlockMonitorDevices);
-    if (navigator.mediaDevices) {
-      navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', loadMonitorDevices);
-      loadMonitorDevices();
-      // If the permission was granted earlier, labels are available now, so refresh silently when settings open.
-      root.querySelector('[data-role=openSettings]').addEventListener('click', loadMonitorDevices);
+    // Microphone: input -> level -> mains, after the limiter so it stays clear of the crossfader and the cue.
+    let micStream = null, micSource = null, activeMicId = null;
+    micGain = ctx.createGain(); micGain.gain.value = store.micLevel(); micGain.connect(postMaster);
+    const micOn = () => !!(micOnBox && micOnBox.checked);
+    function stopMic() {
+      if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      activeMicId = null;
     }
-    if (monitorOutput) monitorOutput.addEventListener('change', async () => {
-      if (typeof monitorElement.setSinkId !== 'function') {
-        monitorOutput.title = 'This browser does not support selecting a separate audio output.';
+    async function startMic() {
+      stopMic();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (micHint) micHint.textContent = 'This browser cannot open a microphone.';
+        if (micOnBox) micOnBox.checked = false;
         return;
       }
+      const wanted = micInput ? micInput.value : '';
       try {
-        await monitorElement.setSinkId(monitorOutput.value);
-        try { localStorage.setItem('djMonitorDevice', monitorOutput.value); } catch (e) {}
+        micStream = await navigator.mediaDevices.getUserMedia(AD.micConstraints(wanted));
+        if (!micOn()) { stopMic(); return; }   // switched off while the browser was asking
+        micSource = ctx.createMediaStreamSource(micStream);
+        micSource.connect(micGain);
+        activeMicId = wanted;
+        if (micHint) micHint.textContent = 'Microphone is live on the mains.';
       } catch (e) {
-        monitorOutput.title = 'Could not switch monitor output.';
+        if (micHint) micHint.textContent = 'Could not open the microphone. Allow it for this site in the browser settings.';
+        if (micOnBox) { micOnBox.checked = false; store.setMicOn(false); }
       }
+    }
+    if (micOnBox) {
+      micOnBox.checked = store.micOn();
+      micOnBox.addEventListener('change', () => {
+        store.setMicOn(micOnBox.checked);
+        if (micOnBox.checked) startMic(); else { stopMic(); if (micHint) micHint.textContent = 'Microphone is off.'; }
+      });
+    }
+    if (micInput) micInput.addEventListener('change', () => {
+      store.setDevice('mic', micInput.value);
+      if (micOn()) startMic();
+    });
+    if (micLevel) {
+      micLevel.value = store.micLevel();
+      micLevel.addEventListener('input', () => {
+        micGain.gain.setTargetAtTime(AD.clampLevel(micLevel.value), ctx.currentTime, 0.01);
+      });
+      micLevel.addEventListener('change', () => {
+        micGain.gain.setTargetAtTime(AD.clampLevel(micLevel.value), ctx.currentTime, 0.01);
+        store.setMicLevel(micLevel.value);
+      });
+    }
+    if (monitorRefresh) monitorRefresh.addEventListener('click', unlockDevices);
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', loadDevices);
+      loadDevices();
+      // If the permission was granted earlier, labels are available now, so refresh silently when settings open.
+      root.querySelector('[data-role=openSettings]').addEventListener('click', loadDevices);
+    }
+    if (monitorOutput) monitorOutput.addEventListener('change', async () => {
+      if (!monitorSupported) return;
+      if (await AD.setOutput(monitorElement, monitorOutput.value)) { store.setDevice('monitor', monitorOutput.value); monitorOutput.title = ''; }
+      else monitorOutput.title = 'Could not switch monitor output.';
+    });
+    if (mainsOutput) mainsOutput.addEventListener('change', async () => {
+      if (!mainsSupported) return;
+      if (await AD.setOutput(ctx, mainsOutput.value)) { store.setDevice('mains', mainsOutput.value); mainsOutput.title = ''; if (mainsHint) mainsHint.textContent = ''; }
+      else { mainsOutput.title = 'Could not switch mains output.'; if (mainsHint) mainsHint.textContent = 'Could not switch the mains output.'; }
     });
 
     // live animation: VU meters, overview and zoomed waveforms, loops, stems, readouts

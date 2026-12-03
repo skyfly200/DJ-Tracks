@@ -199,13 +199,31 @@
                 <button type="button" class="ghost" data-role="audioOn" title="Browsers need a click before audio can start. Use this if nothing plays.">Enable audio</button>
               </div>
               <label>
+                Mains (master) output
+                <select data-role="mainsOutput"><option value="">Default audio output</option></select>
+              </label>
+              <span class="audio-state" data-role="mainsHint"></span>
+              <label>
                 Monitor (headphone) output
                 <select data-role="monitorOutput"><option value="">Default audio output</option></select>
               </label>
               <div class="audio-row">
                 <span class="audio-state" data-role="monitorHint"></span>
-                <button type="button" class="ghost" data-role="monitorRefresh" title="Grants audio access so the browser lists every output device, then refreshes the list.">Show all outputs</button>
+                <button type="button" class="ghost" data-role="monitorRefresh" title="Grants audio access so the browser lists every output and input device, then refreshes the lists.">Show all devices</button>
               </div>
+            </section>
+            <section>
+              <h4>Microphone</h4>
+              <label class="check"><input type="checkbox" data-role="micOn"> Microphone on (sent to the mains; use headphones for the mic or expect feedback)</label>
+              <label>
+                Microphone input
+                <select data-role="micInput"><option value="">Default microphone</option></select>
+              </label>
+              <label>
+                Level
+                <input type="range" data-role="micLevel" min="0" max="1" step="0.01" value="0.8">
+              </label>
+              <span class="audio-state" data-role="micHint"></span>
             </section>
             <section>
               <h4>Mixing</h4>
