@@ -1492,6 +1492,68 @@
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
       if (settingsModal && typeof settingsModal.showModal === 'function') settingsModal.showModal();
     });
+    // Show recording: the mains mix after the limiter (so the mic is in it), saved by the local server as it is recorded.
+    (function setupRecording() {
+      const SR = window.ShowRecorder;
+      const btns = ['recToggle', 'recToggle2'].map(r => root.querySelector('[data-role=' + r + ']')).filter(Boolean);
+      const fab = root.querySelector('[data-role=recToggle]'), fabLabel = root.querySelector('[data-role=recLabel]');
+      const stateEl = root.querySelector('[data-role=recState]'), hintEl = root.querySelector('[data-role=recHint]');
+      const dirInput = root.querySelector('[data-role=recDir]');
+      if (!SR || !btns.length) return;
+      const post = async (url, body) => {
+        const r = await fetch(url, { method: 'POST', body, cache: 'no-store' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      };
+      let tap = null, timer = null;
+      const recorder = SR.createRecorder({
+        MediaRecorder: window.MediaRecorder,
+        getStream() {
+          if (ctx.state === 'suspended') ctx.resume();
+          tap = ctx.createMediaStreamDestination();
+          postMaster.connect(tap);
+          return tap.stream;
+        },
+        releaseStream() { if (tap) { try { postMaster.disconnect(tap); } catch (e) {} tap = null; } },
+        api: {
+          start: name => post('/api/record/start?name=' + encodeURIComponent(name)),
+          chunk: (id, blob) => post('/api/record/chunk?id=' + encodeURIComponent(id), blob),
+          stop: id => post('/api/record/stop?id=' + encodeURIComponent(id))
+        },
+        onChange: render
+      });
+      function render() {
+        const s = recorder.state(), on = s.status === 'recording', busy = s.status === 'starting' || s.status === 'stopping';
+        const t = SR.formatElapsed(recorder.elapsed());
+        if (fab) { fab.classList.toggle('is-recording', on); fab.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+        if (fabLabel) fabLabel.textContent = on ? 'REC ' + t : (s.status === 'stopping' ? 'Saving…' : 'REC');
+        btns.forEach(b => { b.disabled = busy; b.title = on ? 'Stop recording and save the file' : 'Record the mains mix to a file'; });
+        const b2 = root.querySelector('[data-role=recToggle2]'); if (b2) b2.textContent = on ? 'Stop recording' : 'Start recording';
+        if (stateEl) {
+          stateEl.classList.toggle('rec', on);
+          stateEl.textContent = s.error ? s.error : on ? 'Recording ' + t + ' to ' + s.name : s.status === 'starting' ? 'Starting…' : s.status === 'stopping' ? 'Saving…' : (s.path ? 'Saved ' + s.path : 'Not recording.');
+        }
+        if (on && !timer) timer = setInterval(render, 500);
+        if (!on && timer) { clearInterval(timer); timer = null; }
+      }
+      btns.forEach(b => b.addEventListener('click', () => { if (recorder.state().status === 'recording') recorder.stop(); else recorder.start(); }));
+      window.addEventListener('beforeunload', e => { if (recorder.state().status === 'recording') { e.preventDefault(); e.returnValue = ''; } });
+      async function loadDir() {
+        try {
+          const j = await (await fetch('/api/record-settings', { cache: 'no-store' })).json();
+          if (dirInput) { dirInput.value = j.dir === j.default ? '' : j.dir; dirInput.placeholder = j.default; }
+          if (hintEl) hintEl.textContent = 'Saving to ' + j.dir;
+        } catch (e) { if (hintEl) hintEl.textContent = 'The server is not reachable, so recording is unavailable.'; }
+      }
+      if (dirInput) dirInput.addEventListener('change', async () => {
+        try {
+          const j = await post('/api/record-settings?dir=' + encodeURIComponent(dirInput.value.trim()));
+          if (hintEl) hintEl.textContent = 'Saving to ' + j.dir;
+        } catch (e) { if (hintEl) hintEl.textContent = e.message; }
+      });
+      loadDir(); render();
+    })();
     // Stem device is stored by the local server, so every page that starts a separation uses it.
     const stemDevice = root.querySelector('[data-role=stemDevice]');
     if (stemDevice) {
