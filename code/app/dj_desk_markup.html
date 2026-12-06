@@ -12,7 +12,8 @@
             <div class="track-line">
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="a" title="Click to choose a track for this deck"></select>
-              <button class="ghost fill-btn" data-act="autofill" title="Autofill: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Fill</button>
+              <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
+              <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
@@ -28,7 +29,7 @@
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
-              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
               <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
               <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
@@ -121,7 +122,7 @@
           </div>
 
           <div class="chan master">
-            <div class="fl">Master</div>
+            <div class="fl" title="Master (mains) output" aria-label="Master output"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></div>
             <div class="monitor-strip">
               <div class="knob monitor-knob" data-p="monitor" data-min="0" data-max="1" data-def="0.7">
                 <svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg>
@@ -312,7 +313,8 @@
             <div class="track-line">
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="b" title="Click to choose a track for this deck"></select>
-              <button class="ghost fill-btn" data-act="autofill" title="Autofill: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Fill</button>
+              <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
+              <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
@@ -328,7 +330,7 @@
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
-              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
               <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
               <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
@@ -392,7 +394,8 @@
             <div class="track-line">
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="c" title="Click to choose a track for this deck"></select>
-              <button class="ghost fill-btn" data-act="autofill" title="Autofill: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Fill</button>
+              <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
+              <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
@@ -408,7 +411,7 @@
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
-              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
               <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
               <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
@@ -472,7 +475,8 @@
             <div class="track-line">
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="d" title="Click to choose a track for this deck"></select>
-              <button class="ghost fill-btn" data-act="autofill" title="Autofill: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Fill</button>
+              <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
+              <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
@@ -488,7 +492,7 @@
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
-              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
+              <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
               <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
               <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>

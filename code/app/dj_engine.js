@@ -427,6 +427,23 @@
     return res;
   }
 
+  // ---- random: load a random track onto a deck (never starts playback) ----
+  function randomFill(deck) {
+    const why = deck.root.querySelector('[data-f=fillWhy]');
+    const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
+    if (!TM || !lib) return null;
+    if (!deck.audio.paused) { say('Random: this deck is playing', 'warn'); return null; }
+    const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
+    const all = [...lib.values()];
+    let t = TM.random(all, { exclude: new Set([...onDecks, ...recentFill.slice(-8)]) });
+    if (!t) { recentFill.length = 0; t = TM.random(all, { exclude: onDecks }); }
+    if (!t) { say('Random: no other tracks in the library', 'warn'); return null; }
+    recentFill.push(t.file);
+    load(lib, deck, t.file);
+    say('Random: ' + (t.artist || '') + ' – ' + (t.track || ''), 'ok');
+    return t;
+  }
+
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
     deck.autoBase = null; deck.autoJump = false;
@@ -1125,6 +1142,7 @@
         const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
       });
       btn('autofill', 'Autofill best next track', () => autofill(deck));
+      btn('randomfill', 'Load a random track', () => randomFill(deck));
       tog('autoSync', 'Auto beat match', () => !!deck.auto, v => setAutoSync(deck, v));
       btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
       tog('keylock', 'Key lock', () => deck.keylock, v => setKeylock(deck, v));
@@ -1285,6 +1303,8 @@
       });
       const fillBtn = r.querySelector('[data-act=autofill]');
       if (fillBtn) fillBtn.addEventListener('click', () => autofill(deck));
+      const randBtn = r.querySelector('[data-act=randomfill]');
+      if (randBtn) randBtn.addEventListener('click', () => randomFill(deck));
       const autoBtn = r.querySelector('[data-act=autoSync]');
       if (autoBtn) autoBtn.addEventListener('click', () => setAutoSync(deck, !deck.auto));
       deck.audio.addEventListener('play', () => { deck.autoJump = false; });
