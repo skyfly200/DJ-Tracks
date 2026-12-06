@@ -127,6 +127,7 @@
   .clickable:hover { color: #9ef3ff; }
   .drag-row { cursor: grab; }
   .drag-row:active { cursor: grabbing; }
+  [draggable=true] { cursor: grab; }
   /* DJ desk stays pinned under the app bar while the page scrolls */
   .dj-sticky { position: sticky !important; top: 8px; z-index: 5; backdrop-filter: blur(10px);
                max-height: calc(100vh - 88px); overflow-y: auto; box-shadow: 0 12px 36px rgba(0,0,0,.6) !important; }
@@ -699,7 +700,7 @@
                   <v-card class="pa-4 h-100">
                     <div class="text-subtitle-2 mb-2">Similar songs</div>
                     <div v-if="similarOf(selected).length">
-                      <div v-for="x in similarOf(selected)" :key="'sim' + x.file" class="d-flex align-center py-1">
+                      <div v-for="x in similarOf(selected)" :key="'sim' + x.file" class="d-flex align-center py-1" draggable="true" @dragstart="dragTrack($event, x)">
                         <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(x, similarOf(selected))" title="Play this similar track"></v-btn>
                         <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(x)">{{ x.artist }} – {{ x.track }}</div>
                         <span class="text-caption">{{ x.bpm ?? '—' }} BPM · {{ x.family }}</span>
@@ -708,7 +709,7 @@
                     <span v-else>Not computed yet</span>
                     <div v-if="lyricNeighbours.length" class="mt-4">
                       <div class="text-subtitle-2 mb-1">Similar lyrics</div>
-                      <div v-for="x in lyricNeighbours" :key="'ly' + x.t.file" class="d-flex align-center py-1">
+                      <div v-for="x in lyricNeighbours" :key="'ly' + x.t.file" class="d-flex align-center py-1" draggable="true" @dragstart="dragTrack($event, x.t)">
                         <v-btn icon="mdi-play" size="x-small" variant="text" @click="play(x.t)" title="Play this track"></v-btn>
                         <div class="flex-grow-1 text-body-2 text-truncate clickable" @click="openTrack(x.t)">{{ x.t.artist }} – {{ x.t.track }}</div>
                         <span class="text-caption">{{ Math.round(x.score * 100) }}% · {{ (x.t.kw || []).slice(0, 3).join(', ') }}</span>
@@ -853,7 +854,7 @@
                     <v-chip v-if="nextTheme !== 'none'" size="small" color="primary" variant="flat" class="mb-2" data-test="theme-chip"
                             :title="nextThemeInfo.hint">Theme: {{ nextThemeInfo.label }} · {{ Math.round(nextThemeStrength * 100) }}%</v-chip>
                     <div v-for="(r, i) in nextSuggestions" :key="r.t.file" class="py-2 px-2 mb-1 clickable" :style="{ borderRadius: '8px', background: nextPick === r.t.file ? 'rgba(0,229,255,.10)' : 'transparent' }"
-                         @click="nextPick = r.t.file">
+                         @click="nextPick = r.t.file" draggable="true" @dragstart="dragTrack($event, r.t)">
                       <div class="d-flex align-center">
                         <div style="width: 26px" class="text-caption">{{ i + 1 }}</div>
                         <div class="flex-grow-1" style="min-width: 0">
@@ -900,7 +901,7 @@
                 <div v-else-if="lyricQuery" class="mt-3">
                   <div v-if="lyricsLoading && data.hasLyrics" class="text-body-2"><v-progress-circular indeterminate size="16" width="2" class="mr-2"></v-progress-circular>Loading the lyrics…</div>
                   <div v-else class="text-caption mb-2">{{ lyricMatches.length }} song{{ lyricMatches.length === 1 ? '' : 's' }} match{{ lyricMatches.length > 60 ? ' (showing the best 60)' : '' }}</div>
-                  <div v-for="m in lyricMatches.slice(0, 60)" :key="m.t.file" class="py-2" style="border-bottom: 1px solid rgba(255,255,255,.08)">
+                  <div v-for="m in lyricMatches.slice(0, 60)" :key="m.t.file" class="py-2" style="border-bottom: 1px solid rgba(255,255,255,.08)" draggable="true" @dragstart="dragTrack($event, m.t)">
                     <div class="d-flex align-center">
                       <div class="flex-grow-1 text-body-2 clickable" @click="openTrack(m.t)">{{ m.t.artist }} – {{ m.t.track }} <span class="text-caption">· {{ m.t.family }} · {{ m.t.bpm }} BPM</span></div>
                       <v-btn icon="mdi-album" size="x-small" variant="text" @click="loadFree(m.t)" title="Load into a free deck"></v-btn>
@@ -975,6 +976,7 @@
 <script src="beat_match.js"></script>
 <script src="track_match.js"></script>
 <script src="library_search.js"></script>
+<script src="track_drag.js"></script>
 <script src="audio_devices.js"></script>
 <script src="recorder.js"></script>
 <script src="icecast_stream.js"></script>
@@ -1264,8 +1266,7 @@ createApp({
     // ---- player ----
     // drag a track onto a DJ desk deck (the desk listens for the drop)
     function dragTrack(e, t) {
-      e.dataTransfer.setData('text/plain', t.file);
-      e.dataTransfer.effectAllowed = 'copy';
+      window.TrackDrag.setPayload(e.dataTransfer, t);
     }
     function play(t, list) {
       if (window.djPlay) { window.djPlay(t.file); return; }   // plays on the DJ desk
