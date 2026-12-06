@@ -406,7 +406,7 @@
   }
 
   // ---- autofill: load the best matched next track onto a deck (never starts playback) ----
-  const recentFill = [];   // files autofill picked lately, so repeated presses walk down the list instead of repeating
+  const usedTracks = TM ? TM.createUsed((() => { try { return localStorage; } catch (e) { return null; } })(), 'djUsedTracks') : null;   // tracks already used this show; never auto-picked again until reset
   function autofill(deck) {
     const why = deck.root.querySelector('[data-f=fillWhy]');
     const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
@@ -417,12 +417,10 @@
     const refDeck = (src && src.track) ? src : DECK_IDS.map(x => decks[x]).find(d => d !== deck && d.track) || (deck.track ? deck : null);
     if (!refDeck) { say('Autofill: load a track on a deck first', 'warn'); return null; }
     const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
-    const exclude = new Set([...onDecks, ...recentFill.slice(-8)]);
+    const exclude = new Set([...onDecks, ...usedTracks.files()]);
     const refBpm = effBpm(refDeck);
-    let res = TM.pick(refDeck.track, [...lib.values()], { exclude, refBpm });
-    if (!res) { recentFill.length = 0; res = TM.pick(refDeck.track, [...lib.values()], { exclude: onDecks, refBpm }); }
-    if (!res) { say('Autofill: no other tracks in the library', 'warn'); return null; }
-    recentFill.push(res.track.file);
+    const res = TM.pick(refDeck.track, [...lib.values()], { exclude, refBpm });
+    if (!res) { say('Autofill: every track has been used this show. Reset the show in Settings to reuse them.', 'warn'); return null; }
     load(lib, deck, res.track.file);
     say('Autofill: ' + (res.track.artist || '') + ' – ' + (res.track.track || '') + ' · ' + Math.round(res.score * 100) + '% · ' + res.why +
         ' (vs ' + (refDeck.track.track || refDeck.track.file) + ')', 'ok');
@@ -437,10 +435,8 @@
     if (!deck.audio.paused) { say('Random: this deck is playing', 'warn'); return null; }
     const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
     const all = [...lib.values()];
-    let t = TM.random(all, { exclude: new Set([...onDecks, ...recentFill.slice(-8)]) });
-    if (!t) { recentFill.length = 0; t = TM.random(all, { exclude: onDecks }); }
-    if (!t) { say('Random: no other tracks in the library', 'warn'); return null; }
-    recentFill.push(t.file);
+    const t = TM.random(all, { exclude: new Set([...onDecks, ...usedTracks.files()]) });
+    if (!t) { say('Random: every track has been used this show. Reset the show in Settings to reuse them.', 'warn'); return null; }
     load(lib, deck, t.file);
     say('Random: ' + (t.artist || '') + ' – ' + (t.track || ''), 'ok');
     return t;
@@ -448,6 +444,7 @@
 
   function load(byFile, deck, file) {
     const t = byFile.get(file); if (!t) return;
+    if (usedTracks) usedTracks.add(file);
     deck.autoBase = null; deck.autoJump = false;
     { const w = deck.root.querySelector('[data-f=fillWhy]'); if (w) w.textContent = ''; }
     if (deck.stemOn) disableStems(deck);
@@ -1605,7 +1602,18 @@
       if (stems && !stems.disabled) { stems.value = 'auto'; stems.dispatchEvent(new Event('change')); }
     });
     const settingsModal = root.querySelector('[data-role=settingsModal]');
+    const resetShowBtn = root.querySelector('[data-role=resetShow]'), resetShowHint = root.querySelector('[data-role=resetShowHint]');
+    const showResetHint = () => { if (resetShowHint && usedTracks) resetShowHint.textContent = usedTracks.size() + ' track' + (usedTracks.size() === 1 ? '' : 's') + ' used so far this show. Auto and Random skip them.'; };
+    if (resetShowBtn) resetShowBtn.addEventListener('click', () => {
+      if (!usedTracks) return;
+      usedTracks.reset();
+      // tracks still on a deck count as used again, so they are not picked for another deck
+      DECK_IDS.forEach(x => { const d = decks[x]; if (d && d.track) usedTracks.add(d.track.file); });
+      showResetHint();
+      if (resetShowHint) resetShowHint.textContent = 'Show reset. Auto and Random can use any track again (except those loaded on a deck now).';
+    });
     root.querySelector('[data-role=openSettings]').addEventListener('click', () => {
+      showResetHint();
       if (settingsModal && typeof settingsModal.showModal === 'function') settingsModal.showModal();
     });
     // Show recording: the mains mix after the limiter (so the mic is in it), saved by the local server as it is recorded.
