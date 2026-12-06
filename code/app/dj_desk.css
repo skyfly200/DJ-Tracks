@@ -588,3 +588,8 @@
 .dj-desk .fx-col { justify-content: flex-start; }
 .dj-desk .fx-col > :last-child:not(.chan-letter) { margin-top: auto; }
 .dj-desk .fx-col > .chan-letter { margin-bottom: 0; }
+
+/* crown icon for master (sync master button, master output label) */
+.dj-desk .crown { width: 14px; height: 14px; display: block; margin: 0 auto; }
+.dj-desk .crown-btn { padding-left: 6px; padding-right: 6px; line-height: 1; }
+.dj-desk .chan.master .fl .crown { width: 16px; height: 16px; color: #ffab38; }

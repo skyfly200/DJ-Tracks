@@ -128,6 +128,13 @@
 
   function pick(ref, candidates, opts) { return rank(ref, candidates, opts)[0] || null; }
 
-  const api = { WEIGHTS, MAX_BPM_GAP, parseCamelot, keyScore, bpmScore, energyOf, energyScore, tonalScore, score, rank, pick };
+  // one random candidate (uniform). opts.exclude: Set of files to skip; opts.rng: () => [0,1) for tests.
+  function random(candidates, opts) {
+    const o = opts || {}, skip = o.exclude || new Set(), rng = o.rng || Math.random;
+    const pool = (candidates || []).filter(c => c && !skip.has(c.file));
+    return pool.length ? pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))] : null;
+  }
+
+  const api = { WEIGHTS, MAX_BPM_GAP, parseCamelot, keyScore, bpmScore, energyOf, energyScore, tonalScore, score, rank, pick, random };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TrackMatch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

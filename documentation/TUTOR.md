@@ -1,6 +1,6 @@
 # DJ Tutor
 
-The **Learn** button (bottom left of the DJ Desk) opens guided lessons. Each lesson is a short list of steps. The tutor
+The tutor is on the dashboard: open **Learn to DJ** at the bottom of the left menu, from any tab, or press the **Learn** button at the bottom left of the DJ Desk. Both open the same panel and keep the same progress. The panel opens inside the desk strip at the top of the dashboard, and that desk is the one the lessons read. Each lesson is a short list of steps. The tutor
 outlines the control to use and moves on by itself when it sees you have done the step. It only reads the desk, so it never
 changes the audio.
 
