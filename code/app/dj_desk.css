@@ -541,3 +541,8 @@
 .dj-desk .fill-why:empty { display: none; }
 .dj-desk .fill-why[data-state=ok] { color: #3ddc84; }
 .dj-desk .fill-why[data-state=warn] { color: #e3a53d; }
+
+/* crown icon for master (sync master button, master output label) */
+.dj-desk .crown { width: 14px; height: 14px; display: block; margin: 0 auto; }
+.dj-desk .crown-btn { padding-left: 6px; padding-right: 6px; line-height: 1; }
+.dj-desk .chan.master .fl .crown { width: 16px; height: 16px; color: #ffab38; }
