@@ -286,8 +286,7 @@
 /* settings: a floating button in the corner, clear of the last row of the right-hand deck */
 .dj-desk .settings-fab { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 38px; height: 38px; padding: 0; border-radius: 50%;
   box-shadow: 0 3px 10px rgba(0,0,0,.65); }
-.dj-desk:not(.four) .deck-b .deck-foot, .dj-desk:not(.four) .deck-b .pads, .dj-desk:not(.four) .deck-b .stem-row,
-.dj-desk.four .deck-d .deck-foot, .dj-desk.four .deck-d .pads, .dj-desk.four .deck-d .stem-row { padding-right: 48px; }
+.dj-desk:not(.four) .deck-b .deck-foot, .dj-desk.four .deck-d .deck-foot { padding-right: 48px; }
 
 /* footer buttons share the row instead of leaving a gap */
 .dj-desk .deck-foot { gap: 4px; }
@@ -468,14 +467,10 @@
 /* ---- 4-deck: each deck is short, so what does not fit is hidden instead of spilling over the control rows ---- */
 .dj-desk.fill.four .deck-main { overflow: hidden; min-height: 0; }
 .dj-desk.four .jog-col { overflow: hidden; min-height: 0; }
-.dj-desk.four .jog-col .sync-shift, .dj-desk.four .jog-col .sync-state { display: none; }
-.dj-desk.four .jog-col .tempo-btns .seg:nth-of-type(n+2) { display: none; }
 .dj-desk.four .tempo-col .mini, .dj-desk.four .tempo-col .fv { display: none; }
 .dj-desk.four .deck-d .deck-foot { padding-right: 0; }
 .dj-desk.four .wave-col > :not(.wave-wrap) { flex-shrink: 0; }
 .dj-desk.fill.four .wave-wrap { min-height: 40px; }
-@media (max-height: 800px) { .dj-desk.four .jog-col, .dj-desk.four .zoom-row { display: none; } .dj-desk.fill.four .deck-main { grid-template-columns: minmax(0, 1fr) 76px; } }
-@media (max-height: 800px) { .dj-desk.four .ctl-group:has(.stem-row) { display: none; } }
 /* ---- DJ tutor (tutor.js): the Learn button and the guide panel ---- */
 .dj-desk .tutor-fab { position: absolute; left: 10px; bottom: 14px; z-index: 4; height: 30px; padding: 0 12px; border-radius: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.65); }
 .dj-desk .tutor-panel { position: absolute; left: 10px; bottom: 54px; z-index: 6; width: min(340px, calc(100% - 20px)); max-height: 70%; overflow: auto;
@@ -541,6 +536,58 @@
 .dj-desk .fill-why:empty { display: none; }
 .dj-desk .fill-why[data-state=ok] { color: #3ddc84; }
 .dj-desk .fill-why[data-state=warn] { color: #e3a53d; }
+
+/* ---- compact deck: BPM buttons wrap the scratch wheel's corners; stems and hot cues live in the waveform's bottom row ---- */
+.dj-desk .jog-col { gap: 4px; }
+.dj-desk .jog-col .sync-shift { margin: 0; font-size: 10px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+.dj-desk .jog-col .tempo-btns { gap: 2px; }
+.dj-desk .jog-col .tempo-btns .seg > button { min-height: 20px; padding: 0 3px; font-size: 11px; }
+.dj-desk.fill .jog-col .tempo-btns .seg > button { min-height: 22px; padding: 0 3px; font-size: 11px; }
+.dj-desk .jog-col .sync-state { padding: 0 2px; font-size: 9px; }
+.dj-desk .jog-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; flex: 0 1 auto; min-height: 0; }
+.dj-desk .jog-wrap .jog { position: absolute; inset: 5%; width: auto; height: auto; aspect-ratio: auto; }
+.dj-desk .jog-wrap .bpm-corner { position: absolute; z-index: 2; width: 27%; height: 21%; min-width: 0; min-height: 0; padding: 0;
+  font-size: 10px; line-height: 1; letter-spacing: 0; display: grid; place-items: center; }
+.dj-desk.fill .jog-wrap .bpm-corner { min-height: 0; padding: 0; font-size: 11px; }
+.dj-desk .bpm-corner.tl { left: 0; top: 0; } .dj-desk .bpm-corner.tr { right: 0; top: 0; }
+.dj-desk .bpm-corner.bl { left: 0; bottom: 0; } .dj-desk .bpm-corner.br { right: 0; bottom: 0; }
+
+/* zoom row: snap, stems, stem mutes, status, hot cue pads */
+.dj-desk .zoom-row { flex-wrap: wrap; gap: 4px; row-gap: 3px; }
+.dj-desk .zoom-row .stems-btn, .dj-desk.fill .zoom-row .stems-btn { min-height: 22px; padding: 0 8px; font-size: 11px; flex: none; }
+.dj-desk .zoom-row .stem-row { display: flex; gap: 2px; flex: none; }
+.dj-desk .zoom-row .stem-row[hidden] { display: none; }
+.dj-desk .zoom-row .stem-row button, .dj-desk.fill .zoom-row .stem-row button { min-height: 22px; padding: 0 6px; font-size: 10px; flex: none; }
+.dj-desk .zoom-row .hint { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dj-desk .zoom-row .wave-hint { flex: 1 1 0; }
+.dj-desk .zoom-row .stem-status { flex: 0 1 auto; }
+.dj-desk .zoom-row .stem-status:empty { display: none; }
+.dj-desk .zoom-row:has(.stem-row:not([hidden])) .wave-hint { display: none; }
+.dj-desk .zoom-row .pads { display: flex; gap: 3px; margin-left: auto; flex: none; }
+.dj-desk .zoom-row .pad, .dj-desk.fill .zoom-row .pad { min-height: 22px; width: 26px; padding: 0; font-size: 11px; border-width: 2px; }
+
+/* 4 decks: shorter rows, no group captions, wave keeps the height */
+.dj-desk.four .deck-foot, .dj-desk.fill.four .deck-foot { gap: 3px; }
+.dj-desk.four .ctl-group { padding: 3px 4px; gap: 0; }
+.dj-desk.four .grp-label { display: none; }
+.dj-desk.four .grp-body { gap: 3px; }
+.dj-desk.four { --btn-h: 26px; }
+.dj-desk.fill.four { --btn-h: 26px; }
+.dj-desk.fill.four .deck-foot button { font-size: 12px; padding: 0 8px; }
+.dj-desk.four button.play, .dj-desk.fill.four .deck-foot button.play { min-height: 26px; width: 44px; }
+.dj-desk.four .deck-foot .loop-toggle { min-width: 0; }
+.dj-desk.fill.four .wave-wrap { min-height: 60px; }
+@media (max-height: 720px) { .dj-desk.four .jog-col { display: none; } .dj-desk.fill.four .deck-main { grid-template-columns: minmax(0, 1fr) 76px; } }
+.dj-desk.four .jog-col .tempo-btns .seg > button { padding: 0 2px; font-size: 10px; }
+
+/* deck letters: a badge on each deck and above each channel's gain knob, in the deck's accent color */
+.dj-desk .deck-letter, .dj-desk .chan-letter { display: grid; place-items: center; font-weight: 800; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px; }
+.dj-desk .deck-letter { flex: none; align-self: center; width: 22px; height: 22px; font-size: 13px; }
+.dj-desk .chan-letter { width: 22px; height: 18px; font-size: 12px; margin-bottom: 2px; }
+.dj-desk .fx-col { justify-content: flex-start; }
+.dj-desk .fx-col > :last-child:not(.chan-letter) { margin-top: auto; }
+.dj-desk .fx-col > .chan-letter { margin-bottom: 0; }
 
 /* crown icon for master (sync master button, master output label) */
 .dj-desk .crown { width: 14px; height: 14px; display: block; margin: 0 auto; }

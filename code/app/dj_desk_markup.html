@@ -10,6 +10,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <span class="deck-letter" title="Deck A">A</span>
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="a" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
@@ -24,17 +25,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -71,19 +75,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- MIXER -->
@@ -99,7 +91,7 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volA"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volA"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="fx-col"><div class="knob gainknob" data-fx="a" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="a" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
+              <div class="fx-col"><div class="chan-letter" aria-hidden="true">A</div><div class="knob gainknob" data-fx="a" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="a" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="a" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volA" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volA">0.0 dB</div>
@@ -115,7 +107,7 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volC"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volC"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="fx-col"><div class="knob gainknob" data-fx="c" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="c" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
+              <div class="fx-col"><div class="chan-letter" aria-hidden="true">C</div><div class="knob gainknob" data-fx="c" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="c" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="c" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volC" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volC">0.0 dB</div>
@@ -151,7 +143,7 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volB"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volB"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="fx-col"><div class="knob gainknob" data-fx="b" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="b" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
+              <div class="fx-col"><div class="chan-letter" aria-hidden="true">B</div><div class="knob gainknob" data-fx="b" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="b" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="b" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volB" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volB">0.0 dB</div>
@@ -167,7 +159,7 @@
             <div class="fader-wrap">
               <div class="vu" data-vu="volD"><div class="vu-fill"></div></div>
               <div class="sqfader" data-for="volD"><div class="sqtrack"></div><div class="sqh"></div></div>
-              <div class="fx-col"><div class="knob gainknob" data-fx="d" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="d" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
+              <div class="fx-col"><div class="chan-letter" aria-hidden="true">D</div><div class="knob gainknob" data-fx="d" data-p="gain" data-min="-12" data-max="12" data-def="0" title="Channel gain (trim before the EQ)"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kl">Gain</div><div class="kv">0.0 dB</div></div><div class="knob fxknob" data-fx="d" data-p="fx" data-min="0" data-max="1" data-def="0"><svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="24"/><g class="needle"><line x1="29" y1="29" x2="29" y2="9"/></g></svg><div class="kv">0%</div><button type="button" class="fxcycle" data-fx="d" title="FX type: click for the next effect, Shift+click for the previous">Filter</button></div></div>
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volD" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volD">0.0 dB</div>
@@ -311,6 +303,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <span class="deck-letter" title="Deck B">B</span>
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="b" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
@@ -325,17 +318,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -372,19 +368,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- DECK C -->
@@ -392,6 +376,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <span class="deck-letter" title="Deck C">C</span>
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="c" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
@@ -406,17 +391,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -453,19 +441,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- DECK D -->
@@ -473,6 +449,7 @@
         <div class="deck-main">
           <div class="wave-col">
             <div class="track-line">
+              <span class="deck-letter" title="Deck D">D</span>
               <img class="deck-art" data-f="art" alt="" hidden>
               <select class="trackpick" data-deck="d" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
@@ -487,17 +464,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost crown-btn" data-act="master" aria-label="Sync master" title="Make this deck the sync master (crown): the other decks' Sync buttons follow it. Click again to go back to automatic"><svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8zm2.6 13h12.8v-1.6H5.6V21z"/></svg></button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -534,19 +514,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
     </div>
