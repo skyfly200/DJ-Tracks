@@ -259,7 +259,7 @@
     const st = document.createElement('style');
     st.id = 'leapStyles';
     st.textContent = `
-.leap-panel { position: fixed; right: 62px; bottom: 12px; z-index: 50; font: 11px/1.35 'Inter', system-ui, sans-serif; color: #d9d9de;
+.leap-panel { position: fixed; left: 14px; bottom: 78px; z-index: 75; display: none; font: 11px/1.35 'Inter', system-ui, sans-serif; color: #d9d9de;
   background: #1f1f25; border: 1px solid #2c2c35; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); width: 250px; max-width: calc(100vw - 74px); }
 .leap-panel * { box-sizing: border-box; }
 .leap-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: pointer; user-select: none; }
@@ -270,6 +270,7 @@
 .leap-panel[data-status=offline] .leap-dot, .leap-panel[data-status=nodevice] .leap-dot, .leap-panel[data-status=error] .leap-dot { background: #ff2e88; }
 .leap-status { color: #8d8d99; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leap-body { border-top: 1px solid #2c2c35; padding: 8px; display: none; max-height: calc(100vh - 80px); overflow-y: auto; }
+.leap-panel.shown { display: block; }
 .leap-panel.open .leap-body { display: block; }
 .leap-hands { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 .leap-hand { background: #111115; border: 1px solid #2c2c35; border-radius: 4px; padding: 4px 6px; }
@@ -337,9 +338,7 @@
     if (wasOpen) el.classList.add('open');
 
     el.querySelector('[data-leap=toggleOpen]').addEventListener('click', () => el.classList.toggle('open'));
-    el.querySelector('[data-leap=enable]').addEventListener('click', () => {
-      config.enabled = !config.enabled; saveConfig(); renderPanel(); connect(); if (!config.enabled) disconnect();
-    });
+    el.querySelector('[data-leap=enable]').addEventListener('click', () => setEnabled(!config.enabled));
     el.querySelectorAll('[data-leap-deck]').forEach(s => s.addEventListener('change', () => { config.hands[s.dataset.leapDeck] = s.value; saveConfig(); }));
     el.querySelectorAll('[data-leap-map]').forEach(s => s.addEventListener('change', () => { config.map[s.dataset.leapMap] = s.value; saveConfig(); }));
     el.querySelectorAll('[data-leap-tune]').forEach(inp => inp.addEventListener(inp.type === 'checkbox' ? 'change' : 'input', () => {
@@ -354,6 +353,14 @@
     });
     hud.setStatus(!config.enabled ? 'off' : ws && ws.readyState === 1 ? (performance.now() - lastFrameAt < 1000 ? 'tracking' : 'waiting') : 'offline');
   }
+
+  // the on/off switch lives in the floating menu (dj_fab.js); the panel (gesture map, feel) opens from there too
+  const listeners = [];
+  function setEnabled(on) {
+    config.enabled = !!on; saveConfig(); if (hud.el) renderPanel(); connect(); if (!config.enabled) disconnect();
+    listeners.forEach(fn => { try { fn(config.enabled); } catch (e) {} });
+  }
+  function showPanel(on) { if (hud.el) { hud.el.classList.toggle('shown', on === undefined ? !hud.el.classList.contains('shown') : !!on); if (hud.el.classList.contains('shown')) hud.el.classList.add('open'); } return !!hud.el && hud.el.classList.contains('shown'); }
 
   // ---- boot once the desk markup is on the page ----
   let config = loadConfig();
@@ -379,6 +386,8 @@
     ACTIONS, DEFAULT_CONFIG,
     get config() { return config; },
     feed(frame) { recognizer.update(frame).forEach(handleEvent); },
-    connect, disconnect,
+    connect, disconnect, setEnabled, showPanel,
+    isEnabled() { return !!config.enabled; },
+    onChange(fn) { listeners.push(fn); },
   };
 })();
