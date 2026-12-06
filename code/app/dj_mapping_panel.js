@@ -1,6 +1,6 @@
 /* Controllers & mapping panel for the DJ Desk.
 
-   Opens from the mixer's "MIDI" button. Lets the user connect MIDI, learn mappings by clicking a control on the desk
+   Opens from the "MIDI & mapping" button at the top of Settings. Lets the user connect MIDI, learn mappings by clicking a control on the desk
    and then moving a knob or pressing a button on any input source, and edit, export or import the mapping list.
    It works for any source that calls DJControls.input() (MIDI, the keyboard below, Leap Motion gestures).
 
@@ -225,7 +225,7 @@
     $('clear').addEventListener('click', () => { if (C.getMappings().length) C.clearMappings(); });
     $('close').addEventListener('click', () => dlg.close());
 
-    function openPanel() { fillPicker(); renderRows(); renderMidi(); if (typeof dlg.showModal === 'function') dlg.showModal(); }
+    function openPanel() { const st = root.querySelector('[data-role=settingsModal]'); if (st && st.open) st.close(); fillPicker(); renderRows(); renderMidi(); if (typeof dlg.showModal === 'function') dlg.showModal(); }
     const openBtn = root.querySelector('[data-role=openMapping]');
     if (openBtn) openBtn.addEventListener('click', openPanel);
 
