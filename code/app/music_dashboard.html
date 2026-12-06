@@ -166,6 +166,11 @@
                            :disabled="n.v === 'song' && !selected" @click="tab = n.v">
                 <v-list-item-title :title="n.hint">{{ n.v === 'song' && selected ? selected.track : n.t }}</v-list-item-title>
               </v-list-item>
+              <v-divider class="my-1"></v-divider>
+              <v-list-item prepend-icon="mdi-school-outline" color="primary" :active="tutorOpen" :disabled="!tutorReady"
+                           @click="toggleTutor" data-testid="tutor-nav">
+                <v-list-item-title title="Guided DJ lessons that use the desk above">Learn to DJ</v-list-item-title>
+              </v-list-item>
             </v-list>
           </v-card>
         </nav>
@@ -973,6 +978,7 @@
 <script src="recorder.js"></script>
 <script src="icecast_stream.js"></script>
 <script src="dj_controls.js"></script>
+<script src="deck_state.js"></script>
 <script src="dj_engine.js"></script>
 <script src="dj_midi.js"></script>
 <script src="map3d.js"></script>
@@ -1892,6 +1898,13 @@ createApp({
       return (t.similar || []).map(x => trackByFile.get(x.file)).filter(Boolean);
     }
 
+    // ---- DJ tutor: lessons live in tutor.js and read the desk above; this is the dashboard's way in ----
+    const tutorReady = ref(!!window.DJTutor), tutorOpen = ref(false);
+    document.addEventListener('djtutor:ready', () => { tutorReady.value = true; });
+    function toggleTutor() { if (window.DJTutor) { window.DJTutor.toggle(); tutorOpen.value = window.DJTutor.isOpen(); } }
+    document.addEventListener('click', () => setTimeout(() => { tutorOpen.value = !!(window.DJTutor && window.DJTutor.isOpen()); }));
+    document.addEventListener('keydown', () => setTimeout(() => { tutorOpen.value = !!(window.DJTutor && window.DJTutor.isOpen()); }));
+
     // ---- DJ desk, built into the dashboard (shared engine: dj_engine.js) ----
     function mountDjDesk() {
       const m = document.getElementById('dj-mount');
@@ -2763,7 +2776,7 @@ createApp({
              edits, allStyles, editCount, effStyle, setStyle, exportEdits, clearEdits,
              editorOpen, editing, form, genreNames, moodNames, descriptorNames, openEditor, saveEditor,
              waveCanvas, bandCanvas, onTime, seek, fmtDur,
-             navItems, pageScroll, deckInfo, visibleDecks, loadedDecks, loadToDeck, loadFree, addToPlaylist, addToNewPlaylist, ensureActive,
+             navItems, tutorReady, tutorOpen, toggleTutor, pageScroll, deckInfo, visibleDecks, loadedDecks, loadToDeck, loadFree, addToPlaylist, addToNewPlaylist, ensureActive,
              songState, songError, songCursorLabel, songLyrics, songWrap, songEnergyCv, songWaveCv, songSpecCv, songRadar, songMove, songLeave,
              lyricNeighbours, suggestFrom, searchLyrics,
              mapCanvas, mapColor, mapColorItems, mapReady, mapMode, mapAxes, mapAxisItems, mapSize, mapSpin, mapBox, mapHide, mapFamilies, mapFamilyItems, mapBpm, mapBpmBounds, mapLegend, mapShown, mapTotal, mapTip, mapView,

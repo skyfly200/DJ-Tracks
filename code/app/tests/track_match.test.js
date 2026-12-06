@@ -105,3 +105,12 @@ test('why line names the key, tempo and energy', () => {
   assert.match(r.why, /energy/);
   assert.match(TM.pick(LIB[0], [LIB[6]]).why, /half time/);
 });
+
+test('random picks uniformly from the pool and honours exclude', () => {
+  const pool = [T('a', 120), T('b', 120), T('c', 120)];
+  assert.strictEqual(TM.random(pool, { rng: () => 0 }).file, 'a');
+  assert.strictEqual(TM.random(pool, { rng: () => 0.999 }).file, 'c');
+  assert.strictEqual(TM.random(pool, { rng: () => 0, exclude: new Set(['a']) }).file, 'b');
+  assert.strictEqual(TM.random(pool, { exclude: new Set(['a', 'b', 'c']) }), null);
+  assert.strictEqual(TM.random([]), null);
+});

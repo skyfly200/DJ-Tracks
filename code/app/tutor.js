@@ -193,6 +193,9 @@
     function close() { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); stop(); }
     function open() { panel.hidden = false; fab.setAttribute('aria-expanded', 'true'); renderList(); }
     fab.addEventListener('click', () => (panel.hidden ? open() : close()));
+    // for other parts of the page (the dashboard's side menu): same panel, same progress, same desk
+    global.DJTutor = { open: () => { if (panel.hidden) open(); }, close, toggle: () => (panel.hidden ? open() : close()), isOpen: () => !panel.hidden };
+    document.dispatchEvent(new CustomEvent('djtutor:ready'));
 
     // the panel can sit on either side, so it does not cover the deck you are being asked to use
     let side = storage.getItem(SIDE_KEY) === 'right' ? 'right' : 'left';
