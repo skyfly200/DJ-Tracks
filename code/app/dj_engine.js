@@ -498,7 +498,11 @@
     if (!deck.track) return;
     if (ctx.state === 'suspended') ctx.resume();
     if (deck.cuePreview) { deck.cuePreview = false; return; }   // play during a cue preview keeps it playing
-    deck.audio.paused ? deck.audio.play() : deck.audio.pause();
+    if (deck.audio.paused) {
+      // quantized play: start on the nearest grid step (set by the deck's quantize select); off leaves the playhead alone
+      if (deck.quant) deck.audio.currentTime = snapTime(deck, deck.audio.currentTime);
+      deck.audio.play();
+    } else deck.audio.pause();
   }
 
   // CUE (CDJ style): while playing, jump back to the cue point and stop. While stopped on the cue point,
@@ -711,10 +715,7 @@
 
   // quantize: snap a time to the deck's grid (0 = off; otherwise a step in beats)
   function snapTime(deck, sec) {
-    const q = deck.quant, beats = deck.track && deck.track.beats;
-    if (!q || !beats || beats.length < 2) return sec;
-    const b = beatPos(beats, sec);
-    return Math.max(0, beatTime(beats, Math.round(b / q) * q));
+    return BM.snapToGrid(deck.track && deck.track.beats, sec, deck.quant);
   }
 
   // ruler-style grid: longer, brighter ticks for bars, phrases and sections; finer levels drop out as they crowd

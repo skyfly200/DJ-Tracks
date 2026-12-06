@@ -76,3 +76,15 @@ test('syncState reports off, wait, tempo, syncing and locked', () => {
   assert.strictEqual(s.state, 'locked'); near(s.ms, 5);
   assert.strictEqual(BM.syncState({ enabled: true, hasSource: true, errBeats: -0.2, secPerBeat: 0.5 }).state, 'syncing');
 });
+
+test('snapToGrid snaps to the nearest beat step and is off at q=0', () => {
+  const g = grid(120);   // beat every 0.5 s
+  near(BM.snapToGrid(g, 1.2, 1), 1.0);
+  near(BM.snapToGrid(g, 1.3, 1), 1.5);
+  near(BM.snapToGrid(g, 1.2, 4), 2.0);     // bar = 4 beats
+  near(BM.snapToGrid(g, 0.9, 0.5), 1.0);   // half-beat step
+  near(BM.snapToGrid(g, 1.2, 0), 1.2);     // quantize off
+  near(BM.snapToGrid([], 1.2, 1), 1.2);    // no grid
+  near(BM.snapToGrid(g, 0.1, 4), 0);       // never negative
+  near(BM.snapToGrid(grid(120, 0.1), 0.05, 1), 0.1);
+});
