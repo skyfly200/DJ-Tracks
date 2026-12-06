@@ -650,48 +650,37 @@
     } catch (e) { /* keep the precomputed peaks */ }
   }
 
-  // draw the slice f0..f1 (fractions of the track) across the canvas; the part before `pos` is played (bright)
+  // draw the slice f0..f1 (fractions of the track) across the canvas as a mirrored waveform: a dim peak outline (min/max),
+  // a bright RMS body inside it, and a center line. The part before `pos` is played (bright). Colors follow the loudness scale.
   function drawBody(g, deck, w, h, f0, f1, pos, pad) {
+    const WS = window.WaveformShape;
     const mid = h / 2, amp = h / 2 - pad, env = deck.env;
     const dpr = window.devicePixelRatio || 1, cols = Math.max(1, Math.round(w * dpr)), cw = w / cols;
     const playedX = (pos - f0) / (f1 - f0) * w;
-    g.fillStyle = levelFill(g, h);
-    if (!env) {
-      // fallback until the audio is decoded: the coarse precomputed peaks, as a filled outline
-      const peaks = deck.track.wave.peaks, n = peaks.length;
-      for (let x = 0; x < cols; x++) {
-        const f = f0 + (x + 0.5) / cols * (f1 - f0), k = clamp(f * n - 0.5, 0, n - 1), i = Math.floor(k), t = k - i;
-        const p = peaks[i] * (1 - t) + peaks[Math.min(n - 1, i + 1)] * t;
-        g.globalAlpha = x * cw < playedX ? 1 : 0.35;
-        g.fillRect(x * cw, mid - p * amp, cw, Math.max(1, 2 * p * amp));
-      }
-      g.globalAlpha = 1;
-      return;
-    }
-    const binsPerCol = (f1 - f0) * env.bins / cols;
-    const li = clamp(Math.floor(Math.log2(Math.max(1, binsPerCol))), 0, env.levels.length - 1);
-    const L = env.levels[li], nb = L.mx.length, scale = env.bins / (1 << li);
-    const rms = new Float32Array(cols);
-    let alpha = -1;
-    for (let x = 0; x < cols; x++) {
-      const a = Math.floor((f0 + x / cols * (f1 - f0)) * scale);
-      const b = Math.max(a + 1, Math.ceil((f0 + (x + 1) / cols * (f1 - f0)) * scale));
-      let hi = -1, lo = 1, sq = 0, cnt = 0;
-      for (let i = Math.max(0, a); i < Math.min(nb, b); i++) { if (L.mx[i] > hi) hi = L.mx[i]; if (L.mn[i] < lo) lo = L.mn[i]; sq += L.ms[i]; cnt++; }
-      if (!cnt) continue;
-      const al = x * cw < playedX ? 1 : 0.35;
-      if (al !== alpha) { g.globalAlpha = alpha = al; }
-      const y0 = mid - hi * amp, y1 = mid - lo * amp;
-      g.fillRect(x * cw, y0, cw, Math.max(1 / dpr, y1 - y0));
-      rms[x] = Math.sqrt(sq / cnt);
-    }
-    // the RMS body as a lighter core, the way DAWs show average loudness inside the peaks
+    const d = env ? WS.columnsFromEnvelope(env, f0, f1, cols) : WS.columnsFromPeaks(deck.track.wave.peaks, f0, f1, cols);
+    const hi = WS.smooth(d.hi), lo = WS.smooth(d.lo), rms = WS.smooth(d.rms);
+    const fill = levelFill(g, h);
+    // filled outline over columns [x0, x1) from the given upper and lower series (scaled by k)
+    const trace = (x0, x1, up, dn, k) => {
+      g.beginPath();
+      let started = false;
+      for (let x = x0; x < x1; x++) { if (!d.has[x]) continue; const px = (x + 0.5) * cw; if (!started) { g.moveTo(px, mid - up[x] * k * amp); started = true; } else g.lineTo(px, mid - up[x] * k * amp); }
+      for (let x = x1 - 1; x >= x0; x--) { if (!d.has[x]) continue; g.lineTo((x + 0.5) * cw, mid - dn[x] * k * amp); }
+      g.closePath(); g.fill();
+    };
+    const neg = a => a.map(v => -v);
+    const lowRms = neg(rms);
+    const split = clamp(Math.round(playedX / cw), 0, cols);
+    // played part full strength, the rest dimmed
+    [[0, split, 1], [split, cols, 0.4]].forEach(([x0, x1, al]) => {
+      if (x1 <= x0) return;
+      g.fillStyle = fill;
+      g.globalAlpha = al * 0.45; trace(x0, x1, hi, lo, 1);          // peak outline
+      g.globalAlpha = al; trace(x0, x1, rms, lowRms, 1);              // RMS body
+    });
     g.globalAlpha = 1;
-    g.fillStyle = 'rgba(255,255,255,.22)';
-    for (let x = 0; x < cols; x++) {
-      const r = rms[x] * amp;
-      if (r > 0) g.fillRect(x * cw, mid - r, cw, 2 * r);
-    }
+    g.fillStyle = 'rgba(255,255,255,.18)';
+    g.fillRect(0, mid - 0.5, w, 1);
   }
 
   // ---- beat grid helpers (beat 0 is taken as the first downbeat; 4 beats a bar) ----
