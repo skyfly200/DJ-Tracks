@@ -5,11 +5,13 @@
   let ctx = null, master = null, analyser = null, xfade = null, monitorGain = null, monitorDestination = null, monitorElement = null;
   const BM = window.BeatMatch;
   const TM = window.TrackMatch;
+  const DS = window.DeckState;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
   let limiter = null, postMaster = null, micGain = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
   const TEMPO_RANGES = [0.08, 0.16, 0.5];        // tempo fader range: ±8%, ±16%, ±50%
   const BEATJUMP_BEATS = 4;
+  const BANDS = ['low', 'mid', 'high'];
 
   function fmt(s) {
     if (!s || !isFinite(s)) return '0:00';
@@ -1207,6 +1209,71 @@
     masterToMonitor.gain.setTargetAtTime(Math.sin(v * Math.PI / 2), ctx.currentTime, 0.01);
   }
 
+  // ---- deck state: saved to localStorage so a refresh puts the decks back (see deck_state.js for what is and is not kept) ----
+  // the channel strip knobs live in the mixer, tagged with their deck, not inside the deck panel
+  const knobOf = (root, id, p) => root.querySelector('.knob[data-fx=' + id + '][data-p=' + p + ']');
+  function snapshotDesk(root) {
+    const val = sel => { const el = root.querySelector(sel); return el ? Number(el.value) : null; };
+    const out = { decks: {}, xfader: val('[data-role=xfader]'), master: val('[data-role=master]') };
+    DECK_IDS.forEach(id => {
+      const d = decks[id], U = id.toUpperCase();
+      const gainKnob = knobOf(root, id, 'gain');
+      out.decks[id] = {
+        file: d.track ? d.track.file : null,
+        pos: d.pendingPos != null ? d.pendingPos : (d.audio.currentTime || 0),
+        rate: val('[data-role=rate' + U + ']'), tempoRange: d.tempoRange, keylock: d.keylock,
+        gain: gainKnob && gainKnob._get ? gainKnob._get() : 0,
+        eq: Object.assign({}, d.eq), kill: Object.assign({}, d.kill), filter: d.filterVal,
+        fx: d.fxAmount, fxType: d.fxType, vol: val('[data-role=vol' + U + ']'),
+        loop: { inT: d.loop.inT, outT: d.loop.outT, on: d.loop.on },
+      };
+    });
+    return out;
+  }
+  function restoreDesk(root, saved) {
+    const setInput = (sel, v) => {
+      const el = root.querySelector(sel);
+      if (el && v != null) { el.value = v; el.dispatchEvent(new Event('input')); }
+    };
+    setInput('[data-role=xfader]', saved.xfader);
+    setInput('[data-role=master]', saved.master);
+    DECK_IDS.forEach(id => {
+      const s = saved.decks[id], deck = decks[id];
+      if (!s) return;
+      const U = id.toUpperCase();
+      const t = s.file && lib.get(s.file);   // a track that left the library just leaves the deck empty
+      if (t) {
+        load(lib, deck, s.file);
+        if (s.pos > 0) {
+          deck.pendingPos = s.pos;
+          const seek = () => { if (deck.track === t && deck.pendingPos != null) deck.audio.currentTime = Math.min(deck.pendingPos, deck.audio.duration || deck.pendingPos); deck.pendingPos = null; };
+          deck.audio.addEventListener('loadedmetadata', seek, { once: true });
+        }
+        deck.loop = { inT: s.loop.inT, outT: s.loop.outT, on: s.loop.on };
+        refreshLoop(deck);
+      }
+      setTempoRange(deck, s.tempoRange);
+      setRate(deck, s.rate);
+      setKeylock(deck, s.keylock);
+      setInput('[data-role=vol' + U + ']', s.vol);
+      const knob = p => knobOf(root, id, p);
+      [['gain', s.gain], ['low', s.eq.low], ['mid', s.eq.mid], ['high', s.eq.high], ['fx', s.fx]].forEach(([p, v]) => { const k = knob(p); if (k && k._set) k._set(v); });
+      BANDS.forEach(b => { deck.setKill(b, s.kill[b]); const k = knob(b); if (k) k.classList.toggle('killed', s.kill[b]); });
+      deck.setFilter(s.filter);
+      if (s.fxType && FX_TYPES.includes(s.fxType)) { deck.setFxType(s.fxType); const b = root.querySelector('.fxcycle[data-fx=' + id + ']'); if (b) b.textContent = s.fxType; }
+    });
+  }
+  // save on any change in the desk (debounced), on a slow timer for the playhead, and when the page goes away
+  function startDeckStateSaving(root, store) {
+    const save = () => { try { store.save(snapshotDesk(root)); } catch (e) {} };
+    let timer = null;
+    const later = () => { clearTimeout(timer); timer = setTimeout(save, 400); };
+    ['input', 'change', 'click', 'pointerup', 'wheel', 'dblclick', 'drop'].forEach(ev => root.addEventListener(ev, later, { passive: true }));
+    setInterval(save, 3000);
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  }
+
   function initDjDesk(container) {
     if (!container || booted) return;
     const root = container.querySelector('#djRoot') || container;
@@ -1822,6 +1889,13 @@
     if (window.DJControls) registerControls(root, window.DJControls);
     // lets add-ons (mapping panel, gesture input) hook in once the desk is live
     document.dispatchEvent(new CustomEvent('djdesk:ready', { detail: { root, controls: window.DJControls || null } }));
+
+    // put the decks back as they were before the last refresh, then keep saving
+    if (DS) {
+      const store = DS.createStore((() => { try { return window.localStorage; } catch (e) { return null; } })());
+      try { restoreDesk(root, store.load()); } catch (e) { console.warn('deck state restore failed', e); store.clear(); }
+      startDeckStateSaving(root, store);
+    }
 
     setInterval(() => {
       DECK_IDS.forEach(id => {
