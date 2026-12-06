@@ -135,6 +135,21 @@
     return pool.length ? pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))] : null;
   }
 
-  const api = { WEIGHTS, MAX_BPM_GAP, parseCamelot, keyScore, bpmScore, energyOf, energyScore, tonalScore, score, rank, pick, random };
+  // Tracks already used in this show (loaded onto a deck). Auto and Random skip them so a track never comes round again
+  // until the show is reset. storage is localStorage-like (optional); key names the saved list.
+  function createUsed(storage, key) {
+    const set = new Set();
+    try { const v = storage && JSON.parse(storage.getItem(key) || '[]'); if (Array.isArray(v)) v.forEach(f => set.add(f)); } catch (e) {}
+    const save = () => { try { if (storage) storage.setItem(key, JSON.stringify([...set])); } catch (e) {} };
+    return {
+      add(file) { if (file && !set.has(file)) { set.add(file); save(); } },
+      has: file => set.has(file),
+      files: () => new Set(set),
+      size: () => set.size,
+      reset() { set.clear(); save(); },
+    };
+  }
+
+  const api = { createUsed, WEIGHTS, MAX_BPM_GAP, parseCamelot, keyScore, bpmScore, energyOf, energyScore, tonalScore, score, rank, pick, random };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TrackMatch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

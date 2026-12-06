@@ -114,3 +114,16 @@ test('random picks uniformly from the pool and honours exclude', () => {
   assert.strictEqual(TM.random(pool, { exclude: new Set(['a', 'b', 'c']) }), null);
   assert.strictEqual(TM.random([]), null);
 });
+
+test('createUsed remembers tracks, persists, and resets', () => {
+  const mem = {}; const st = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; } };
+  const u = TM.createUsed(st, 'k');
+  u.add('a.mp3'); u.add('b.mp3'); u.add('a.mp3');
+  assert.strictEqual(u.size(), 2);
+  assert.ok(TM.createUsed(st, 'k').has('b.mp3'));   // survives a reload
+  assert.strictEqual(TM.random([{ file: 'a.mp3' }, { file: 'b.mp3' }], { exclude: u.files() }), null);   // nothing left to replay
+  u.reset();
+  assert.strictEqual(u.size(), 0);
+  assert.strictEqual(TM.createUsed(st, 'k').size(), 0);
+  assert.strictEqual(TM.createUsed(null, 'k').size(), 0);   // no storage is fine
+});
