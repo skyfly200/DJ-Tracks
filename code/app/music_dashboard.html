@@ -689,7 +689,7 @@
                     <span v-else>Not built yet</span>
                     <div v-if="selected.kw && selected.kw.length" class="mt-3">
                       <div class="text-caption">Lyric themes</div>
-                      <v-chip v-for="k in selected.kw" :key="'k' + k" size="small" variant="tonal" class="mr-1 mb-1 clickable" @click="searchLyrics(k)" title="Search the lyrics for this word">{{ k }}</v-chip>
+                      <v-chip v-for="k in selected.kw" :key="'k' + k" size="small" variant="tonal" class="mr-1 mb-1 clickable" @click="searchLyrics(k)" title="Search for this word">{{ k }}</v-chip>
                     </div>
                   </v-card>
                 </v-col>
@@ -886,20 +886,20 @@
           <!-- LYRICS SEARCH -->
           <v-window-item value="lyrics">
             <v-card class="pa-4">
-              <div class="text-h6">Lyrics search</div>
+              <div class="text-h6">Search</div>
               <div class="text-caption mb-3">
-                Search the words of every song. {{ lyricCoverage }} Several words must all appear. Put a phrase in quotes to match it exactly.
+                Search everything: title, artist, tags, genre, key, instruments and the words of every song. {{ lyricCoverage }} Several words must all appear. Put a phrase in quotes to match it exactly.
               </div>
-              <v-text-field v-model="lyricQuery" label="Search lyrics" prepend-inner-icon="mdi-text-search" clearable hide-details
-                            placeholder='for example: dance all night, or "hold on"'></v-text-field>
-              <div v-if="!data.hasLyrics" class="mt-4 text-body-2">No lyrics yet. Run <b>Lyrics (LRCLIB)</b> and <b>Lyric search and topics</b> on the Analyze / Import page.</div>
-              <template v-else>
-                <div v-if="!lyricQuery" class="mt-4">
+              <v-text-field v-model="lyricQuery" label="Search" prepend-inner-icon="mdi-text-search" clearable hide-details
+                            placeholder='for example: dance all night, "hold on", or an artist'></v-text-field>
+              <div v-if="!data.hasLyrics" class="mt-2 text-caption">No lyrics yet, so this searches the other fields only. Run <b>Lyrics (LRCLIB)</b> and <b>Lyric search and topics</b> on the Analyze / Import page to search the words too.</div>
+              <div>
+                <div v-if="!lyricQuery && topKeywords.length" class="mt-4">
                   <div class="text-caption mb-1">Common themes in your library</div>
                   <v-chip v-for="k in topKeywords" :key="k.word" size="small" variant="tonal" class="mr-1 mb-1 clickable" @click="lyricQuery = k.word">{{ k.word }} <span class="text-caption ml-1">{{ k.n }}</span></v-chip>
                 </div>
-                <div v-else class="mt-3">
-                  <div v-if="lyricsLoading" class="text-body-2"><v-progress-circular indeterminate size="16" width="2" class="mr-2"></v-progress-circular>Loading the lyrics…</div>
+                <div v-else-if="lyricQuery" class="mt-3">
+                  <div v-if="lyricsLoading && data.hasLyrics" class="text-body-2"><v-progress-circular indeterminate size="16" width="2" class="mr-2"></v-progress-circular>Loading the lyrics…</div>
                   <div v-else class="text-caption mb-2">{{ lyricMatches.length }} song{{ lyricMatches.length === 1 ? '' : 's' }} match{{ lyricMatches.length > 60 ? ' (showing the best 60)' : '' }}</div>
                   <div v-for="m in lyricMatches.slice(0, 60)" :key="m.t.file" class="py-2" style="border-bottom: 1px solid rgba(255,255,255,.08)" draggable="true" @dragstart="dragTrack($event, m.t)">
                     <div class="d-flex align-center">
@@ -911,7 +911,7 @@
                     <div class="text-caption lyric-snippet" v-html="m.snippet"></div>
                   </div>
                 </div>
-              </template>
+              </div>
             </v-card>
           </v-window-item>
         </v-window>
@@ -975,6 +975,7 @@
 <script src="rekordbox_import.js"></script>
 <script src="beat_match.js"></script>
 <script src="track_match.js"></script>
+<script src="library_search.js"></script>
 <script src="track_drag.js"></script>
 <script src="audio_devices.js"></script>
 <script src="recorder.js"></script>
@@ -2263,7 +2264,7 @@ createApp({
       { v: 'map', t: 'Library map', icon: 'mdi-chart-scatter-plot', hint: 'Every track placed by how it sounds' },
       { v: 'song', t: 'Song', icon: 'mdi-information-outline', hint: 'Details for the selected track' },
       { v: 'next', t: 'Next track', icon: 'mdi-skip-next-circle-outline', hint: 'Suggest what to play next' },
-      { v: 'lyrics', t: 'Lyrics search', icon: 'mdi-text-search', hint: 'Search the words of every song' },
+      { v: 'lyrics', t: 'Search', icon: 'mdi-text-search', hint: 'Search every field and the words of every song' },
       { v: 'playlists', t: 'Playlists', icon: 'mdi-playlist-music-outline', hint: 'Your playlists' },
       { v: 'jobs', t: 'Analyze / Import', icon: 'mdi-cog-sync-outline', hint: 'Run analyses, caches and settings' },
     ];
@@ -2530,34 +2531,8 @@ createApp({
     const lyricMatches = computed(() => {
       lyricsReady.value;
       const q = (lyricQuery.value || '').trim();
-      if (q.length < 2 || !window.LYRICS_DATA) return [];
-      const terms = [];
-      q.replace(/"([^"]+)"|(\S+)/g, (m, phrase, word) => { terms.push((phrase || word).trim()); return m; });
-      const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // whole words only: "all" must not match inside "really"
-      const wordRe = term => new RegExp('(?<![\\p{L}\\p{N}])' + esc(term).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}])', 'giu');
-      const res = terms.map(wordRe);
-      const whole = terms.length > 1 ? wordRe(terms.join(' ')) : null;      // the words together, in order
-      const marker = new RegExp(terms.map(x => '(?<![\\p{L}\\p{N}])' + esc(escHtml(x)).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}])').join('|'), 'giu');
-      const out = [];
-      for (const t of data.tracks) {
-        const text = window.LYRICS_DATA[String(t.no)];
-        if (!text) continue;
-        let score = 0, first = Infinity, ok = true;
-        for (const re of res) {
-          re.lastIndex = 0;
-          const m = text.match(re);
-          if (!m) { ok = false; break; }
-          score += Math.min(m.length, 25);
-          first = Math.min(first, text.search(re));
-        }
-        if (!ok) continue;
-        if (whole) { const w = text.search(whole); if (w >= 0) { score += 40; first = w; } }
-        const from = Math.max(0, first - 70), to = Math.min(text.length, first + 130);
-        const snippet = (from > 0 ? '… ' : '') + escHtml(text.slice(from, to).replace(/\s*\n\s*/g, ' / ')).replace(marker, m => `<mark>${m}</mark>`) + (to < text.length ? ' …' : '');
-        out.push({ t, score, snippet });
-      }
-      return out.sort((a, b) => b.score - a.score);
+      if (q.length < 2) return [];
+      return LibrarySearch.search(data.tracks, window.LYRICS_DATA || null, q);   // every field, lyrics included (library_search.js)
     });
     function searchLyrics(word) { lyricQuery.value = word; tab.value = 'lyrics'; }
     const lyricNeighbours = computed(() => {
