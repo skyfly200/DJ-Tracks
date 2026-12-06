@@ -23,17 +23,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -70,19 +73,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- MIXER -->
@@ -323,17 +314,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -370,19 +364,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- DECK C -->
@@ -403,17 +385,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -450,19 +435,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
       <!-- DECK D -->
@@ -483,17 +456,20 @@
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><span class="hint">drag pan · wheel zoom · click seek</span></div>
+            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
             <div class="tempo-btns">
               <div class="seg"><button class="ghost" data-act="sync" title="Match this deck to the other deck's tempo">Sync</button><button class="ghost" data-act="master" title="Make this deck the sync master: the other decks' Sync buttons follow it. Click again to go back to automatic">Master</button><button class="ghost" data-act="autoSync" title="Auto beat match: keep this deck's tempo and beats locked to the sync source while it plays">Auto</button></div>
               <div class="sync-state" data-f="syncState" data-state="off" aria-live="polite">Auto off</div>
-              <div class="seg"><button data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button></div>
-              <div class="seg"><button data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button></div>
             </div>
-            <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div></div>
+            <div class="jog-wrap">
+              <button class="bpm-corner tl" data-act="bpm" data-d="-1" title="Lower the tempo by 1 BPM">−1</button><button class="bpm-corner tr" data-act="bpm" data-d="1" title="Raise the tempo by 1 BPM">+1</button>
+              <div class="jog" data-f="jog" title="Scratch wheel: drag to scrub or scratch. Release to carry on playing."><div class="jog-disc"><div class="jog-mark"></div><div class="jog-hub"></div></div></div>
+              <button class="bpm-corner bl" data-act="bpm" data-d="-0.1" title="Lower the tempo by 0.1 BPM">−.1</button><button class="bpm-corner br" data-act="bpm" data-d="0.1" title="Raise the tempo by 0.1 BPM">+.1</button>
+            </div>
+          </div>
           <div class="tempo-col">
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
@@ -530,19 +506,7 @@
               <div class="seg"><button class="loop-toggle" data-act="loopToggle" data-f="loopBtn" title="Turn the loop on or off">Loop</button><button data-act="loopClear" title="Clear the loop points">Clr</button></div>
             </div>
           </div>
-          <div class="ctl-group grp-stems" role="group" aria-label="Stems">
-            <div class="grp-label">Stems</div>
-            <div class="grp-body">
-              <button data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button>
-            </div>
-          </div>
         </div>
-        <div class="pads"></div>
-        <div class="stem-row" data-f="stemRow" hidden>
-          <button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button>
-          <button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button>
-        </div>
-        <div class="hint" data-f="stemStatus"></div>
       </div>
 
     </div>
