@@ -173,3 +173,12 @@ test('every lesson is well formed: ids unique, both levels covered, steps have t
     l.steps.forEach(st => { assert.ok(st.title && st.text, l.id + ' step text'); if (st.done) check(st.done); else assert.strictEqual(st.manual, true, l.id + ': a step without a condition must be manual'); });
   });
 });
+
+test('the dashboard menu and the desk Learn button share one tutor, exposed as DJTutor', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const dash = fs.readFileSync(path.join(__dirname, '..', 'music_dashboard.html'), 'utf8');
+  assert.ok(dash.includes('src="tutor_lessons.js"') && dash.includes('src="tutor.js"'), 'dashboard loads the tutor');
+  assert.ok(dash.includes('data-testid="tutor-nav"') && dash.includes('window.DJTutor'), 'dashboard has a Learn entry wired to DJTutor');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'tutor.js'), 'utf8');
+  assert.ok(/global\.DJTutor\s*=/.test(src) && /toggle:/.test(src) && /isOpen:/.test(src), 'tutor.js exposes open/toggle/isOpen');
+});
