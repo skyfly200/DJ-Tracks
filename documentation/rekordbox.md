@@ -1,7 +1,7 @@
 # Reading a rekordbox library
 
 The DJ Desk can read a rekordbox library directly in the browser. Nothing is uploaded: files are picked with the
-browser's file and folder pickers and parsed by `code/app/rekordbox.js`. The import panel (`code/app/rekordbox_import.js`) sits under
+browser's file and folder pickers and parsed by `code/app/rekordbox.js`. The import buttons (`code/app/rekordbox_import.js`) are in Settings under "Rekordbox import"; the library browser sits under
 the desk.
 
 ## What rekordbox stores, and where

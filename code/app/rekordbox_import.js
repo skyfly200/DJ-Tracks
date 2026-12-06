@@ -1,4 +1,4 @@
-/* rekordbox import panel for the DJ Desk. Needs rekordbox.js and dj_engine.js; the engine mounts it under the desk.
+/* rekordbox import panel for the DJ Desk. Needs rekordbox.js and dj_engine.js; the engine mounts it: the import buttons go into the settings dialog, the library browser under the desk.
 
    Two ways in, both read locally (nothing leaves the browser):
    - "Open USB export": pick the root folder of a USB/SD stick exported by rekordbox. Tracks and playlists come from
@@ -30,7 +30,9 @@
   .rb-panel tr.missing td { color: #5f5f6a; }
   .rb-panel td.load button { padding: 0 5px; margin-right: 2px; }
   .rb-panel .rb-filter { background: #111115; color: #cfcfd6; border: 1px solid #34343d; border-radius: 3px; padding: 2px 5px; font: inherit; font-size: 10px; width: 160px; }
-  .rb-panel input[type=file] { display: none; }
+  .rb-panel[hidden] { display: none; }
+  .rb-settings .rb-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+  .rb-settings input[type=file] { display: none; }
   `;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -48,25 +50,39 @@
     const style = document.createElement('style'); style.textContent = STYLE; document.head.appendChild(style);
     const panel = document.createElement('div');
     panel.className = 'panel rb-panel';
+    panel.hidden = true;   // the browser under the desk only appears once a library has been read
     panel.innerHTML = `
       <div class="rb-head">
         <span class="deck-title">rekordbox</span>
-        <button data-rb="usb" title="Pick the root folder of a USB or SD stick exported from rekordbox">Open USB export…</button>
-        <button data-rb="xml" title="rekordbox: File > Export Collection in xml format">Open rekordbox XML…</button>
-        <button data-rb="music" title="For XML imports: the folder that holds the audio files">Link music folder…</button>
         <input type="text" class="rb-filter" data-rb="filter" placeholder="Filter tracks" hidden>
-        <span class="rb-status" data-rb="status">Read a rekordbox library: tracks, playlists, beat grids, hot and memory cues, waveforms and phrases.</span>
-        <input type="file" data-rb="usbInput" webkitdirectory directory multiple>
-        <input type="file" data-rb="xmlInput" accept=".xml,text/xml">
-        <input type="file" data-rb="musicInput" webkitdirectory directory multiple>
+        <span class="rb-status" data-rb="status"></span>
       </div>
       <div class="rb-body" data-rb="body" hidden>
         <div class="rb-lists" data-rb="lists"></div>
         <div class="rb-tracks" data-rb="tracks"></div>
       </div>`;
     root.appendChild(panel);
-    const $ = k => panel.querySelector(`[data-rb=${k}]`);
-    ui = { panel, $, current: null };
+    // the import buttons live in the settings dialog, in their own section
+    const section = document.createElement('section');
+    section.className = 'rb-settings';
+    section.innerHTML = `
+      <h4>Rekordbox import</h4>
+      <div class="rb-btns">
+        <button type="button" data-rb="usb" title="Pick the root folder of a USB or SD stick exported from rekordbox">Open USB export…</button>
+        <button type="button" data-rb="xml" title="rekordbox: File > Export Collection in xml format">Open rekordbox XML…</button>
+        <button type="button" data-rb="music" title="For XML imports: the folder that holds the audio files">Link music folder…</button>
+      </div>
+      <span class="audio-state rb-status" data-rb="status">Read a rekordbox library: tracks, playlists, beat grids, hot and memory cues, waveforms and phrases.</span>
+      <input type="file" data-rb="usbInput" webkitdirectory directory multiple hidden>
+      <input type="file" data-rb="xmlInput" accept=".xml,text/xml" hidden>
+      <input type="file" data-rb="musicInput" webkitdirectory directory multiple hidden>`;
+    const body = root.querySelector('[data-role=settingsModal] .settings-body');
+    const after = body && [...body.querySelectorAll('section')].find(x => /Stem separation/.test(x.textContent));
+    if (body) body.insertBefore(section, after ? after.nextSibling : null);
+    else panel.appendChild(section);   // no settings dialog: keep the controls reachable
+    const $ = k => section.querySelector(`[data-rb=${k}]`) || panel.querySelector(`[data-rb=${k}]`);
+    const all = k => [...root.querySelectorAll(`[data-rb=${k}]`)];
+    ui = { panel, section, $, all, current: null };
     $('usb').addEventListener('click', () => $('usbInput').click());
     $('xml').addEventListener('click', () => $('xmlInput').click());
     $('music').addEventListener('click', () => $('musicInput').click());
@@ -76,7 +92,7 @@
     $('filter').addEventListener('input', () => renderTracks());
   }
 
-  function status(text) { if (ui) ui.$('status').textContent = text; }
+  function status(text) { if (ui) ui.all('status').forEach(el => { el.textContent = text; }); }
   function fail(e) { console.error(e); status('Could not read that: ' + (e && e.message ? e.message : e)); }
 
   // ---- USB / SD export ----
@@ -164,6 +180,7 @@
     const added = window.djAddTracks(playable);
     const merged = playable.length - added;
     ui.current = 0;
+    ui.panel.hidden = false;
     ui.$('body').hidden = false;
     ui.$('filter').hidden = false;
     renderLists();
