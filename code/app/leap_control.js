@@ -259,8 +259,8 @@
     const st = document.createElement('style');
     st.id = 'leapStyles';
     st.textContent = `
-.leap-panel { position: fixed; right: 12px; bottom: 12px; z-index: 50; font: 11px/1.35 'Inter', system-ui, sans-serif; color: #d9d9de;
-  background: #1f1f25; border: 1px solid #2c2c35; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); width: 250px; max-width: calc(100vw - 24px); }
+.leap-panel { position: fixed; right: 62px; bottom: 12px; z-index: 50; font: 11px/1.35 'Inter', system-ui, sans-serif; color: #d9d9de;
+  background: #1f1f25; border: 1px solid #2c2c35; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); width: 250px; max-width: calc(100vw - 74px); }
 .leap-panel * { box-sizing: border-box; }
 .leap-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: pointer; user-select: none; }
 .leap-head b { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #cfcfd6; }
