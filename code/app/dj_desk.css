@@ -579,3 +579,12 @@
 .dj-desk.fill.four .wave-wrap { min-height: 60px; }
 @media (max-height: 720px) { .dj-desk.four .jog-col { display: none; } .dj-desk.fill.four .deck-main { grid-template-columns: minmax(0, 1fr) 76px; } }
 .dj-desk.four .jog-col .tempo-btns .seg > button { padding: 0 2px; font-size: 10px; }
+
+/* deck letters: a badge on each deck and above each channel's gain knob, in the deck's accent color */
+.dj-desk .deck-letter, .dj-desk .chan-letter { display: grid; place-items: center; font-weight: 800; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px; }
+.dj-desk .deck-letter { flex: none; align-self: center; width: 22px; height: 22px; font-size: 13px; }
+.dj-desk .chan-letter { width: 22px; height: 18px; font-size: 12px; margin-bottom: 2px; }
+.dj-desk .fx-col { justify-content: flex-start; }
+.dj-desk .fx-col > :last-child:not(.chan-letter) { margin-top: auto; }
+.dj-desk .fx-col > .chan-letter { margin-bottom: 0; }
