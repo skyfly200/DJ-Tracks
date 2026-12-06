@@ -13,6 +13,21 @@
     return lo + (sec - beats[lo]) / (beats[lo + 1] - beats[lo]);
   }
 
+  // inverse of beatPos: the time of a fractional beat index, extrapolating past the ends
+  function beatTime(beats, b) {
+    const n = beats.length;
+    if (b <= 0) return beats[0] + b * (beats[1] - beats[0]);
+    if (b >= n - 1) return beats[n - 1] + (b - n + 1) * (beats[n - 1] - beats[n - 2]);
+    const i = Math.floor(b);
+    return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
+  }
+
+  // quantize: snap a time to the nearest grid step (q beats; 0 or no grid leaves it alone), never before 0
+  function snapToGrid(beats, sec, q) {
+    if (!q || !beats || beats.length < 2) return sec;
+    return Math.max(0, beatTime(beats, Math.round(beatPos(beats, sec) / q) * q));
+  }
+
   // position inside the current beat, 0 <= phase < 1
   function beatPhase(beats, sec) {
     const p = beatPos(beats, sec);
@@ -56,6 +71,6 @@
     return { state: Math.abs(ms) <= (s.lockMs == null ? 15 : s.lockMs) ? 'locked' : 'syncing', ms };
   }
 
-  const api = { beatPos, beatPhase, wrapPhase, phaseError, tempoRate, correctionFactor, jumpSeconds, syncState };
+  const api = { beatPos, beatTime, snapToGrid, beatPhase, wrapPhase, phaseError, tempoRate, correctionFactor, jumpSeconds, syncState };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BeatMatch = api;
 })(typeof window !== 'undefined' ? window : globalThis);
