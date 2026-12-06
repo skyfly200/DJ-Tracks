@@ -1,7 +1,7 @@
 /* Mixing drills (drills.js): the Drills button and the scored-exercise panel. Lives inside .dj-desk and reuses the desk tokens.
    The button sits bottom centre so it does not collide with the tutor's button (bottom left or right of the desk). */
 .dj-desk .drills-fab { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; height: 30px; padding: 0 12px; border-radius: 15px; box-shadow: 0 3px 10px rgba(0,0,0,.65); }
-.dj-desk .drills-panel { position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 50; box-sizing: border-box; width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto;
+.dj-desk .drills-panel { position: fixed; left: 14px; bottom: 78px; z-index: 75; box-sizing: border-box; width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto;
   background: var(--surface, #1b1b21); color: var(--text, #dcdce3); border: 1px solid var(--line-strong, #3c3c48); border-radius: var(--radius, 6px); box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 10px 12px; font-size: 12px; }
 .dj-desk .drills-panel[hidden] { display: none; }
 .dj-desk .drills-panel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
