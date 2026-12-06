@@ -622,3 +622,9 @@
 .dj-desk:not(.four) .deck-b .deck-foot, .dj-desk.four .deck-d .deck-foot { padding-right: 0; }
 .dj-desk .tutor-panel, .dj-desk .tutor-panel.tutor-right { position: fixed; left: 14px; right: auto; bottom: 78px; z-index: 75; max-height: 70vh; }
 .dj-desk.fill { box-sizing: border-box; padding-bottom: 62px; }  /* room for the floating menu button under the left deck */
+
+/* ---- 4 decks: slightly shorter decks, and the tempo controls (value, range, key lock) fit under the fader ---- */
+.dj-desk.fill.four .desk { grid-template-rows: repeat(2, minmax(0, 372px)); align-content: start; }
+.dj-desk.four .tempo-col .fv { display: block; }
+.dj-desk.four .tempo-col .mini { display: block; width: 100%; padding: 1px 0; font-size: 10px; line-height: 1.3; }
+.dj-desk.four .tempo-col .sqfader.tempo { min-height: 60px; }
