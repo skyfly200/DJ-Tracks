@@ -1,4 +1,4 @@
-"""Label new music files in D:\DJ Tracks with subgenres and write them to the genre tag.
+"""Label new music files in the library folder with subgenres and write them to the genre tag.
 
 Usage:
     python tag_subgenres.py              # label + tag every file not yet in the CSV
@@ -18,7 +18,7 @@ import argparse, csv, json, os, re, sys, time, urllib.request, urllib.error
 from mutagen.id3 import ID3, TCON, ID3NoHeaderError
 from mutagen.mp4 import MP4
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 RULES_PATH = os.path.join(MUSIC_DIR, 'subgenre_rules.json')
 BACKUP_PATH = os.path.join(MUSIC_DIR, 'tag_backup.json')

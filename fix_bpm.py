@@ -7,7 +7,7 @@ Usage:  python fix_bpm.py          # re-fold every track from its raw estimate
 """
 import csv, json, os, re
 
-LIB = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR as LIB
 BASIC = os.path.join(LIB, 'analysis.json')
 CSV_PATH = os.path.join(LIB, 'subgenre_sample.csv')
 

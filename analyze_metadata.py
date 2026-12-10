@@ -7,7 +7,7 @@ Usage:
 """
 import argparse, csv, json, os, re, time, urllib.parse, urllib.request, urllib.error
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 OUT_PATH = os.path.join(MUSIC_DIR, 'analysis_metadata.json')
 BASE = 'https://musicbrainz.org/ws/2'

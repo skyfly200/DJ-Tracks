@@ -9,7 +9,7 @@ from collections import Counter
 import numpy as np
 import faiss
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 OUT_PATH = os.path.join(MUSIC_DIR, 'similar_songs.json')
 K = 10
