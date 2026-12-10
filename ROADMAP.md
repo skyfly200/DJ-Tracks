@@ -88,8 +88,42 @@ settings, run downloads) have no authentication. Any web page you open could sen
 - require a per-session token that the dashboard page sends with every POST,
 - keep the server bound to localhost.
 
+Checked on 2026-12-10: a POST with `Origin: https://evil.example` still changes settings (log F2). Also, `serve_file` lets a
+folder next to the library be read when its name starts with `DJ Tracks` (for example `DJ Tracks old`), because the check is a
+plain text prefix (log F1). Compare with `LIB + os.sep` instead (S).
+
 Also: never put browser cookies or API keys in `jobs_config.json` or any committed file (the download cookies are read straight
 from the browser by yt-dlp and are not stored).
+
+## UI/UX ideas (catalog, not built)
+
+Found in the hand-test round of 2026-12-10 ([log](documentation/HAND_TESTING.md)). None of these is built yet. Most valuable
+first in each group.
+
+DJ Desk:
+
+- **Library Play never takes a deck that is on air.** With decks A and B both playing, Play on a library track replaces deck
+  A (`window.djPlay` falls back to the first deck). Send it to a stopped deck, or say "no free deck" and do nothing. (Log F3.)
+- **Lock a playing deck.** Auto and Random refuse a playing deck ("this deck is playing"), but the track picker and
+  drag-and-drop load onto it and cut the track on air. Use the same guard, or ask first, like a CDJ's load lock.
+- **Searchable track picker.** Each deck's picker is a plain list of the whole library. For a large library, a type-to-search
+  picker (reuse `library_search.js`) is faster than scrolling.
+- **One download per track load.** Each load fetches and decodes the whole MP3 a second time for the waveform envelope
+  (`loadEnvelope`). With four decks this is four full decodes in memory. Check on the PC whether loads stutter; if so, decode
+  in the worker or reuse the decoded audio.
+- **Labels for screen readers.** The rekordbox "Filter tracks" box has only a placeholder, and the mapping panel's control
+  picker has no label. Add `aria-label`s.
+
+Dashboard:
+
+- **Fix the Genres caption.** It says "Pick a style in the dropdown to move a track", but the edit is the pencil button
+  ("Edit tags"). Say "Press the pencil to edit a track's tags".
+- **Point the "No audio analysis yet" message to the Analyze page.** It tells the user to run scripts by hand; the Analyze
+  page's Run all does this.
+- **Keep playlists and tag edits outside the browser.** They live in `localStorage` only, so clearing browser data loses
+  them, and the Electron app (its own storage) does not see the ones made in Edge. Save them to a file in the library through
+  the server, or add Export and Import.
+- **Rename a playlist.** Playlists can be made, reordered and deleted, but not renamed.
 
 ## Not yet tried in a real browser or session
 
@@ -101,6 +135,9 @@ them:
 - the scratch wheel's sound, the sync-master behaviour, and the hot-cue pads,
 - adding a song to a playlist from the Song page, and the Genres page radar,
 - Run all analysis end to end with the download step switched on.
+
+The full list of checks for the DJ PC, and what passed on the cloud machine, is in
+[documentation/HAND_TESTING.md](documentation/HAND_TESTING.md).
 
 ## Housekeeping
 
