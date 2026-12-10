@@ -1,0 +1,9 @@
+{
+  "name": "dj-tracks",
+  "private": true,
+  "description": "Local DJ library tools: analysis scripts, dashboard and DJ Desk.",
+  "scripts": {
+    "check": "node --check dj_engine.js && node --check dj_midi.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

@@ -83,8 +83,11 @@ on the desk page or the dashboard. The layout is in `midi/korg_nanokontrol_studi
 - PLAY and STOP toggle play on the left and right decks. REW and FF nudge the left deck. CYCLE toggles its loop.
 - TRACK ◀ and ▶ switch between decks A/B and decks C/D (4-deck mode only).
 
-The control numbers are not in the repo. Open the MIDI panel in the bottom-right corner and press
-**Learn**, then move each control when asked (**Skip** passes one). Mappings are saved in this browser.
-**Forget mapping** clears them. The panel shows the bank and the mapped count.
+The default control numbers are the Korg Kontrol Editor layout used in `algorithmic-sketchbook` (PR 61). They are not
+checked on the hardware yet. If your unit sends different numbers, open the MIDI panel in the bottom-right corner and press
+**Learn**, then move each control when asked (**Skip** passes one). Learned numbers override the defaults and are saved in this
+browser. **Forget mapping** goes back to the defaults. The panel shows the bank and the mapped count.
+
+Run `npm test` for the preset checks (Node 18 or newer; no other dependencies).
 
 Known limits: the controller's LEDs are not driven, and buttons only act on press.

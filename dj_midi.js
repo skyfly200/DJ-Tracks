@@ -19,6 +19,13 @@
   function loadLearned() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) { return {}; } }
   function saveLearned() { try { localStorage.setItem(STORE_KEY, JSON.stringify(learned)); } catch (e) {} }
 
+  // role -> "kind:channel:number": the preset's default CC numbers, overridden by anything learned
+  function currentMap() {
+    const m = {};
+    if (preset) preset.controls.forEach(c => { if (c.cc != null) m[c.role] = keyOf('cc', preset.default_channel || 0, c.cc); });
+    return Object.assign(m, learned);
+  }
+
   function fourDeck() { const s = $('[data-role=deckCount]'); return !!s && s.value === '4'; }
   function pair() { return fourDeck() && bank === 1 ? { left: 'c', right: 'd' } : { left: 'a', right: 'b' }; }
   function deckFor(side) { return pair()[side]; }
@@ -94,7 +101,8 @@
 
     if (learnIndex >= 0) {
       const role = preset.controls[learnIndex].role;
-      const taken = Object.keys(learned).find(r => learned[r] === key);
+      const map = currentMap();
+      const taken = Object.keys(map).find(r => r !== role && map[r] === key);
       if (taken || (kind === 'cc' && val === 0 && !CONTINUOUS.test(role))) return;
       learned[role] = key; saveLearned();
       learnIndex = nextUnlearned(learnIndex);
@@ -102,14 +110,16 @@
       return;
     }
 
-    const role = Object.keys(learned).find(r => learned[r] === key);
+    const map = currentMap();
+    const role = Object.keys(map).find(r => map[r] === key);
     if (!role) return;
     if (CONTINUOUS.test(role)) act(role, val / 127);
     else if (val >= 64 || kind === 'note') act(role);
   }
 
   function nextUnlearned(from) {
-    for (let i = from + 1; i < preset.controls.length; i++) if (!learned[preset.controls[i].role]) return i;
+    const map = currentMap();
+    for (let i = from + 1; i < preset.controls.length; i++) if (!map[preset.controls[i].role]) return i;
     return -1;
   }
 
@@ -135,6 +145,7 @@
     box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:50;width:290px;padding:10px 12px;border-radius:10px;' +
       'background:#12121c;border:1px solid #2a2a40;color:#e8e8f5;font:12px/1.4 Inter,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';
     box.innerHTML = '<div style="font-weight:600;margin-bottom:4px">MIDI · Korg nanoKONTROL Studio</div>' +
+      '<div style="opacity:.6;font-size:11px">Default layout: Kontrol Editor CC map (not yet checked on hardware)</div>' +
       '<div data-m="status" style="opacity:.85"></div>' +
       '<div data-m="bank" style="margin-top:4px"></div>' +
       '<div data-m="learn" style="margin-top:6px;min-height:16px;color:#39ff88"></div>' +
@@ -152,7 +163,7 @@
     panel.skip.addEventListener('click', () => { learnIndex = nextUnlearned(learnIndex); refreshPanel(); });
     panel.stop.addEventListener('click', () => { learnIndex = -1; refreshPanel(); });
     box.querySelector('[data-m=forget]').addEventListener('click', () => {
-      if (!confirm('Forget all learned Korg controls in this browser?')) return;
+      if (!confirm('Forget learned overrides and go back to the default layout?')) return;
       learned = {}; learnIndex = -1; saveLearned(); refreshPanel();
     });
     root.appendChild(box);
@@ -160,7 +171,8 @@
 
   function refreshPanel() {
     if (!panel.box || !preset) return;
-    const total = preset.controls.length, done = preset.controls.filter(c => learned[c.role]).length;
+    const map = currentMap();
+    const total = preset.controls.length, done = preset.controls.filter(c => map[c.role]).length;
     if (!access) panel.status.textContent = navigator.requestMIDIAccess ? 'Waiting for MIDI access…' : 'Web MIDI is not available in this browser. Use Chrome or Edge.';
     else if (!port) panel.status.textContent = 'Controller not found. Connect the nanoKONTROL Studio, then reload.';
     else panel.status.textContent = `Connected: ${port.name} · mapped ${done} of ${total}`;
