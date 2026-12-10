@@ -543,6 +543,7 @@
 
 <script src="music_data.js"></script>
 <script src="dj_engine.js"></script>
+<script src="dj_midi.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vuetify@3.7.5/dist/vuetify.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -1433,7 +1434,7 @@ createApp({
       if (!m || !window.initDjDesk) return;
       fetch('dj_desk_markup.html', { cache: 'no-store' })
         .then(r => r.text())
-        .then(html => { m.innerHTML = html; window.initDjDesk(m); })
+        .then(html => { m.innerHTML = html; window.initDjDesk(m); if (window.initDjMidi) window.initDjMidi(m); })
         .catch(() => { m.textContent = 'DJ desk needs the local server (dashboard_server.py).'; });
     }
 

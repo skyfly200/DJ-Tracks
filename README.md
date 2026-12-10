@@ -71,3 +71,20 @@ Most steps are resumable and accept `--limit N` for a test run.
 - The download job has no command configured (`jobs_config.json`).
 - The server's job-status check uses `tasklist`, so it only works on Windows.
 - `wave_worker.js` is not referenced by anything.
+
+## MIDI controller (Korg nanoKONTROL Studio)
+
+`dj_midi.js` maps the controller to the DJ Desk through the Web MIDI API. It works in Chrome or Edge,
+on the desk page or the dashboard. The layout is in `midi/korg_nanokontrol_studio.json`.
+
+- Faders 1–4: channel volume and tempo for the left and right decks. Fader 5: crossfader. Fader 9: master.
+- Knobs 1–8: EQ (high, mid, low) and FX amount for each deck. Knob 9: cue (monitor) level.
+- S1–S4: cue and sync. M1–M8: hot cues 1–4 for each deck. R1–R8: loop in, loop out, 4-beat loop, clear.
+- PLAY and STOP toggle play on the left and right decks. REW and FF nudge the left deck. CYCLE toggles its loop.
+- TRACK ◀ and ▶ switch between decks A/B and decks C/D (4-deck mode only).
+
+The control numbers are not in the repo. Open the MIDI panel in the bottom-right corner and press
+**Learn**, then move each control when asked (**Skip** passes one). Mappings are saved in this browser.
+**Forget mapping** clears them. The panel shows the bank and the mapped count.
+
+Known limits: the controller's LEDs are not driven, and buttons only act on press.

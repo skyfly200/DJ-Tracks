@@ -16,12 +16,14 @@
 <div id="mount"></div>
 <script src="music_data.js"></script>
 <script src="dj_engine.js"></script>
+<script src="dj_midi.js"></script>
 <script>
   fetch('dj_desk_markup.html', { cache: 'no-store' })
     .then(r => r.text())
     .then(html => {
       document.getElementById('mount').innerHTML = html;
       window.initDjDesk(document.getElementById('mount'));
+      if (window.initDjMidi) window.initDjMidi(document.getElementById('mount'));
     });
 </script>
 </body>
