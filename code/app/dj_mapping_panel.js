@@ -39,6 +39,8 @@
     }
     const fxSel = el.closest('select.fxType');
     if (fxSel) return `deck.${fxSel.dataset.fx}.fx.next`;
+    const ms = el.closest('[data-ms]');
+    if (ms) { const ch = ms.closest('.chan'); const m = ch && ch.className.match(/\bchan-([a-d])\b/); return m ? `deck.${m[1]}.${ms.dataset.ms}` : null; }
     const deckEl = el.closest('.deck[data-deck-id]');
     if (!deckEl) return null;
     const d = deckEl.dataset.deckId, P = `deck.${d}.`;
@@ -52,7 +54,7 @@
     const map = {
       play: 'play', cuePoint: 'cuePoint', cue: 'pfl', sync: 'sync', keylock: 'keylock', tempoRange: 'tempoRange', hold: 'bend.up',
       loopIn: 'loop.in', loopOut: 'loop.out', loopToggle: 'loop.toggle', loopClear: 'loop.clear', loopHalve: 'loop.halve',
-      loopDouble: 'loop.double', stems: 'stems',
+      loopDouble: 'loop.double', stems: 'stems', eject: 'eject',
     };
     if (act === 'nudge') return P + (Number(b.dataset.d) < 0 ? 'nudge.back' : 'nudge.fwd');
     if (act === 'loopBeat') return P + 'loop.beat.' + b.dataset.beats;
@@ -98,7 +100,41 @@
     const banner = document.createElement('div');
     banner.className = 'learn-banner';
     banner.hidden = true;
+    banner.innerHTML = '<span class="lb-grip" title="Drag to move this box. Double-click to put it back over the mixer." aria-hidden="true">&#10303;</span><span class="lb-body"></span>';
     root.appendChild(banner);
+    // the learn box floats over the middle of the mixer faders (clear of the crossfader); drag it anywhere, double-click the grip to reset
+    const POS_KEY = 'djLearnBannerPos';
+    const readPos = () => { try { const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch (e) { return null; } };
+    const clampPos = (x, y) => {
+      const w = banner.offsetWidth || 300, h = banner.offsetHeight || 40;
+      return { x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) };
+    };
+    const defaultPos = () => {
+      const w = banner.offsetWidth || 300, h = banner.offsetHeight || 40;
+      const mix = root.querySelector('.mix-grid') || root.querySelector('.mixer');
+      const r = mix && mix.getBoundingClientRect();
+      if (r && r.width) return { x: r.left + r.width / 2 - w / 2, y: r.top + r.height * 0.5 - h / 2 };
+      return { x: window.innerWidth / 2 - w / 2, y: window.innerHeight / 3 };
+    };
+    const placeBanner = () => {
+      if (banner.hidden) return;
+      const p = readPos() || defaultPos(), c = clampPos(p.x, p.y);
+      banner.style.left = c.x + 'px'; banner.style.top = c.y + 'px';
+    };
+    const grip = banner.querySelector('.lb-grip');
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const r = banner.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      try { grip.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+      const move = ev => { const c = clampPos(ev.clientX - dx, ev.clientY - dy); banner.style.left = c.x + 'px'; banner.style.top = c.y + 'px'; };
+      const up = () => {
+        grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ x: parseFloat(banner.style.left) || 0, y: parseFloat(banner.style.top) || 0 })); } catch (err) { /* private mode */ }
+      };
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    });
+    grip.addEventListener('dblclick', () => { try { localStorage.removeItem(POS_KEY); } catch (err) { /* private mode */ } placeBanner(); });
+    window.addEventListener('resize', placeBanner);
     const $ = k => dlg.querySelector(`[data-m=${k}]`);
     const labelOf = id => { const d = C.list().find(x => x.id === id); return d ? d.label : id; };
 
@@ -174,11 +210,12 @@
     }
     function showBanner(extra) {
       const st = C.learnState();
-      banner.innerHTML = (extra ? `<span class="ok">${esc(extra)}</span> ` : '') +
+      banner.querySelector('.lb-body').innerHTML = (extra ? `<span class="ok">${esc(extra)}</span> ` : '') +
         (st.target ? `Now move or press a control for <b>${esc(labelOf(st.target))}</b>.`
                    : 'Learn: click a control on the desk.') +
         ' <button data-m="done">Done</button>';
       banner.querySelector('[data-m=done]').addEventListener('click', () => { setLearning(false); openPanel(); });
+      placeBanner();
     }
     C.on('learn', st => {
       desk.querySelectorAll('.learn-target').forEach(el => el.classList.remove('learn-target'));

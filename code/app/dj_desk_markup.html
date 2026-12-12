@@ -14,17 +14,17 @@
               <select class="trackpick" data-deck="a" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
               <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
+              <button class="ghost fill-btn eject-btn" data-act="eject" title="Clear this deck: unload the track (stop it first)" aria-label="Clear this deck">&#9167;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
             <div class="fill-why" data-f="fillWhy" aria-live="polite"></div>
             <canvas class="overview" data-f="overview"></canvas>
-            <div class="wave-wrap">
+            <div class="wave-wrap" title="Waveform: drag to pan, scroll to zoom, click to seek">
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
@@ -42,11 +42,12 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateA"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateA">
+            <input type="range" hidden min="0.75" max="1.25" step="0.001" value="1" data-p="rate" data-role="rateA">
             <div class="fv" data-f="rateVal">0%</div>
-            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±25%, ±50%">±25%</button>
             <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
+          <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><div class="pads"></div></div>
         </div>
         <div class="deck-foot">
           <div class="ctl-group grp-transport" role="group" aria-label="Transport">
@@ -94,6 +95,7 @@
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volA" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volA">0.0 dB</div>
+            <div class="ms-row"><button type="button" data-ms="mute" aria-pressed="false" aria-label="Mute channel A" title="Mute channel A in the mains (the headphone cue still hears it)">M</button><button type="button" data-ms="solo" aria-pressed="false" aria-label="Solo channel A" title="Solo channel A: the mains play only soloed channels (the headphone cue is unchanged)">S</button></div>
           </div>
 
           <div class="chan chan-c">
@@ -110,6 +112,7 @@
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volC" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volC">0.0 dB</div>
+            <div class="ms-row"><button type="button" data-ms="mute" aria-pressed="false" aria-label="Mute channel C" title="Mute channel C in the mains (the headphone cue still hears it)">M</button><button type="button" data-ms="solo" aria-pressed="false" aria-label="Solo channel C" title="Solo channel C: the mains play only soloed channels (the headphone cue is unchanged)">S</button></div>
           </div>
 
           <div class="chan master">
@@ -146,6 +149,7 @@
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volB" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volB">0.0 dB</div>
+            <div class="ms-row"><button type="button" data-ms="mute" aria-pressed="false" aria-label="Mute channel B" title="Mute channel B in the mains (the headphone cue still hears it)">M</button><button type="button" data-ms="solo" aria-pressed="false" aria-label="Solo channel B" title="Solo channel B: the mains play only soloed channels (the headphone cue is unchanged)">S</button></div>
           </div>
 
           <div class="chan chan-d">
@@ -162,6 +166,7 @@
               <input type="range" hidden min="-40" max="12" step="0.1" value="0" data-role="volD" title="0 dB is unity gain; boost up to +12 dB">
             </div>
             <div class="fv" data-f="volD">0.0 dB</div>
+            <div class="ms-row"><button type="button" data-ms="mute" aria-pressed="false" aria-label="Mute channel D" title="Mute channel D in the mains (the headphone cue still hears it)">M</button><button type="button" data-ms="solo" aria-pressed="false" aria-label="Solo channel D" title="Solo channel D: the mains play only soloed channels (the headphone cue is unchanged)">S</button></div>
           </div>
         </div>
         <div class="xf-row">
@@ -321,17 +326,17 @@
               <select class="trackpick" data-deck="b" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
               <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
+              <button class="ghost fill-btn eject-btn" data-act="eject" title="Clear this deck: unload the track (stop it first)" aria-label="Clear this deck">&#9167;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
             <div class="fill-why" data-f="fillWhy" aria-live="polite"></div>
             <canvas class="overview" data-f="overview"></canvas>
-            <div class="wave-wrap">
+            <div class="wave-wrap" title="Waveform: drag to pan, scroll to zoom, click to seek">
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
@@ -349,11 +354,12 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateB"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateB">
+            <input type="range" hidden min="0.75" max="1.25" step="0.001" value="1" data-p="rate" data-role="rateB">
             <div class="fv" data-f="rateVal">0%</div>
-            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±25%, ±50%">±25%</button>
             <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
+          <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><div class="pads"></div></div>
         </div>
         <div class="deck-foot">
           <div class="ctl-group grp-transport" role="group" aria-label="Transport">
@@ -394,17 +400,17 @@
               <select class="trackpick" data-deck="c" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
               <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
+              <button class="ghost fill-btn eject-btn" data-act="eject" title="Clear this deck: unload the track (stop it first)" aria-label="Clear this deck">&#9167;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
             <div class="fill-why" data-f="fillWhy" aria-live="polite"></div>
             <canvas class="overview" data-f="overview"></canvas>
-            <div class="wave-wrap">
+            <div class="wave-wrap" title="Waveform: drag to pan, scroll to zoom, click to seek">
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
@@ -422,11 +428,12 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateC"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateC">
+            <input type="range" hidden min="0.75" max="1.25" step="0.001" value="1" data-p="rate" data-role="rateC">
             <div class="fv" data-f="rateVal">0%</div>
-            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±25%, ±50%">±25%</button>
             <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
+          <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><div class="pads"></div></div>
         </div>
         <div class="deck-foot">
           <div class="ctl-group grp-transport" role="group" aria-label="Transport">
@@ -467,17 +474,17 @@
               <select class="trackpick" data-deck="d" title="Click to choose a track for this deck"></select>
               <button class="ghost fill-btn" data-act="autofill" title="Auto: load the best matched next track onto this deck (key, tempo and energy). Does not start playback.">Auto</button>
               <button class="ghost fill-btn" data-act="randomfill" title="Random: load a random track onto this deck (skips tracks already on a deck and recent picks). Does not start playback." aria-label="Random track">&#127922;</button>
+              <button class="ghost fill-btn eject-btn" data-act="eject" title="Clear this deck: unload the track (stop it first)" aria-label="Clear this deck">&#9167;</button>
               <span class="track-name" data-f="name" hidden>Nothing loaded</span>
               <span class="track-sub" data-f="sub"></span>
               <span class="mono small" data-f="time">0:00 / 0:00</span>
             </div>
             <div class="fill-why" data-f="fillWhy" aria-live="polite"></div>
             <canvas class="overview" data-f="overview"></canvas>
-            <div class="wave-wrap">
+            <div class="wave-wrap" title="Waveform: drag to pan, scroll to zoom, click to seek">
               <canvas class="wave" data-f="wave"></canvas>
               <div class="zoom-float"><button data-act="zoomIn" title="Zoom in on the waveform (or scroll the mouse wheel over it)">+</button><button data-act="zoomOut" title="Zoom out of the waveform">−</button><button data-act="zoomFit" title="Fit the whole track in the waveform view (or double-click it)">Fit</button></div>
             </div>
-            <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><span class="hint wave-hint">drag pan · wheel zoom · click seek</span><div class="pads"></div></div>
           </div>
           <div class="jog-col">
             <div class="sync-shift" data-f="shift" title="Tempo shift from the track's original BPM, as a percentage and in BPM">0.0% · -- BPM</div>
@@ -495,11 +502,12 @@
             <div class="readout" data-f="bpm" title="Current tempo in BPM">--.-</div>
             <div class="fl">Tempo</div>
             <div class="sqfader tempo" data-for="rateD"><div class="sqtrack"></div><div class="sqh"></div></div>
-            <input type="range" hidden min="0.84" max="1.16" step="0.001" value="1" data-p="rate" data-role="rateD">
+            <input type="range" hidden min="0.75" max="1.25" step="0.001" value="1" data-p="rate" data-role="rateD">
             <div class="fv" data-f="rateVal">0%</div>
-            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±50%">±16%</button>
+            <button class="mini" data-act="tempoRange" title="Tempo fader range: click to cycle ±8%, ±16%, ±25%, ±50%">±25%</button>
             <button class="mini on" data-act="keylock" title="Key lock: keep the key when the tempo changes. Off = pitch follows tempo like vinyl">Key</button>
           </div>
+          <div class="zoom-row"><label class="quant" title="Quantize: snap seeking, hot cues and loops to the beat grid">Snap <select data-role="quant" aria-label="Quantize grid"><option value="0">Off</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">Beat</option><option value="4">Bar</option></select></label><button class="stems-btn" data-act="stems" title="Separate vocals, drums, bass and other into stems you can mute (runs once per track, takes a few minutes)">Stems</button><div class="stem-row" data-f="stemRow" hidden><button class="on" data-stem="vocals" title="Mute or unmute the vocals stem">Vocals</button><button class="on" data-stem="drums" title="Mute or unmute the drums stem">Drums</button><button class="on" data-stem="bass" title="Mute or unmute the bass stem">Bass</button><button class="on" data-stem="other" title="Mute or unmute the other stem">Other</button></div><span class="hint stem-status" data-f="stemStatus"></span><div class="pads"></div></div>
         </div>
         <div class="deck-foot">
           <div class="ctl-group grp-transport" role="group" aria-label="Transport">
