@@ -581,7 +581,7 @@
 .dj-desk.four button.play, .dj-desk.fill.four .deck-foot button.play { min-height: 26px; width: 44px; }
 .dj-desk.four .deck-foot .loop-toggle { min-width: 0; }
 .dj-desk.fill.four .wave-wrap { min-height: 60px; }
-@media (max-height: 720px) { .dj-desk.four .jog-col { display: none; } .dj-desk.fill.four .deck-main { grid-template-columns: minmax(0, 1fr) 76px; } }
+@media (max-height: 720px) { .dj-desk.four .jog-wrap { display: none; } }
 .dj-desk.four .jog-col .tempo-btns .seg > button { padding: 0 2px; font-size: 10px; }
 
 /* deck letters: a badge on each deck and above each channel's gain knob, in the deck's accent color */
@@ -598,16 +598,17 @@
 .dj-desk .crown-btn { padding-left: 6px; padding-right: 6px; line-height: 1; }
 .dj-desk .chan.master .fl .crown { width: 16px; height: 16px; color: #ffab38; }
 
-/* ---- BPM buttons: four corner caps that complete the square around the scratch wheel (each is the square's corner minus the wheel's circle) ---- */
-.dj-desk .jog-wrap .jog { inset: 14%; }
-.dj-desk .jog-wrap .bpm-corner { width: 49%; height: 49%; border: 0; border-radius: 0; box-shadow: none; z-index: 2;
+/* ---- BPM buttons: four corner caps that complete the square around the scratch wheel (each is the square's corner minus the wheel's circle).
+   The wheel's circle touches the square's edges, so each cap runs out to a fine point on the edge with no flat strip. ---- */
+.dj-desk .jog-wrap .jog { inset: 2%; }
+.dj-desk .jog-wrap .bpm-corner { width: 50%; height: 50%; border: 0; border-radius: 0; box-shadow: none; z-index: 2;
   background: linear-gradient(var(--cap-from), var(--cap-to)); display: flex; font-size: 11px; font-weight: 600; }
 .dj-desk .jog-wrap .bpm-corner:hover { background: linear-gradient(#4a4a56, #393944); }
 .dj-desk .jog-wrap .bpm-corner:active { transform: none; filter: brightness(.8); }
-.dj-desk .jog-wrap .bpm-corner.tl { clip-path: polygon(0.0% 0.0%, 100.0% 0.0%, 100.0% 24.0%, 92.6% 24.4%, 85.2% 25.5%, 77.9% 27.3%, 70.9% 29.8%, 64.2% 33.0%, 57.8% 36.8%, 51.8% 41.3%, 46.3% 46.3%, 41.3% 51.8%, 36.8% 57.8%, 33.0% 64.2%, 29.8% 70.9%, 27.3% 77.9%, 25.5% 85.2%, 24.4% 92.6%, 24.0% 100.0%, 0.0% 100.0%); align-items: flex-start; justify-content: flex-start; padding: 10% 0 0 10%; }
-.dj-desk .jog-wrap .bpm-corner.tr { clip-path: polygon(100.0% 0.0%, 0.0% 0.0%, 0.0% 24.0%, 7.4% 24.4%, 14.8% 25.5%, 22.1% 27.3%, 29.1% 29.8%, 35.8% 33.0%, 42.2% 36.8%, 48.2% 41.3%, 53.7% 46.3%, 58.7% 51.8%, 63.2% 57.8%, 67.0% 64.2%, 70.2% 70.9%, 72.7% 77.9%, 74.5% 85.2%, 75.6% 92.6%, 76.0% 100.0%, 100.0% 100.0%); align-items: flex-start; justify-content: flex-end; padding: 10% 10% 0 0; }
-.dj-desk .jog-wrap .bpm-corner.bl { clip-path: polygon(0.0% 100.0%, 100.0% 100.0%, 100.0% 76.0%, 92.6% 75.6%, 85.2% 74.5%, 77.9% 72.7%, 70.9% 70.2%, 64.2% 67.0%, 57.8% 63.2%, 51.8% 58.7%, 46.3% 53.7%, 41.3% 48.2%, 36.8% 42.2%, 33.0% 35.8%, 29.8% 29.1%, 27.3% 22.1%, 25.5% 14.8%, 24.4% 7.4%, 24.0% 0.0%, 0.0% 0.0%); align-items: flex-end; justify-content: flex-start; padding: 0 0 10% 10%; }
-.dj-desk .jog-wrap .bpm-corner.br { clip-path: polygon(100.0% 100.0%, 0.0% 100.0%, 0.0% 76.0%, 7.4% 75.6%, 14.8% 74.5%, 22.1% 72.7%, 29.1% 70.2%, 35.8% 67.0%, 42.2% 63.2%, 48.2% 58.7%, 53.7% 53.7%, 58.7% 48.2%, 63.2% 42.2%, 67.0% 35.8%, 70.2% 29.1%, 72.7% 22.1%, 74.5% 14.8%, 75.6% 7.4%, 76.0% 0.0%, 100.0% 0.0%); align-items: flex-end; justify-content: flex-end; padding: 0 10% 10% 0; }
+.dj-desk .jog-wrap .bpm-corner.tl { clip-path: polygon(0.0% 0.0%, 100.0% 0.0%, 91.3% 0.4%, 82.6% 1.5%, 74.1% 3.4%, 65.8% 6.0%, 57.7% 9.4%, 50.0% 13.4%, 42.6% 18.1%, 35.7% 23.4%, 29.3% 29.3%, 23.4% 35.7%, 18.1% 42.6%, 13.4% 50.0%, 9.4% 57.7%, 6.0% 65.8%, 3.4% 74.1%, 1.5% 82.6%, 0.4% 91.3%, 0.0% 100.0%); align-items: flex-start; justify-content: flex-start; padding: 7% 0 0 7%; }
+.dj-desk .jog-wrap .bpm-corner.tr { clip-path: polygon(100.0% 0.0%, 0.0% 0.0%, 8.7% 0.4%, 17.4% 1.5%, 25.9% 3.4%, 34.2% 6.0%, 42.3% 9.4%, 50.0% 13.4%, 57.4% 18.1%, 64.3% 23.4%, 70.7% 29.3%, 76.6% 35.7%, 81.9% 42.6%, 86.6% 50.0%, 90.6% 57.7%, 94.0% 65.8%, 96.6% 74.1%, 98.5% 82.6%, 99.6% 91.3%, 100.0% 100.0%); align-items: flex-start; justify-content: flex-end; padding: 7% 7% 0 0; }
+.dj-desk .jog-wrap .bpm-corner.bl { clip-path: polygon(0.0% 100.0%, 100.0% 100.0%, 91.3% 99.6%, 82.6% 98.5%, 74.1% 96.6%, 65.8% 94.0%, 57.7% 90.6%, 50.0% 86.6%, 42.6% 81.9%, 35.7% 76.6%, 29.3% 70.7%, 23.4% 64.3%, 18.1% 57.4%, 13.4% 50.0%, 9.4% 42.3%, 6.0% 34.2%, 3.4% 25.9%, 1.5% 17.4%, 0.4% 8.7%, 0.0% 0.0%); align-items: flex-end; justify-content: flex-start; padding: 0 0 7% 7%; }
+.dj-desk .jog-wrap .bpm-corner.br { clip-path: polygon(100.0% 100.0%, 0.0% 100.0%, 8.7% 99.6%, 17.4% 98.5%, 25.9% 96.6%, 34.2% 94.0%, 42.3% 90.6%, 50.0% 86.6%, 57.4% 81.9%, 64.3% 76.6%, 70.7% 70.7%, 76.6% 64.3%, 81.9% 57.4%, 86.6% 50.0%, 90.6% 42.3%, 94.0% 34.2%, 96.6% 25.9%, 98.5% 17.4%, 99.6% 8.7%, 100.0% 0.0%); align-items: flex-end; justify-content: flex-end; padding: 0 7% 7% 0; }
 .dj-desk .jog-wrap .bpm-corner.tl, .dj-desk .jog-wrap .bpm-corner.tr { --cap-from: #3a3a44; --cap-to: #2c2c35; }
 .dj-desk .jog-wrap .bpm-corner.bl, .dj-desk .jog-wrap .bpm-corner.br { --cap-from: #2e2e37; --cap-to: #24242b; }
 
@@ -624,7 +625,39 @@
 .dj-desk.fill { box-sizing: border-box; padding-bottom: 62px; }  /* room for the floating menu button under the left deck */
 
 /* ---- 4 decks: slightly shorter decks, and the tempo controls (value, range, key lock) fit under the fader ---- */
-.dj-desk.fill.four .desk { grid-template-rows: repeat(2, minmax(0, 372px)); align-content: start; }
+.dj-desk.fill.four .desk { grid-template-rows: repeat(2, auto); align-content: start; }
 .dj-desk.four .tempo-col .fv { display: block; }
 .dj-desk.four .tempo-col .mini { display: block; width: 100%; padding: 1px 0; font-size: 10px; line-height: 1.3; }
 .dj-desk.four .tempo-col .sqfader.tempo { min-height: 60px; }
+
+/* ---- compact decks: Snap, Stems and the hot cue pads sit under the tempo block (scratch wheel + tempo fader),
+   and the waveform only fills the height that block needs, so a deck is no taller than its controls ---- */
+.dj-desk .deck-main > .wave-col { grid-column: 1; grid-row: 1 / span 2; }
+.dj-desk .deck-main > .jog-col { grid-column: 2; grid-row: 1; }
+.dj-desk .deck-main > .tempo-col { grid-column: 3; grid-row: 1; }
+.dj-desk .deck-main > .zoom-row { grid-column: 2 / span 2; grid-row: 2; align-self: end; min-width: 0; }
+.dj-desk .deck-main { grid-template-rows: auto auto; row-gap: 4px; }
+.dj-desk .deck-main > .zoom-row .pads { margin-left: auto; }
+.dj-desk .deck-main > .zoom-row .stem-row { flex-wrap: wrap; }
+.dj-desk .wave-col > .wave-wrap { flex: 1 1 0; min-height: 60px; }
+.dj-desk:not(.fill) canvas.wave, .dj-desk.four canvas.wave, .dj-desk:not(.fill).four canvas.wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dj-desk.four .deck-main, .dj-desk.fill.four .deck-main { flex: none; }
+.dj-desk.fill.four .wave-wrap { min-height: 50px; }
+
+/* the Clear (eject) button beside Auto and Random */
+.dj-desk .track-line .eject-btn { font-size: 13px; }
+
+/* channel mute and solo, under each channel fader; they only change the mains, the headphone cue still hears the deck */
+.dj-desk .chan .ms-row { display: flex; gap: 3px; width: 100%; justify-content: center; flex: none; }
+.dj-desk .chan .ms-row button { flex: 1 1 0; max-width: 34px; min-width: 0; min-height: 20px; padding: 0; font-size: 11px; font-weight: 700; line-height: 1.6; }
+.dj-desk .chan .ms-row button[data-ms=mute].on { background: linear-gradient(#ff5a4e, #c62f24); color: #1a0402; border-color: #6a120c; }
+.dj-desk .chan .ms-row button[data-ms=solo].on { background: linear-gradient(#ffe066, #e0b800); color: #1a1400; border-color: #6e5a00; }
+.dj-desk .chan.silenced .fader-wrap, .dj-desk .chan.silenced .eq { opacity: .45; }
+.dj-desk.learning .chan .ms-row button { outline: 1px dashed rgba(255,176,32,.55); outline-offset: 1px; cursor: crosshair; }
+
+/* the MIDI learn box: placed by dj_mapping_panel.js over the middle of the mixer faders, and movable by its grip */
+.dj-desk .learn-banner { left: 50%; top: 40%; bottom: auto; transform: none; display: flex; align-items: center; gap: 8px;
+                         max-width: min(380px, calc(100vw - 32px)); padding: 6px 10px 6px 4px; font-size: 13px; }
+.dj-desk .learn-banner[hidden] { display: none; }
+.dj-desk .learn-banner .lb-grip { flex: none; cursor: move; touch-action: none; user-select: none; padding: 2px 4px; color: #ffb020; font-size: 16px; line-height: 1; }
+.dj-desk .learn-banner .lb-body { min-width: 0; }

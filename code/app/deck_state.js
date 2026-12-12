@@ -18,7 +18,10 @@
   const VERSION = 1;
   const DECK_IDS = ['a', 'b', 'c', 'd'];
   const BANDS = ['low', 'mid', 'high'];
-  const TEMPO_RANGES = [0.08, 0.16, 0.5];
+  const TEMPO_RANGES = [0.08, 0.16, 0.25, 0.5];
+  const TEMPO_RANGE_DEFAULT = 0.25;
+  // tempoRangeV 2 marks a range the DJ chose after the default widened from ±16% to ±25%; older saves start on the new default
+  const TEMPO_RANGE_V = 2;
   const FX_TYPES_MAX_LEN = 24;
 
   // a finite number clamped to [lo, hi]; anything else gives the fallback
@@ -37,7 +40,8 @@
     const out = {
       file: typeof d.file === 'string' && d.file ? d.file : null,   // null = an empty deck (its settings still restore)
       pos: num(d.pos, 0, 1e5, 0),
-      tempoRange: TEMPO_RANGES.includes(d.tempoRange) ? d.tempoRange : 0.16,
+      tempoRange: d.tempoRangeV === TEMPO_RANGE_V && TEMPO_RANGES.includes(d.tempoRange) ? d.tempoRange : TEMPO_RANGE_DEFAULT,
+      tempoRangeV: TEMPO_RANGE_V,
       rate: 0,
       keylock: d.keylock === undefined ? true : bool(d.keylock),
       gain: num(d.gain, -12, 12, 0),

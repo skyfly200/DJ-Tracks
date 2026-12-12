@@ -5,7 +5,7 @@ const DS = require('../deck_state.js');
 
 const mem = (init) => { const m = new Map(Object.entries(init || {})); return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 const good = () => ({
-  decks: { a: { file: 'x.mp3', pos: 42.5, rate: 1.05, tempoRange: 0.16, keylock: false, gain: 3, eq: { low: -2, mid: 0, high: 4 }, kill: { low: true, mid: false, high: false },
+  decks: { a: { file: 'x.mp3', pos: 42.5, rate: 1.05, tempoRange: 0.16, tempoRangeV: 2, keylock: false, gain: 3, eq: { low: -2, mid: 0, high: 4 }, kill: { low: true, mid: false, high: false },
     filter: -0.4, fx: 0.3, fxType: 'Echo', vol: -6, loop: { inT: 10, outT: 20, on: true } } },
   xfader: 0.25, master: -3,
 });
@@ -39,13 +39,14 @@ test('bad fields are dropped or clamped, never passed through', () => {
   const s = DS.sanitize(raw);
   assert.deepEqual(Object.keys(s.decks), ['a', 'c']);           // b is not an object, e is not a deck id
   const a = s.decks.a;
-  assert.equal(a.file, null); assert.equal(a.pos, 0); assert.equal(a.tempoRange, 0.16); assert.equal(a.rate, 1.16);
+  assert.equal(a.file, null); assert.equal(a.pos, 0); assert.equal(a.tempoRange, 0.25); assert.equal(a.rate, 1.25);
   assert.equal(a.keylock, false); assert.equal(a.gain, 12); assert.deepEqual(a.eq, { low: 0, mid: 12, high: 0 });
   assert.deepEqual(a.kill, { low: false, mid: false, high: false });
   assert.equal(a.filter, 0); assert.equal(a.fx, 0); assert.equal(a.fxType, null); assert.equal(a.vol, 12);
   assert.deepEqual(a.loop, { inT: null, outT: null, on: false });   // out before in is no loop
   assert.equal(s.xfader, 1); assert.equal(s.master, null);
-  assert.equal(s.decks.c.rate, 1.16);                              // clamped to the deck's own tempo range
+  assert.equal(s.decks.c.tempoRange, 0.25);                       // a save from before the wider default starts on ±25%
+  assert.equal(s.decks.c.rate, 1.2);                               // clamped to the deck's own tempo range
 });
 
 test('an old or missing field falls back to a default: key lock defaults on', () => {
@@ -59,4 +60,12 @@ test('save skips the write when nothing changed', () => {
   assert.equal(store.save(good()), true); assert.equal(store.save(good()), false);
   const g = good(); g.decks.a.pos = 43;
   assert.equal(store.save(g), true); assert.equal(writes, 2);
+});
+
+test('the tempo range defaults to ±25%; a range chosen since the change is kept, older saves move to the default', () => {
+  assert.equal(DS.sanitize({ v: 1, decks: { a: { file: 'x.mp3' } } }).decks.a.tempoRange, 0.25);
+  assert.equal(DS.sanitize({ v: 1, decks: { a: { tempoRange: 0.08, tempoRangeV: 2 } } }).decks.a.tempoRange, 0.08);
+  assert.equal(DS.sanitize({ v: 1, decks: { a: { tempoRange: 0.5, tempoRangeV: 2, rate: 1.4 } } }).decks.a.rate, 1.4);
+  assert.equal(DS.sanitize({ v: 1, decks: { a: { tempoRange: 0.16 } } }).decks.a.tempoRange, 0.25);
+  assert.equal(DS.sanitize({ v: 1, decks: { a: { tempoRange: 0.16, tempoRangeV: 2, rate: 1.3 } } }).decks.a.rate, 1.16);
 });

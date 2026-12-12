@@ -9,7 +9,8 @@
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
   let limiter = null, postMaster = null, micGain = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
-  const TEMPO_RANGES = [0.08, 0.16, 0.5];        // tempo fader range: ±8%, ±16%, ±50%
+  const TEMPO_RANGES = [0.08, 0.16, 0.25, 0.5];  // tempo fader range: ±8%, ±16%, ±25%, ±50%
+  const TEMPO_RANGE_DEFAULT = 0.25;               // wide enough to match two tracks that are far apart in BPM
   const BEATJUMP_BEATS = 4;
   const BANDS = ['low', 'mid', 'high'];
 
@@ -139,13 +140,15 @@
     const trim = ctx.createGain();
     const direct = ctx.createGain();   // the unseparated track; muted while stems replace it
     src.connect(direct); direct.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(lpf); lpf.connect(hpf); hpf.connect(fxIn);
-    fxIn.connect(dryG); dryG.connect(out); out.connect(xfade[id]); out.connect(cue); cue.connect(cueBus);
+    // mute / solo sit after the channel fader, before the crossfader: they silence the mains only, the headphone cue still hears the deck
+    const muteG = ctx.createGain(); muteG.gain.value = 1;
+    fxIn.connect(dryG); dryG.connect(out); out.connect(muteG); muteG.connect(xfade[id]); out.connect(cue); cue.connect(cueBus);
     const meter = ctx.createAnalyser(); meter.fftSize = 512; out.connect(meter);   // per-channel VU source
     const fx = {};
     FX_TYPES.forEach(t => { fx[t] = buildEffect(t, fxIn, out); });
     audio.preservesPitch = true;
     const bands = { low, mid, high };
-    const deck = { id, root, audio, src, direct, trim, low, cue, cueOn: false, keylock: true, tempoRange: 0.16, cuePt: 0, cuePreview: false,
+    const deck = { id, root, audio, src, direct, trim, low, cue, cueOn: false, keylock: true, tempoRange: TEMPO_RANGE_DEFAULT, muted: false, soloed: false, muteG, cuePt: 0, cuePreview: false,
                    eq: { low: 0, mid: 0, high: 0 }, kill: { low: false, mid: false, high: false }, filterVal: 0, track: null, loop: { inT: null, outT: null, on: false }, holdBase: null,
                    stemOn: false, stemEls: null, stemGains: null, view: { start: 0, zoom: 1 }, panState: null, env: null, envToken: null, quant: 0, hoverX: null,
                    fxType: 'Filter', fxAmount: 0, fx, fxDry: dryG, meter };
@@ -209,6 +212,58 @@
   function cycleTempoRange(deck) {
     const i = TEMPO_RANGES.indexOf(deck.tempoRange);
     setTempoRange(deck, TEMPO_RANGES[(i + 1) % TEMPO_RANGES.length]);
+  }
+
+  // channel mute and solo (mains only). While any visible channel is soloed, only soloed channels reach the mains.
+  // A short ramp avoids a click.
+  function visibleDeckIds() {
+    const countSel = document.querySelector('[data-role=deckCount]');
+    return countSel && countSel.value === '4' ? DECK_IDS : ['a', 'b'];
+  }
+  function applyMuteSolo() {
+    const vis = visibleDeckIds();
+    const anySolo = vis.some(x => decks[x].soloed);
+    DECK_IDS.forEach(x => {
+      const d = decks[x];
+      const silent = d.muted || (anySolo && !d.soloed);
+      d.muteG.gain.setTargetAtTime(silent ? 0 : 1, ctx.currentTime, 0.008);
+      const chan = document.querySelector('.mix-grid .chan-' + x);
+      if (!chan) return;
+      const m = chan.querySelector('[data-ms=mute]'), so = chan.querySelector('[data-ms=solo]');
+      if (m) { m.classList.toggle('on', d.muted); m.setAttribute('aria-pressed', String(d.muted)); }
+      if (so) { so.classList.toggle('on', d.soloed); so.setAttribute('aria-pressed', String(d.soloed)); }
+      chan.classList.toggle('silenced', silent);   // dims the strip so a muted or solo-cut channel is easy to spot
+    });
+  }
+  function setMute(deck, on) { deck.muted = !!on; applyMuteSolo(); }
+  function setSolo(deck, on) { deck.soloed = !!on; applyMuteSolo(); }
+
+  // clear the deck: stop it and unload the track, back to "Nothing loaded". A playing deck is left alone, like Auto and Random.
+  function ejectDeck(deck) {
+    const why = deck.root.querySelector('[data-f=fillWhy]');
+    const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
+    if (!deck.track) return false;
+    if (!deck.audio.paused) { say('Clear: stop this deck first', 'warn'); return false; }
+    if (deck.stemOn) disableStems(deck);
+    if (deck.auto) setAutoSync(deck, false);
+    deck.envToken = {}; deck.env = null;
+    deck.track = null; deck.pendingPos = null;
+    deck.loop = { inT: null, outT: null, on: false };
+    deck.cuePt = 0; deck.cuePreview = false;
+    deck.view = { start: 0, zoom: 1 };
+    deck.audio.removeAttribute('src');
+    deck.audio.load();
+    const root = deck.root;
+    root.querySelector('[data-f=name]').textContent = 'Nothing loaded';
+    root.querySelector('[data-f=sub]').textContent = '';
+    const artEl = root.querySelector('[data-f=art]');
+    if (artEl) { artEl.removeAttribute('src'); artEl.hidden = true; }
+    const pick = root.querySelector('select.trackpick'); if (pick) pick.value = '';
+    root.querySelector('.pads').innerHTML = '';
+    say('');
+    refreshLoop(deck);
+    updateBpm(deck);
+    return true;
   }
 
   // key lock: keep the musical key when the tempo changes (off = vinyl-style pitch follows tempo)
@@ -1131,6 +1186,9 @@
         const b = r.querySelector('[data-act=cue]'); if (b) b.classList.toggle('on', deck.cueOn);
       });
       btn('autofill', 'Autofill best next track', () => autofill(deck));
+      btn('eject', 'Clear the deck', () => ejectDeck(deck));
+      tog('mute', 'Channel mute', () => deck.muted, v => setMute(deck, v));
+      tog('solo', 'Channel solo', () => deck.soloed, v => setSolo(deck, v));
       btn('randomfill', 'Load a random track', () => randomFill(deck));
       tog('autoSync', 'Auto beat match', () => !!deck.auto, v => setAutoSync(deck, v));
       btn('sync', 'Sync tempo', () => { const b = r.querySelector('[data-act=sync]'); if (b) b.click(); });
@@ -1208,7 +1266,7 @@
       out.decks[id] = {
         file: d.track ? d.track.file : null,
         pos: d.pendingPos != null ? d.pendingPos : (d.audio.currentTime || 0),
-        rate: val('[data-role=rate' + U + ']'), tempoRange: d.tempoRange, keylock: d.keylock,
+        rate: val('[data-role=rate' + U + ']'), tempoRange: d.tempoRange, tempoRangeV: 2, keylock: d.keylock,
         gain: gainKnob && gainKnob._get ? gainKnob._get() : 0,
         eq: Object.assign({}, d.eq), kill: Object.assign({}, d.kill), filter: d.filterVal,
         fx: d.fxAmount, fxType: d.fxType, vol: val('[data-role=vol' + U + ']'),
@@ -1301,6 +1359,7 @@
     if (countSel) countSel.addEventListener('change', () => {
       root.classList.toggle('four', countSel.value === '4');
       try { localStorage.setItem('djDeckCount', countSel.value); } catch (e) {}
+      applyMuteSolo();   // a solo on a hidden deck stops counting
     });
     const savedDeckCount = (() => { try { return localStorage.getItem('djDeckCount'); } catch (e) { return null; } })();
     if (countSel && (savedDeckCount === '2' || savedDeckCount === '4')) countSel.value = savedDeckCount;
@@ -1359,6 +1418,11 @@
       if (fillBtn) fillBtn.addEventListener('click', () => autofill(deck));
       const randBtn = r.querySelector('[data-act=randomfill]');
       if (randBtn) randBtn.addEventListener('click', () => randomFill(deck));
+      const ejectBtn = r.querySelector('[data-act=eject]');
+      if (ejectBtn) ejectBtn.addEventListener('click', () => ejectDeck(deck));
+      root.querySelectorAll('.mix-grid .chan-' + id + ' [data-ms]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.ms === 'mute') setMute(deck, !deck.muted); else setSolo(deck, !deck.soloed);
+      }));
       const autoBtn = r.querySelector('[data-act=autoSync]');
       if (autoBtn) autoBtn.addEventListener('click', () => setAutoSync(deck, !deck.auto));
       deck.audio.addEventListener('play', () => { deck.autoJump = false; });
