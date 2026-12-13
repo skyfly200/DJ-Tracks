@@ -1,0 +1,12 @@
+# Python packages for the analysis scripts in code/app (see README, Requirements).
+# Not pinned to versions yet. Install into a Python 3 environment.
+numpy
+librosa
+scikit-learn
+mutagen
+pillow
+faiss-cpu
+tensorflow
+tensorflow_hub
+# optional, for stem separation (documentation/STEMS.md)
+demucs

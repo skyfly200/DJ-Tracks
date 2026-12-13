@@ -15,7 +15,7 @@ import numpy as np
 from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 DIMS = 24
 MIN_CHARS = 40

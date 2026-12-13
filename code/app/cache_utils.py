@@ -9,7 +9,7 @@ Attempt counts live in analysis_attempts.json beside the caches.
 """
 import json, os
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 ATTEMPTS_PATH = os.path.join(MUSIC_DIR, 'analysis_attempts.json')
 MAX_ATTEMPTS = 3
 

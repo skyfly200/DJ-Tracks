@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 UNLABELED = {'', 'Unclassified', 'NA'}
 INFERRED = 'Inferred'

@@ -33,7 +33,7 @@ import cache_utils
 from cache_utils import Cache
 import analyze_lyrics as al
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 OUT_PATH = os.path.join(MUSIC_DIR, 'analysis_art.json')
 SETTINGS_PATH = os.path.join(MUSIC_DIR, 'art_settings.json')

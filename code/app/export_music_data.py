@@ -37,7 +37,7 @@ def main_style(sub):
     """Primary style = text before the first ' / ' (e.g. 'Deep house / melodic house' -> 'Deep house')."""
     s = (sub or '').strip()
     return s.split(' / ')[0].strip() if s and s != 'Unclassified' else 'Unclassified'
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 
 def load(name):
     p = os.path.join(MUSIC_DIR, name)

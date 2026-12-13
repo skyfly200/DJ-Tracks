@@ -91,6 +91,10 @@
           <th>Input</th><th>Control</th><th>Mode</th><th>Shift</th><th title="Invert direction">Inv</th><th></th>
         </tr></thead><tbody data-m="rows"></tbody></table></div>
         <div class="map-row">
+          <select data-m="preset"></select><button class="ghost" data-m="loadPreset">Load preset</button>
+          <span class="hint">Replaces all mappings.</span>
+        </div>
+        <div class="map-row">
           <button class="ghost" data-m="export">Export</button>
           <label class="ghost file-btn">Import<input type="file" accept=".json,application/json" data-m="import" hidden></label>
           <button data-m="clear">Clear all</button>
@@ -260,6 +264,16 @@
       e.target.value = '';
     });
     $('clear').addEventListener('click', () => { if (C.getMappings().length) C.clearMappings(); });
+    if (window.DJMidiPresets) {
+      $('preset').innerHTML = '<option value="">Choose a preset…</option>' + window.DJMidiPresets.list().map(p =>
+        `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+    }
+    $('loadPreset').addEventListener('click', () => {
+      const id = $('preset').value;
+      if (!id || !window.DJMidiPresets) return;
+      if (C.getMappings().length && !confirm('Replace all current mappings with this preset?')) return;
+      C.setMappings(window.DJMidiPresets.mappingsFor(id));
+    });
     $('close').addEventListener('click', () => dlg.close());
 
     function openPanel() { const st = root.querySelector('[data-role=settingsModal]'); if (st && st.open) st.close(); fillPicker(); renderRows(); renderMidi(); if (typeof dlg.showModal === 'function') dlg.showModal(); }

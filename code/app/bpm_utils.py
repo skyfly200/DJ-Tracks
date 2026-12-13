@@ -5,7 +5,7 @@ plausible window: the range chosen in the dashboard (bpm_settings.json), optiona
 """
 import json, os, re
 
-LIB = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR as LIB
 SETTINGS_PATH = os.path.join(LIB, 'bpm_settings.json')
 DEFAULTS = {'min': 70, 'max': 180, 'genre_windows': True}
 LIMITS = (30, 300)          # absolute bounds the dashboard accepts

@@ -23,6 +23,20 @@ CLAUDE.md       short notes for Claude Code working in this repo
 - A browser signed in to YouTube if you want yt-dlp to borrow its cookies (choose which in the download settings, or none)
 - Internet for the download, lyrics (LRCLIB) and MusicBrainz steps
 
+## Library location and Python packages
+
+The analysis scripts read the library folder from `code/app/dj_config.py`. The default is `E:\DJ Library\DJ Tracks`.
+To use another folder, set `DJ_LIBRARY_DIR` before running a script (for example `set DJ_LIBRARY_DIR=D:\Music\DJ Tracks`).
+
+The Python packages are listed in `requirements.txt` (`pip install -r requirements.txt`). Versions are not pinned yet.
+
+## MIDI controller preset
+
+The DJ Desk's **MIDI & mapping** panel (in Settings) has a preset picker. **Korg nanoKONTROL Studio** maps two decks (A and B):
+faders for volume, tempo and crossfader, knobs for EQ and FX, buttons for cue, sync, hot cues, loops, play and beat jump.
+The preset uses the Korg Kontrol Editor's default CC numbers, which are **not yet checked on hardware**. If the unit sends
+other numbers, use **Learn by clicking** to change individual mappings. The preset is in `code/app/midi_presets.js`.
+
 ## Getting started
 
 1. `npm run dashboard`, then open <http://127.0.0.1:8765/music_dashboard.html>.

@@ -9,7 +9,7 @@ from cache_utils import Cache
 import numpy as np
 import librosa
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 OUT_PATH = os.path.join(MUSIC_DIR, 'analysis_advanced.json')
 SR = 22050
