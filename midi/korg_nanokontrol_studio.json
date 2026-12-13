@@ -1,0 +1,217 @@
+{
+  "name": "Korg nanoKONTROL Studio",
+  "device_match": "nano\\s*kontrol",
+  "description": "Layout for the DJ Desk. Default CC numbers come from the Korg Kontrol Editor layout used in algorithmic-sketchbook (not yet checked on hardware). Press Learn in the MIDI panel to override any of them. Deck pair: A/B on bank 1, C/D on bank 2 (4-deck mode only). 'left' and 'right' follow the current bank.",
+  "controls": [
+    {
+      "role": "vol_left",
+      "label": "Fader 1: channel volume, left deck",
+      "cc": 0
+    },
+    {
+      "role": "vol_right",
+      "label": "Fader 2: channel volume, right deck",
+      "cc": 1
+    },
+    {
+      "role": "tempo_left",
+      "label": "Fader 3: tempo, left deck",
+      "cc": 2
+    },
+    {
+      "role": "tempo_right",
+      "label": "Fader 4: tempo, right deck",
+      "cc": 3
+    },
+    {
+      "role": "crossfader",
+      "label": "Fader 5: crossfader",
+      "cc": 4
+    },
+    {
+      "role": "master",
+      "label": "Fader 9: master volume",
+      "cc": 7
+    },
+    {
+      "role": "eq_high_left",
+      "label": "Knob 1: high EQ, left deck",
+      "cc": 16
+    },
+    {
+      "role": "eq_mid_left",
+      "label": "Knob 2: mid EQ, left deck",
+      "cc": 17
+    },
+    {
+      "role": "eq_low_left",
+      "label": "Knob 3: low EQ, left deck",
+      "cc": 18
+    },
+    {
+      "role": "fx_left",
+      "label": "Knob 4: FX amount, left deck",
+      "cc": 19
+    },
+    {
+      "role": "eq_high_right",
+      "label": "Knob 5: high EQ, right deck",
+      "cc": 20
+    },
+    {
+      "role": "eq_mid_right",
+      "label": "Knob 6: mid EQ, right deck",
+      "cc": 21
+    },
+    {
+      "role": "eq_low_right",
+      "label": "Knob 7: low EQ, right deck",
+      "cc": 22
+    },
+    {
+      "role": "fx_right",
+      "label": "Knob 8: FX amount, right deck",
+      "cc": 23
+    },
+    {
+      "role": "monitor",
+      "label": "Knob 9: cue (monitor) level"
+    },
+    {
+      "role": "cue_left",
+      "label": "S1: cue (monitor), left deck",
+      "cc": 32
+    },
+    {
+      "role": "cue_right",
+      "label": "S2: cue (monitor), right deck",
+      "cc": 33
+    },
+    {
+      "role": "sync_left",
+      "label": "S3: sync left deck to right deck",
+      "cc": 34
+    },
+    {
+      "role": "sync_right",
+      "label": "S4: sync right deck to left deck",
+      "cc": 35
+    },
+    {
+      "role": "pad1_left",
+      "label": "M1: hot cue 1, left deck",
+      "cc": 48
+    },
+    {
+      "role": "pad2_left",
+      "label": "M2: hot cue 2, left deck",
+      "cc": 49
+    },
+    {
+      "role": "pad3_left",
+      "label": "M3: hot cue 3, left deck",
+      "cc": 50
+    },
+    {
+      "role": "pad4_left",
+      "label": "M4: hot cue 4, left deck",
+      "cc": 51
+    },
+    {
+      "role": "pad1_right",
+      "label": "M5: hot cue 1, right deck",
+      "cc": 52
+    },
+    {
+      "role": "pad2_right",
+      "label": "M6: hot cue 2, right deck",
+      "cc": 53
+    },
+    {
+      "role": "pad3_right",
+      "label": "M7: hot cue 3, right deck",
+      "cc": 54
+    },
+    {
+      "role": "pad4_right",
+      "label": "M8: hot cue 4, right deck",
+      "cc": 55
+    },
+    {
+      "role": "loop_in_left",
+      "label": "R1: loop in, left deck",
+      "cc": 64
+    },
+    {
+      "role": "loop_out_left",
+      "label": "R2: loop out, left deck",
+      "cc": 65
+    },
+    {
+      "role": "loop_beat4_left",
+      "label": "R3: 4-beat loop, left deck",
+      "cc": 66
+    },
+    {
+      "role": "loop_clear_left",
+      "label": "R4: clear loop, left deck",
+      "cc": 67
+    },
+    {
+      "role": "loop_in_right",
+      "label": "R5: loop in, right deck",
+      "cc": 68
+    },
+    {
+      "role": "loop_out_right",
+      "label": "R6: loop out, right deck",
+      "cc": 69
+    },
+    {
+      "role": "loop_beat4_right",
+      "label": "R7: 4-beat loop, right deck",
+      "cc": 70
+    },
+    {
+      "role": "loop_clear_right",
+      "label": "R8: clear loop, right deck",
+      "cc": 71
+    },
+    {
+      "role": "play_left",
+      "label": "PLAY: play/pause, left deck",
+      "cc": 41
+    },
+    {
+      "role": "play_right",
+      "label": "STOP: play/pause, right deck",
+      "cc": 42
+    },
+    {
+      "role": "nudge_back_left",
+      "label": "REW: nudge left deck back",
+      "cc": 43
+    },
+    {
+      "role": "nudge_fwd_left",
+      "label": "FF: nudge left deck forward",
+      "cc": 44
+    },
+    {
+      "role": "loop_toggle_left",
+      "label": "CYCLE: loop on/off, left deck",
+      "cc": 46
+    },
+    {
+      "role": "bank_prev",
+      "label": "TRACK LEFT: previous deck pair",
+      "cc": 58
+    },
+    {
+      "role": "bank_next",
+      "label": "TRACK RIGHT: next deck pair",
+      "cc": 59
+    }
+  ],
+  "default_channel": 0
+}

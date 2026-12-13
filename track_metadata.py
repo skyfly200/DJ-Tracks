@@ -14,7 +14,7 @@ Usage:
 import argparse, csv, json, os, re
 from mutagen.id3 import ID3, TCON, TXXX, ID3NoHeaderError
 
-MUSIC_DIR = r'E:\DJ Library\DJ Tracks'
+from dj_config import MUSIC_DIR
 CSV_PATH = os.path.join(MUSIC_DIR, 'subgenre_sample.csv')
 OUT_PATH = os.path.join(MUSIC_DIR, 'track_metadata.json')
 BACKUP_PATH = os.path.join(MUSIC_DIR, 'tag_backup_v2.json')

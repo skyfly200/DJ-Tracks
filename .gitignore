@@ -36,3 +36,9 @@ Thumbs.db
 *.txt
 *.csv.bak
 *.webp
+
+# on-demand Demucs stem separation output (large; regenerated per track)
+stems/
+
+# genre edits exported from the dashboard (input to apply_genre_edits.py)
+genre_edits.json

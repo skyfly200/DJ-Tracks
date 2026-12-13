@@ -331,6 +331,7 @@
         if (notify) applyParam(k, name, value);
       }
       show();
+      k._set = set;   // lets the MIDI preset drive this knob
       let drag = null;
       k.addEventListener('pointerdown', e => { drag = { y: e.clientY, v: value }; k.setPointerCapture(e.pointerId); });
       k.addEventListener('pointermove', e => { if (drag) set(drag.v + (drag.y - e.clientY) * (max - min) / 160, true); });
