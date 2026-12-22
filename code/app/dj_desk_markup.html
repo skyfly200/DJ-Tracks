@@ -291,6 +291,19 @@
               <div class="audio-row"><span class="audio-state">Press Shift+/ any time to open this list.</span><button type="button" class="ghost" data-role="keysReset" title="Put every shortcut back to its default key and turn them on">Reset shortcuts</button></div>
             </section>
             <section>
+              <h4>Playback</h4>
+              <label>
+                Playback mode
+                <select data-role="playbackMode" title="Bigger audio buffers survive busy moments but add delay">
+                  <option value="low">Low latency (smallest delay)</option>
+                  <option value="balanced">Balanced (default)</option>
+                  <option value="safe">Safe (never stutter: bigger buffer, no scope, no fine waveform)</option>
+                </select>
+              </label>
+              <span class="audio-state" data-role="playbackHint"></span>
+              <span class="audio-state">Balanced and Safe add a little delay to scratching and cue response. Tracks you play and the one Autofill is likely to pick next are kept in memory.</span>
+            </section>
+            <section>
               <h4>Display</h4>
               <label class="check"><input type="checkbox" data-role="showDb"> Show value readouts</label>
               <label>

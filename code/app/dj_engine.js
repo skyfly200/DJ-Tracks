@@ -6,6 +6,9 @@
   const BM = window.BeatMatch;
   const TM = window.TrackMatch;
   const DS = window.DeckState;
+  const PP = window.PlaybackPerf;
+  let playbackMode = PP ? PP.load((() => { try { return localStorage; } catch (e) { return null; } })()) : 'balanced';
+  const playbackModeAtStart = playbackMode;
   let syncMaster = null;   // the deck the other decks' Sync buttons follow (null = automatic)
   let decks = null, booted = false, lib = null, beatDensity = 'auto';
   let limiter = null, postMaster = null, micGain = null, cueBus = null, masterToMonitor = null, limiterOn = true, xfPos = 0.5;
@@ -427,6 +430,18 @@
     return res;
   }
 
+  // Preload what Autofill is likely to pick for the playing deck. It runs only while a deck plays and never changes the show.
+  let preloadFor = null;
+  function preloadNext() {
+    if (!TM || !lib || !usedTracks || document.hidden) return;
+    const playing = DECK_IDS.map(x => decks[x]).find(d => d.track && !d.audio.paused);
+    if (!playing || preloadFor === playing.track.file) return;
+    preloadFor = playing.track.file;
+    const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
+    const res = TM.pick(playing.track, [...lib.values()], { exclude: new Set([...onDecks, ...usedTracks.files()]), refBpm: effBpm(playing) });
+    if (res && res.track) preloadTrack(res.track.file);
+  }
+
   // ---- random: load a random track onto a deck (never starts playback) ----
   function randomFill(deck) {
     const why = deck.root.querySelector('[data-f=fillWhy]');
@@ -454,9 +469,15 @@
     if (t.enrich && td) td.then(() => { if (deck.track === t) { refreshPads(deck); updateBpm(deck); } });
     deck.loop = { inT: null, outT: null, on: false };
     deck.cuePt = 0; deck.cuePreview = false;
-    deck.audio.src = t.url || encodeURIComponent(file);   // imported tracks bring a blob: URL
+    const url = t.url || encodeURIComponent(file);   // imported tracks bring a blob: URL
+    // a preloaded or recently played track plays from memory, so a slow disk cannot starve the player
+    const cached = trackBlobs && trackBlobs.get(url);
+    const oldBlobUrl = deck.blobUrl; deck.blobUrl = null;
+    if (cached) deck.blobUrl = URL.createObjectURL(cached);
+    deck.audio.src = deck.blobUrl || url;
     deck.audio.load();
-    loadEnvelope(deck, deck.audio.src);
+    if (oldBlobUrl) URL.revokeObjectURL(oldBlobUrl);
+    loadEnvelope(deck, url);
     const root = deck.root;
     root.querySelector('[data-f=name]').textContent = (t.artist || '') + ' – ' + (t.track || '');
     const artEl = root.querySelector('[data-f=art]');
@@ -606,49 +627,97 @@
   const ENV_BIN = 64;          // samples per finest envelope bin (about 1.5 ms at 44.1 kHz)
   const MAX_ZOOM_FINE = 512, MAX_ZOOM_COARSE = 32;
 
-  // min / max / rms per bin, plus coarser levels (each halves the previous) so any zoom draws from a few bins per pixel
-  async function makeEnvelope(ab) {
-    const n = ab.length, chs = [];
-    for (let c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c));
-    const bins = Math.ceil(n / ENV_BIN);
-    const mx = new Float32Array(bins), mn = new Float32Array(bins), ms = new Float32Array(bins);
-    let top = 1e-9;
-    for (let b = 0; b < bins; b++) {
-      const s0 = b * ENV_BIN, s1 = Math.min(n, s0 + ENV_BIN);
-      let hi = -1, lo = 1, sq = 0;
-      for (let c = 0; c < chs.length; c++) {
-        const d = chs[c];
-        for (let i = s0; i < s1; i++) { const v = d[i]; if (v > hi) hi = v; if (v < lo) lo = v; sq += v * v; }
-      }
-      mx[b] = hi; mn[b] = lo; ms[b] = sq / ((s1 - s0) * chs.length);
-      if (hi > top) top = hi; if (-lo > top) top = -lo;
-      if ((b & 0x3fff) === 0x3fff) await new Promise(r => setTimeout(r));   // let the UI breathe on long tracks
-    }
-    for (let b = 0; b < bins; b++) { mx[b] /= top; mn[b] /= top; ms[b] /= top * top; }
-    const levels = [{ mx, mn, ms }];
-    while (levels[levels.length - 1].mx.length > 256) {
-      const p = levels[levels.length - 1], m = Math.ceil(p.mx.length / 2);
-      const L = { mx: new Float32Array(m), mn: new Float32Array(m), ms: new Float32Array(m) };
-      for (let i = 0; i < m; i++) {
-        const a = 2 * i, b = Math.min(p.mx.length - 1, a + 1);
-        L.mx[i] = Math.max(p.mx[a], p.mx[b]); L.mn[i] = Math.min(p.mn[a], p.mn[b]); L.ms[i] = (p.ms[a] + p.ms[b]) / 2;
-      }
-      levels.push(L);
-    }
-    return { levels, bins };
+  // ---- track bytes and envelopes: fetched once, kept in memory, built off the main thread ----
+  // One download feeds both the waveform and (when the track is loaded again or was preloaded) playback from memory.
+  const trackBlobs = PP ? PP.createLru(256 * 1024 * 1024) : null;   // url -> Blob, about 256 MB of recent and preloaded tracks
+  const envCache = PP ? PP.createLru(Infinity, 8) : null;           // url -> envelope, the last 8 tracks
+  const blobInflight = new Map(), envInflight = new Map();
+  let envWorker = null, envJobs = new Map(), envJobId = 0, envChain = Promise.resolve();
+
+  function playbackSettings() { return PP ? PP.settings(playbackMode) : { envelope: true }; }
+
+  function getTrackBlob(url) {
+    if (!trackBlobs || /^blob:/.test(url)) return Promise.resolve(null);
+    const hit = trackBlobs.get(url);
+    if (hit) return Promise.resolve(hit);
+    if (blobInflight.has(url)) return blobInflight.get(url);
+    const p = fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(b => { trackBlobs.set(url, b, b.size); return b; })
+      .finally(() => blobInflight.delete(url));
+    blobInflight.set(url, p);
+    return p;
   }
-  async function loadEnvelope(deck, src) {
+
+  function getEnvWorker() {
+    if (envWorker !== null) return envWorker || null;
+    try {
+      envWorker = new Worker('envelope_worker.js');
+      envWorker.onmessage = e => {
+        const job = envJobs.get(e.data.id); envJobs.delete(e.data.id);
+        if (job) e.data.error ? job.reject(new Error(e.data.error)) : job.resolve(e.data.env);
+      };
+      envWorker.onerror = () => { envJobs.forEach(j => j.reject(new Error('worker failed'))); envJobs.clear(); envWorker = false; };
+    } catch (e) { envWorker = false; }
+    return envWorker || null;
+  }
+  function buildEnvelope(chs) {
+    const w = getEnvWorker();
+    if (!w) return window.EnvelopeBuild.build(chs, 0, () => new Promise(r => setTimeout(r)));   // no worker: build on the main thread in slices
+    return new Promise((resolve, reject) => {
+      const id = ++envJobId;
+      envJobs.set(id, { resolve, reject });
+      w.postMessage({ id, chs }, chs.map(c => c.buffer));
+    }).catch(() => window.EnvelopeBuild.build(chs, 0, () => new Promise(r => setTimeout(r))));
+  }
+
+  const whenIdle = () => new Promise(r => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 2000 }) : setTimeout(r, 300)));
+
+  // Decode one track and build its envelope. Jobs run one at a time and wait for an idle moment, so they never pile up
+  // or compete with playback. `stillWanted` lets a job be skipped if the deck has moved on to another track.
+  function computeEnvelope(url, stillWanted) {
+    const hit = envCache && envCache.get(url);
+    if (hit) return Promise.resolve(hit);
+    if (envInflight.has(url)) return envInflight.get(url);
+    const job = envChain.then(async () => {
+      if (stillWanted && !stillWanted()) return null;
+      const again = envCache.get(url); if (again) return again;
+      await whenIdle();
+      if (stillWanted && !stillWanted()) return null;
+      const blob = await getTrackBlob(url);
+      if (stillWanted && !stillWanted()) return null;
+      const ab = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const chs = [];
+      for (let c = 0; c < ab.numberOfChannels; c++) chs.push(ab.getChannelData(c).slice());   // copies, so the worker can take them
+      const env = await buildEnvelope(chs);
+      envCache.set(url, env, 0);
+      return env;
+    });
+    const guarded = job.catch(() => null).finally(() => envInflight.delete(url));
+    envChain = guarded;
+    envInflight.set(url, guarded);
+    return guarded;
+  }
+
+  async function loadEnvelope(deck, url) {
     const token = deck.envToken = {};
     deck.env = null;
-    try {
-      const data = await (await fetch(src)).arrayBuffer();
-      if (deck.envToken !== token) return;
-      const ab = await ctx.decodeAudioData(data);
-      if (deck.envToken !== token) return;
-      const env = await makeEnvelope(ab);
-      if (deck.envToken === token) deck.env = env;
-    } catch (e) { /* keep the precomputed peaks */ }
+    if (!playbackSettings().envelope || !trackBlobs) return;   // Safe mode keeps the precomputed peaks
+    const env = await computeEnvelope(url, () => deck.envToken === token);
+    if (env && deck.envToken === token) { deck.env = env; return; }
+    // the job we joined was for an earlier load of another track and skipped itself: ask again
+    if (!env && deck.envToken === token) { const again = await computeEnvelope(url, () => deck.envToken === token); if (again && deck.envToken === token) deck.env = again; }
   }
+
+  // Preload the next track: its file goes into memory now, then its envelope when the browser is idle.
+  function preloadTrack(file) {
+    const t = lib && lib.get(file);
+    if (!t || !trackBlobs) return;
+    const url = t.url || encodeURIComponent(file);
+    if (/^blob:/.test(url) || trackBlobs.has(url)) { if (playbackSettings().envelope) computeEnvelope(url); return; }
+    getTrackBlob(url).then(() => { if (playbackSettings().envelope) computeEnvelope(url); }).catch(() => {});
+    if (typeof loadTrackData === 'function') loadTrackData(t);   // beat grid and peaks too
+  }
+  window.djPreload = preloadTrack;
 
   // draw the slice f0..f1 (fractions of the track) across the canvas as a mirrored waveform: a dim peak outline (min/max),
   // a bright RMS body inside it, and a center line. The part before `pos` is played (bright). Colors follow the loudness scale.
@@ -1268,7 +1337,9 @@
     const tracks = (window.MUSIC_DATA && window.MUSIC_DATA.tracks) || [];
     const byFile = new Map(tracks.map(t => [t.file, t]));
     lib = byFile;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    // the output buffer size follows the playback mode (Settings > Playback); an older browser may not know the hint
+    try { ctx = new AC({ latencyHint: PP ? PP.settings(playbackMode).latencyHint : 'interactive' }); } catch (e) { ctx = new AC(); }
     master = ctx.createGain();
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
     xfade = { a: ctx.createGain(), b: ctx.createGain(), c: ctx.createGain(), d: ctx.createGain() };
@@ -1577,12 +1648,19 @@
         try { localStorage.setItem('djShowDb', showDb.checked ? '1' : '0'); } catch (err) {}
       });
     }
+    const modeSel = root.querySelector('[data-role=playbackMode]');
+    if (modeSel && PP) {
+      modeSel.value = playbackMode;
+      const hint = root.querySelector('[data-role=playbackHint]');
+      const say = () => { if (hint) hint.textContent = modeSel.value === playbackModeAtStart ? '' : 'Reload the page (or restart the app) to apply this.'; };
+      modeSel.addEventListener('change', () => { PP.save(localStorage, modeSel.value); say(); });
+    }
     const resetBtn = root.querySelector('[data-role=resetSettings]');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djMainsDevice', 'djMicDevice', 'djMicOn', 'djMicLevel', 'djXfCurve', 'djShowDb', 'djLimiter'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      ['djDeckCount', 'djBeatDensity', 'djMonitorDevice', 'djMainsDevice', 'djMicDevice', 'djMicOn', 'djMicLevel', 'djXfCurve', 'djShowDb', 'djLimiter', 'djPlaybackMode'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       const micBox = root.querySelector('[data-role=micOn]');
       if (micBox) { micBox.checked = false; micBox.dispatchEvent(new Event('change')); }
-      [['[data-role=deckCount]', '2'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=mainsOutput]', ''], ['[data-role=micInput]', ''], ['[data-role=micLevel]', '0.8'], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
+      [['[data-role=deckCount]', '2'], ['[data-role=playbackMode]', 'balanced'], ['[data-role=beatDensity]', 'auto'], ['[data-role=monitorOutput]', ''], ['[data-role=mainsOutput]', ''], ['[data-role=micInput]', ''], ['[data-role=micLevel]', '0.8'], ['[data-role=xfCurve]', 'smooth']].forEach(([sel, v]) => {
         const el = root.querySelector(sel);
         if (el) { el.value = v; el.dispatchEvent(new Event('change')); }
       });
@@ -1860,9 +1938,15 @@
     const scope = root.querySelector('[data-role=scope]') || document.createElement('canvas');
     const spec = root.querySelector('[data-role=spectrum]') || document.createElement('canvas');
     const td = new Uint8Array(analyser.fftSize), fd = new Uint8Array(analyser.frequencyBinCount);
-    function frame() {
+    let lastFrame = 0;
+    function frame(ts) {
+      // meters and scope redraw at the rate the playback mode asks for, and not at all while the window is hidden
+      const mode = PP ? PP.settings(playbackMode) : { frameMs: 16, scope: true };
+      if (document.hidden || ts - lastFrame < mode.frameMs - 2) { requestAnimationFrame(frame); return; }
+      lastFrame = ts;
       DECK_IDS.forEach(id => paintVu(root.querySelector(`[data-vu=vol${id.toUpperCase()}]`), meterLevel(decks[id].meter)));
       paintVu(root.querySelector('[data-vu=master]'), meterLevel(analyser));
+      if (!mode.scope) { requestAnimationFrame(frame); return; }   // Safe mode: no scope or spectrum
       const s = fit(scope); analyser.getByteTimeDomainData(td);
       s.g.strokeStyle = '#00e5ff'; s.g.lineWidth = 1.5; s.g.beginPath();
       for (let i = 0; i < td.length; i++) {
@@ -1908,10 +1992,20 @@
         playBtn.classList.toggle('is-playing', !showPaused);
         deck.root.classList.toggle('is-playing', !showPaused);
         spinJog(deck);
+        // a deck that is hidden (2-deck layout) or at rest only redraws when something it shows changed
+        if (!deck.root.offsetParent || document.hidden) return;
+        const V = deck.view || {}, LP = deck.loop || {};
+        const sig = [deck.audio.currentTime, V.start, V.zoom, LP.inT, LP.outT, LP.on, !!deck.env,
+                     deck.track && deck.track.file, deck.root.clientWidth, deck.root.clientHeight, deck.cuePt].join('|');
+        const now = performance.now();
+        if (PP && !PP.needsRedraw(!deck.audio.paused, sig, deck.drawSig, now - (deck.drawAt || 0), 500)) return;
+        deck.drawSig = sig; deck.drawAt = now;
         drawOverview(deck);
         drawWave(deck);
       });
     }, 60);
+    // every few seconds, warm up the track Autofill would pick next (file into memory, waveform decoded when idle)
+    setInterval(preloadNext, 4000);
   }
 
   window.initDjDesk = initDjDesk;
