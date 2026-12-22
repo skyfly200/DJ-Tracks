@@ -263,7 +263,7 @@
         .then(r => r.ok ? r.json() : null)
         .then(d => {
           // a rekordbox beat grid (usually hand-checked) wins over the library's own estimate
-          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; if (!t.rbGrid) t.beats = d.beats || []; }
+          if (d) { if (d.peaks) t.wave = { peaks: d.peaks, bands: d.bands || [] }; if (!t.rbGrid) t.beats = d.beats || []; if (Array.isArray(d.lrc) && d.lrc.length) t.lrc = d.lrc; }
           return t;
         })
         .catch(() => t);
@@ -802,6 +802,7 @@
       g.fillStyle = CUE_COLORS[(Number(n) - 1) % 4]; g.fillRect(x, 0, 2, h);
       g.font = 'bold 11px sans-serif'; g.fillText(n, x + 3, 11);
     });
+    const lyricsRaised = drawLyrics(g, deck, w, h, dur, pos);
     // with quantize on, show where a click would land
     if (deck.quant && deck.hoverX != null && !deck.panState) {
       const x = xOf(snapTime(deck, (V.start + deck.hoverX / V.zoom) * dur) / dur);
@@ -820,11 +821,52 @@
     }
     g.font = 'bold 11px sans-serif';
     const tags = [V.zoom > 1 ? (V.zoom < 10 ? V.zoom.toFixed(1) : Math.round(V.zoom)) + 'x' : '', deck.quant ? 'Q ' + QUANT_LABEL[deck.quant] : ''].filter(Boolean).join('  ');
-    if (tags) {   // bottom-right, clear of the zoom buttons in the top corner
-      const tw = g.measureText(tags).width;
-      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(w - tw - 10, h - 18, tw + 8, 15);
-      g.fillStyle = '#ff9f1c'; g.fillText(tags, w - tw - 6, h - 6);
+    if (tags) {   // bottom-right, clear of the zoom buttons in the top corner (and above the lyric strip when it shows)
+      const tw = g.measureText(tags).width, up = lyricsRaised ? LYRIC_STRIP_H : 0;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(w - tw - 10, h - 18 - up, tw + 8, 15);
+      g.fillStyle = '#ff9f1c'; g.fillText(tags, w - tw - 6, h - 6 - up);
     }
+  }
+  // lyrics: zoomed in far enough, the time-stamped lines scroll along the bottom of the zoomed waveform with the music;
+  // zoomed out, hovering the waveform shows the line sung at the pointer (and the next one). Tracks without synced lyrics draw nothing.
+  // Returns true when the strip was drawn.
+  const LYRIC_STRIP_H = 18;
+  function drawLyrics(g, deck, w, h, dur, pos) {
+    const t = deck.track, LL = window.LyricLines, V = deck.view;
+    if (!LL || !t || !Array.isArray(t.lrc) || !t.lrc.length) return false;
+    if (LL.stripVisible(V.zoom, w, dur)) {
+      const t0 = V.start * dur, t1 = (V.start + 1 / V.zoom) * dur, now = deck.audio.currentTime;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, h - LYRIC_STRIP_H, w, LYRIC_STRIP_H);
+      g.font = '12px sans-serif'; g.textBaseline = 'middle';
+      LL.stripItems(t.lrc, t0, t1, w).forEach(it => {
+        const x = Math.max(it.x0, 2), room = it.x1 - x - 6;
+        if (room < 12) return;
+        const active = now >= t.lrc[it.index][0] && (it.index + 1 >= t.lrc.length || now < t.lrc[it.index + 1][0]);
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(Math.max(it.x0, 0), h - LYRIC_STRIP_H, 1, LYRIC_STRIP_H);   // line start tick
+        g.save(); g.beginPath(); g.rect(x, h - LYRIC_STRIP_H, room, LYRIC_STRIP_H); g.clip();
+        g.fillStyle = active ? '#ffffff' : 'rgba(255,255,255,.65)';
+        g.fillText(it.text, x + 3, h - LYRIC_STRIP_H / 2 + 0.5);
+        g.restore();
+      });
+      g.textBaseline = 'alphabetic';
+      return true;
+    }
+    if (deck.hoverX != null && !deck.panState) {
+      const a = LL.around(t.lrc, (V.start + deck.hoverX / V.zoom) * dur);
+      if (!a.current && !a.next) return false;
+      g.font = '12px sans-serif';
+      const rows = [[a.current || '...', '#ffffff'], a.next ? [a.next, 'rgba(255,255,255,.55)'] : null].filter(Boolean);
+      const bw = Math.min(w - 8, Math.max(...rows.map(r => g.measureText(r[0]).width)) + 14), bh = rows.length * 16 + 6;
+      const bx = Math.min(Math.max(deck.hoverX * w - bw / 2, 4), w - bw - 4), by = h - bh - 4;
+      g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(bx, by, bw, bh);
+      g.textBaseline = 'middle';
+      rows.forEach((r, i) => {
+        g.save(); g.beginPath(); g.rect(bx, by, bw, bh); g.clip();
+        g.fillStyle = r[1]; g.fillText(r[0], bx + 7, by + 3 + i * 16 + 8); g.restore();
+      });
+      g.textBaseline = 'alphabetic';
+    }
+    return false;
   }
   const QUANT_LABEL = { 0.25: '1/4', 0.5: '1/2', 1: 'beat', 4: 'bar' };
 

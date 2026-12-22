@@ -4,7 +4,10 @@ Sources, in order:
   1. lyrics embedded in the file's tags (ID3 USLT)
   2. LRCLIB (https://lrclib.net), a free lyrics database that needs no key. Only the artist and title are sent.
 
-Each entry: {'source': 'tag'|'lrclib', 'text': plain lyrics, 'instrumental': bool, 'synced': bool, 'matched': 'Artist - Title'}
+Each entry: {'source': 'tag'|'lrclib', 'text': plain lyrics, 'instrumental': bool, 'synced': bool, 'matched': 'Artist - Title',
+             'lrc': time-stamped lyrics (LRC text, only when LRCLIB has them), 'lrcv': LRC_VERSION}
+The time-stamped lines are what the deck waveforms show. Entries saved before 'lrc' existed are looked up once more to add it
+(the plain text already found is never lost if that lookup fails).
 A track nothing was found for is saved as {'source': 'none', 'v': LOOKUP_VERSION} and counts as incomplete, so it is retried (up to 3 times).
 Bumping LOOKUP_VERSION gives tracks an older lookup gave up on a fresh set of tries.
 If LRCLIB keeps throttling (HTTP 429) the run stops without counting a try against the track; run it again later.
@@ -24,6 +27,7 @@ OUT_PATH = os.path.join(MUSIC_DIR, 'analysis_lyrics.json')
 API = 'https://lrclib.net/api'
 UA = 'dj-library-lyrics/1.0'
 PAUSE = 0.5           # seconds between requests, to be polite to a free service (it throttles at about 0.25)
+LRC_VERSION = 1       # entries without this (and with synced lyrics on LRCLIB) are fetched again once, to add the time stamps
 LOOKUP_VERSION = 2    # bump when the lookup gets better: 'not found' entries from an older lookup get a fresh set of tries
 
 JUNK = re.compile(r'\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|hd|4k|remaster|explicit|clean|radio edit)[^\)\]]*[\)\]]', re.I)
@@ -84,7 +88,8 @@ def plain_text(rec):
 def from_record(rec):
     text = plain_text(rec)
     return {'source': 'lrclib', 'text': text, 'instrumental': bool(rec.get('instrumental')),
-            'synced': bool(rec.get('syncedLyrics')), 'matched': f"{rec.get('artistName', '')} - {rec.get('trackName', '')}"}
+            'synced': bool(rec.get('syncedLyrics')), 'lrc': (rec.get('syncedLyrics') or '').strip(), 'lrcv': LRC_VERSION,
+            'matched': f"{rec.get('artistName', '')} - {rec.get('trackName', '')}"}
 
 
 def embedded(path):
@@ -291,6 +296,9 @@ def main():
         try:
             path = os.path.join(MUSIC_DIR, name)
             rec = embedded(path) or lookup(r['Artist'], r['Track'], file_seconds(path), name)
+            old = results.get(name)
+            if (rec is None or not (rec.get('text') or rec.get('instrumental'))) and isinstance(old, dict) and (old.get('text') or '').strip():
+                rec = dict(old, lrcv=LRC_VERSION)      # time stamp backfill found nothing: keep the lyrics we already have
             if rec is None:
                 rec = {'source': 'none', 'v': LOOKUP_VERSION}
             cache.update(results, name, rec)
