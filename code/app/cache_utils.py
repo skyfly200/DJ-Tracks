@@ -47,7 +47,10 @@ def ok_metadata(v):
 
 def ok_lyrics(v):
     # lyrics found, or confirmed instrumental. 'not found' stays incomplete so it is retried a few times.
-    return _dict_ok(v) and (bool((v.get('text') or '').strip()) or bool(v.get('instrumental')))
+    if not _dict_ok(v) or not (bool((v.get('text') or '').strip()) or bool(v.get('instrumental'))):
+        return False
+    # LRCLIB entries that have synced lyrics but were saved before the time stamps were kept get fetched once more
+    return not (v.get('source') == 'lrclib' and v.get('synced') and v.get('lrcv', 0) < 1)
 
 
 def ok_art(v):

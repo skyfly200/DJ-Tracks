@@ -8,6 +8,7 @@ import csv, json, os, time
 from mutagen import File as MutaFile
 
 import re
+from lrc_utils import parse_lrc
 
 # Ordered: first match wins. Maps a subgenre label to a broader family.
 FAMILY_RULES = [
@@ -139,12 +140,13 @@ td_dir = os.path.join(MUSIC_DIR, 'tracks_data')
 os.makedirs(td_dir, exist_ok=True)
 for t in tracks:
     f = t['file']
+    lrc = parse_lrc((lyric_raw.get(f) or {}).get('lrc')) if isinstance(lyric_raw.get(f), dict) else []
     w = wave.get(f) if isinstance(wave.get(f), dict) and 'peaks' in wave.get(f, {}) else None
     b = beats_all.get(f) or []
-    if w or b:
+    if w or b or lrc:
         td_path = os.path.join(td_dir, str(t['no']) + '.json')
         with open(td_path + '.%d.tmp' % os.getpid(), 'w', encoding='utf-8') as fh:
-            json.dump({'peaks': w['peaks'] if w else None, 'bands': (w.get('bands') if w else None) or [], 'beats': b}, fh, separators=(',', ':'))
+            json.dump({'peaks': w['peaks'] if w else None, 'bands': (w.get('bands') if w else None) or [], 'beats': b, **({'lrc': lrc} if lrc else {})}, fh, separators=(',', ':'))
         os.replace(td_path + '.%d.tmp' % os.getpid(), td_path)
 out = os.path.join(MUSIC_DIR, 'music_data.js')
 tmp_out = out + '.%d.tmp' % os.getpid()     # write beside it, then swap in: overlapping exports can never tear the file
