@@ -680,9 +680,57 @@ def stream_data(body, header):
     return 200, src.status()
 
 
+LOCAL_HOSTS = ('127.0.0.1', 'localhost')
+
+
+def request_refusal(method, headers, port):
+    """Why a request must be refused, or None. Binding to 127.0.0.1 is not enough: a web site open in the user's browser
+    can still send requests here, so the server only takes them from its own pages (or from non-browser tools)."""
+    ours = {f'{h}:{port}' for h in LOCAL_HOSTS}
+    host = headers.get('Host')
+    if host is not None and host.strip().lower() not in ours:
+        return 'unknown host'        # a web site's name pointed at 127.0.0.1 (DNS rebinding)
+    origin = headers.get('Origin')
+    site = headers.get('Sec-Fetch-Site')
+    if method in ('GET', 'HEAD'):
+        # following a link to the dashboard is fine; another site loading our files or framing the page is not
+        opened = headers.get('Sec-Fetch-Mode') == 'navigate' and headers.get('Sec-Fetch-Dest') == 'document'
+        if site in ('cross-site', 'same-site') and not opened:
+            return 'request from another site'
+        return None
+    if origin is not None and origin.strip().lower() not in {'http://' + h for h in ours}:
+        return 'request from another site'
+    if site in ('cross-site', 'same-site'):
+        return 'request from another site'
+    return None
+
+
+def inside(path, folder):
+    """True when the normalised path is below folder. A plain prefix test would also accept a sibling "DJ Tracks old"."""
+    return os.path.normcase(path).startswith(os.path.normcase(os.path.join(folder, '')))
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=LIB, **kw)
+
+    def refused(self):
+        why = request_refusal(self.command, self.headers, self.server.server_address[1])
+        if not why:
+            return False
+        try:                                  # read a small body first, so the client gets the answer and not a reset
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            n = 0
+        if 0 < n <= icecast_source.MAX_CHUNK:
+            self.rfile.read(n)
+        self.close_connection = True
+        self.send_json(403, {'error': 'refused: ' + why})
+        return True
+
+    def do_HEAD(self):
+        if not self.refused():
+            super().do_HEAD()
 
     def send_json(self, code, obj):
         body = json.dumps(obj).encode('utf-8')
@@ -694,6 +742,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.refused():
+            return
         u = urlparse(self.path)
         if u.path == '/api/stream':
             return self.send_json(200, stream_status())
@@ -728,7 +778,7 @@ class Handler(SimpleHTTPRequestHandler):
         full = os.path.normpath(os.path.join(LIB, rel))
         if not os.path.isfile(full):  # html/css/js live next to this script, not in the music folder
             full = os.path.normpath(os.path.join(CODE, rel))
-        if not (full.startswith(LIB) or full.startswith(CODE)) or not os.path.isfile(full):
+        if not (inside(full, LIB) or inside(full, CODE)) or not os.path.isfile(full):
             return super().do_GET()
         size = os.path.getsize(full)
         ctype = mimetypes.guess_type(full)[0] or 'application/octet-stream'
@@ -768,6 +818,8 @@ class Handler(SimpleHTTPRequestHandler):
                 remaining -= len(chunk)
 
     def do_POST(self):
+        if self.refused():
+            return
         u = urlparse(self.path)
         name = parse_qs(u.query).get('job', [''])[0]
         if u.path in ('/api/stream/start', '/api/stream/data'):

@@ -411,7 +411,7 @@
     const why = deck.root.querySelector('[data-f=fillWhy]');
     const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
     if (!TM || !lib) return null;
-    if (!deck.audio.paused) { say('Autofill: this deck is playing', 'warn'); return null; }
+    if (window.DeckGuard.onAir(deck)) { say('Autofill: this deck is playing', 'warn'); return null; }
     // what to match: the deck we would mix against (master, else the playing one), else any loaded deck, else this deck's own track
     const src = syncSource(deck.id);
     const refDeck = (src && src.track) ? src : DECK_IDS.map(x => decks[x]).find(d => d !== deck && d.track) || (deck.track ? deck : null);
@@ -432,7 +432,7 @@
     const why = deck.root.querySelector('[data-f=fillWhy]');
     const say = (text, state) => { if (why) { why.textContent = text; why.title = text; why.dataset.state = state || ''; } };
     if (!TM || !lib) return null;
-    if (!deck.audio.paused) { say('Random: this deck is playing', 'warn'); return null; }
+    if (window.DeckGuard.onAir(deck)) { say('Random: this deck is playing', 'warn'); return null; }
     const onDecks = new Set(DECK_IDS.map(x => decks[x].track && decks[x].track.file).filter(Boolean));
     const all = [...lib.values()];
     const t = TM.random(all, { exclude: new Set([...onDecks, ...usedTracks.files()]) });
@@ -440,6 +440,17 @@
     load(lib, deck, t.file);
     say('Random: ' + (t.artist || '') + ' – ' + (t.track || ''), 'ok');
     return t;
+  }
+
+  // A load asked for by hand (track picker, drag and drop, "load to deck"). It never replaces a track that is on air.
+  function loadIfFree(byFile, deck, file) {
+    if (window.DeckGuard.onAir(deck)) {
+      const why = deck.root.querySelector('[data-f=fillWhy]');
+      if (why) { why.textContent = why.title = 'This deck is playing. Stop it first.'; why.dataset.state = 'warn'; }
+      return false;
+    }
+    load(byFile, deck, file);
+    return true;
   }
 
   function load(byFile, deck, file) {
@@ -1321,13 +1332,16 @@
         e.preventDefault();
         panel.classList.remove('drop-hot');
         const file = e.dataTransfer.getData('text/plain');
-        if (file && lib.get(file)) load(lib, decks[id], file);
+        if (file && lib.get(file)) loadIfFree(lib, decks[id], file);
       });
     });
 
     fillTrackPickers(root);
     root.querySelectorAll('select.trackpick').forEach(sel => {
-      sel.addEventListener('change', () => { if (sel.value) load(lib, decks[sel.dataset.deck], sel.value); });
+      sel.addEventListener('change', () => {
+        const deck = decks[sel.dataset.deck];
+        if (sel.value && !loadIfFree(lib, deck, sel.value)) sel.value = deck.track ? deck.track.file : '';   // show what is still loaded
+      });
     });
 
     // collapse / expand the whole desk, if the header button is present
@@ -1965,24 +1979,24 @@
     const four = !!document.querySelector('.dj-desk.four');
     let deck;
     if (id === 'free') {
-      const idle = DECK_IDS.slice(0, four ? 4 : 2).map(x => decks[x]).filter(d => d.audio.paused);
+      const idle = DECK_IDS.slice(0, four ? 4 : 2).map(x => decks[x]).filter(d => !window.DeckGuard.onAir(d));
       deck = idle.find(d => !d.track) || idle[0];
       if (!deck) return false;
     } else {
       deck = decks[id];
       if (!deck) return false;
     }
-    load(lib, deck, file);
-    return deck.id;
+    return loadIfFree(lib, deck, file) && deck.id;
   };
 
-  // Used by the dashboard's play buttons and drag-and-drop: load a library track onto a free deck and start it.
+  // Used by the dashboard's play buttons: load a library track onto a free deck and start it.
+  // Returns false, and changes nothing, when every visible deck is on air.
   window.djPlay = function (file) {
     if (!decks || !lib || !lib.get(file)) return false;
     const countSel = document.querySelector('[data-role=deckCount]');
     const visible = countSel && countSel.value === '4' ? ['a', 'b', 'c', 'd'] : ['a', 'b'];
-    const free = visible.find(id => !decks[id].track || decks[id].audio.paused) || visible[0];
-    const deck = decks[free];
+    const deck = window.DeckGuard.freeDeck(visible.map(id => decks[id]));
+    if (!deck) return false;
     load(lib, deck, file);
     if (ctx.state === 'suspended') ctx.resume();
     deck.audio.play();
@@ -1994,7 +2008,8 @@
     const visible = countSel && countSel.value === '4' ? ['a', 'b', 'c', 'd'] : ['a', 'b'];
     let deck = visible.map(id => decks[id]).find(d => d.track && d.track.file === file);
     if (!deck) {
-      deck = visible.map(id => decks[id]).find(d => !d.track || d.audio.paused) || decks[visible[0]];
+      deck = window.DeckGuard.freeDeck(visible.map(id => decks[id]));
+      if (!deck) return false;
       load(lib, deck, file);
     }
     toggleMonitorCue(deck);

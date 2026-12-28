@@ -54,7 +54,7 @@
     panel.innerHTML = `
       <div class="rb-head">
         <span class="deck-title">rekordbox</span>
-        <input type="text" class="rb-filter" data-rb="filter" placeholder="Filter tracks" hidden>
+        <input type="text" class="rb-filter" data-rb="filter" placeholder="Filter tracks" aria-label="Filter tracks" hidden>
         <span class="rb-status" data-rb="status"></span>
       </div>
       <div class="rb-body" data-rb="body" hidden>
