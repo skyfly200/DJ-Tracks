@@ -30,7 +30,8 @@ CLAUDE.md       short notes for Claude Code working in this repo
    **Run all analysis**. Or from a terminal: `npm run update`.
 3. Browse with the left menu. The DJ Desk stays pinned at the top.
 
-The server listens on `127.0.0.1` only. Its endpoints have no authentication (see the Security section of [ROADMAP.md](ROADMAP.md)).
+The server listens on `127.0.0.1` only. It has no password. It refuses requests that come from other web sites.
+To check this, run `npm run test:server`.
 
 ## npm scripts
 
