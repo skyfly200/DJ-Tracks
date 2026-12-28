@@ -80,7 +80,7 @@
           <span class="hint">Click a control on the desk, then move or press the control you want on your controller.</span>
         </div>
         <div class="map-row">
-          <select data-m="pick"></select><button class="ghost" data-m="learnPick">Learn</button>
+          <select data-m="pick" aria-label="Control to map"></select><button class="ghost" data-m="learnPick">Learn</button>
         </div>
       </section>
       <section class="map-sec">

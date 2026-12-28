@@ -177,7 +177,7 @@
         </nav>
         <div class="shell-page" ref="pageScroll">
         <v-alert v-if="!data.hasAnalysis" type="info" variant="tonal" class="mb-4">
-          No audio analysis yet. Run the analysis scripts, then re-run export_music_data.py.
+          No audio analysis yet. Open Analyze / Import and press Run all analysis.
         </v-alert>
         <v-window v-model="tab" :touch="false">
 
@@ -267,7 +267,7 @@
               <v-btn size="small" variant="tonal" prepend-icon="mdi-download" :disabled="!editCount" @click="exportEdits" title="Download your tag edits as a file that the apply script can write into the library">Export edits</v-btn>
               <v-btn size="small" variant="text" class="ml-2" :disabled="!editCount" @click="clearEdits" title="Discard all pending tag edits">Clear edits</v-btn>
             </v-toolbar>
-            <div class="text-caption mb-2">Pick a style in the dropdown to move a track. Then use Export edits and run apply_genre_edits.py on the file.</div>
+            <div class="text-caption mb-2">Press the pencil (Edit tags) on a track to change its genre. Then use Export edits and run apply_genre_edits.py on the file.</div>
             <v-row>
               <v-col cols="12" md="4">
                 <v-card class="pa-2">
@@ -336,9 +336,12 @@
                   </div>
                   <v-list density="compact" nav>
                     <v-list-item v-for="(p, id) in playlists" :key="id" :active="activePlaylist === id" @click="activePlaylist = id">
-                      <v-list-item-title>{{ p.name }}</v-list-item-title>
+                      <v-text-field v-if="renamingId === id" v-model="renameText" density="compact" variant="outlined" hide-details autofocus
+                                    aria-label="Playlist name" @click.stop @keydown.stop @keyup.enter="saveRename" @keyup.esc="renamingId = null" @blur="saveRename"></v-text-field>
+                      <v-list-item-title v-else>{{ p.name }}</v-list-item-title>
                       <v-list-item-subtitle>{{ p.files.length }} tracks</v-list-item-subtitle>
                       <template #append>
+                        <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" @click.stop="startRename(id)" title="Rename this playlist"></v-btn>
                         <v-btn icon="mdi-delete-outline" size="x-small" variant="text" @click.stop="deletePlaylist(id)" title="Delete this playlist"></v-btn>
                       </template>
                     </v-list-item>
@@ -1638,6 +1641,17 @@ createApp({
       activePlaylist.value = id;
       newPlaylistName.value = '';
     }
+    const renamingId = ref(null);
+    const renameText = ref('');
+    function startRename(id) {
+      renamingId.value = id;
+      renameText.value = playlists.value[id].name;
+    }
+    function saveRename() {   // Enter or clicking away saves; an empty name keeps the old one
+      const id = renamingId.value, p = playlists.value[id], name = renameText.value.trim();
+      renamingId.value = null;
+      if (p && name && name !== p.name) persistPlaylists({ ...playlists.value, [id]: { ...p, name } });
+    }
     function deletePlaylist(id) {
       const next = { ...playlists.value };
       delete next[id];
@@ -2772,7 +2786,7 @@ createApp({
              jobs, serverOnline, startJob, stopJob, artCfg, saveArt, bpm, bpmForm, bpmBusy, bpmDirty, bpmPresets, saveBpm, confirmDlg, confirmGo, askRefresh, askClear, askRefreshAll, pipeline, pending, runAllBusy, anyRunning, dataStale, reloadApp, snack,
              fmtElapsed, statusText, statusColor, statusIcon, stepColor, stepIcon, pipelineFailed, pipelinePct, pipelineText, runAll, stopAll,
              currentTime, duration, volume, cuesMap, cueAt, cueClick, clearCue, scrubStart, onWheel, zoomBy, resetZoom, clearCueAt, fmtClock, onMeta,
-             CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist,
+             CUE_COLORS, playlists, activePlaylist, newPlaylistName, activeTracks, createPlaylist, deletePlaylist, renamingId, renameText, startRename, saveRename,
              addTrack, removeFromPlaylist, movePlaylistItem, playPlaylist, exportM3U, exportPlaylistsJSON,
              similarOf, dragTrack, caches, clearCache, cgDraft, chartTypes, sizeItems, aggItems, fieldItems, yItems, groupItems, pinnedGraphs, cgPreview, pinGraph, unpinGraph,
              selectedFamily, selectedStyle, stylesInFamily, stylesTracks, selectFamily, selectStyle,
