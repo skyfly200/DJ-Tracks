@@ -983,6 +983,7 @@
 <script src="icecast_stream.js"></script>
 <script src="dj_controls.js"></script>
 <script src="deck_state.js"></script>
+<script src="deck_guard.js"></script>
 <script src="dj_engine.js"></script>
 <script src="dj_midi.js"></script>
 <script src="map3d.js"></script>
@@ -1270,15 +1271,22 @@ createApp({
       window.TrackDrag.setPayload(e.dataTransfer, t);
     }
     function play(t, list) {
-      if (window.djPlay) { window.djPlay(t.file); return; }   // plays on the DJ desk
+      if (window.djPlay) {   // plays on the DJ desk
+        if (!window.djPlay(t.file)) noFreeDeck();
+        return;
+      }
       queue.value = list && list.length ? list : [t];
       nowPlaying.value = t;
       const el = player.value;
       el.src = encodeURIComponent(t.file);
       el.play().catch(() => {});
     }
+    function noFreeDeck() {
+      const ready = window.djDecks && window.djDecks().length;
+      notify(ready ? 'No free deck. Stop one first.' : 'The DJ desk is not ready yet', 'warning', 2500);
+    }
     function monitorTrack(t) {
-      if (window.djCue) window.djCue(t.file);
+      if (window.djCue && !window.djCue(t.file)) noFreeDeck();
     }
     function togglePlay() {
       const el = player.value;
@@ -2297,7 +2305,7 @@ createApp({
     const loadedDecks = computed(() => deckInfo.value.filter(d => d.visible && d.file));
     function loadToDeck(id) {
       if (!selected.value || !window.djLoadDeck) return notify('The DJ desk is not ready yet', 'error');
-      window.djLoadDeck(selected.value.file, id);
+      if (!window.djLoadDeck(selected.value.file, id)) return notify(`Deck ${id.toUpperCase()} is playing. Stop it first.`, 'warning', 2500);
       notify(`Loaded into deck ${id.toUpperCase()}`, 'success', 2500);
     }
     function loadFree(t) {
